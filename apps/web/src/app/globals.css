@@ -1029,3 +1029,140 @@
     display: none;
   }
 }
+
+/* ── Pantalla de carga con animales (features/page-transitions) ────────────
+   Reemplaza la rueda de carga. Con prefers-reduced-motion los animales quedan quietos. */
+.loader-animal {
+  display: block;
+  filter: drop-shadow(0 6px 6px rgb(31 42 68 / 0.16));
+}
+.loader-animal > svg {
+  height: 100%;
+}
+.loader-animal--elephant {
+  height: clamp(48px, 12vw, 92px);
+  animation: loader-bob 0.36s ease-in-out infinite alternate;
+}
+.loader-animal--lion {
+  height: clamp(40px, 9vw, 74px);
+  transform-origin: 50% 100%;
+  animation: loader-hop 0.7s ease-in-out infinite;
+}
+.loader-animal--monkey {
+  height: clamp(80px, 19vw, 150px);
+  transform-origin: 50% 0;
+  animation: loader-swing 1.4s ease-in-out infinite alternate;
+}
+.loader-animal--giraffe {
+  height: clamp(72px, 17vw, 130px);
+}
+/* La jirafa se dibujó para asomarse: se corta su cuerpo bajo el cuello. */
+.loader-animal--giraffe > svg {
+  overflow: hidden;
+}
+.loader-dots::after {
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  content: "…";
+  animation: loader-dots 1.2s steps(4, end) infinite;
+}
+
+/* Partes que se mueven dentro de cada animal (parade-animals.tsx). */
+.parade-step > rect {
+  animation: parade-step 0.36s ease-in-out infinite alternate;
+}
+.parade-step--alt > rect {
+  animation-direction: alternate-reverse;
+}
+.parade-flag {
+  animation: parade-flutter 0.5s ease-in-out infinite alternate;
+}
+.parade-kick {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: parade-flutter 0.3s ease-in-out infinite alternate;
+}
+.parade-wave {
+  animation: parade-wave 0.4s ease-in-out infinite alternate;
+}
+.parade-nod {
+  animation: parade-nod 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes loader-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes loader-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  15% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-45%) rotate(-8deg);
+  }
+}
+@keyframes loader-swing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes loader-dots {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -10% 0 0);
+  }
+}
+@keyframes parade-step {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes parade-flutter {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes parade-wave {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(25deg);
+  }
+}
+@keyframes parade-nod {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(-9deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-animals,
+  .loader-animals *,
+  .loader-dots::after {
+    animation: none !important;
+  }
+}
