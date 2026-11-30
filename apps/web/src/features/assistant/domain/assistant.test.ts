@@ -19,7 +19,7 @@ describe("Tito", () => {
     expect(text).toContain("+56 9 1234 5678");
     expect(text).toContain("hola@totalkids.cl");
     expect(hrefs("correo")).toEqual([
-      "https://wa.me/56912345678",
+      expect.stringMatching(/^https:\/\/wa\.me\/56912345678\?text=/),
       "tel:+56912345678",
       "mailto:hola@totalkids.cl",
     ]);

@@ -144,7 +144,7 @@ export function TitoAssistant() {
   }
 
   return (
-    <div className="pointer-events-none fixed right-3 bottom-3 z-40 flex flex-col items-end gap-2 sm:right-5 sm:bottom-5 print:hidden">
+    <div className="pointer-events-none fixed bottom-3 left-3 z-40 flex flex-col items-start gap-2 sm:bottom-5 sm:left-5 print:hidden">
       {open ? (
         <section
           id={panelId}
@@ -218,19 +218,6 @@ export function TitoAssistant() {
       ) : null}
 
       <div className="flex items-end gap-2">
-        {hello && !open ? (
-          <p className="pointer-events-auto mb-6 flex items-center rounded-3xl rounded-br-md border-2 border-brand-yellow bg-surface pl-4 text-sm font-bold shadow-lg motion-safe:animate-pop-in">
-            ¡Hola! ¿Te ayudo?
-            <button
-              type="button"
-              onClick={dismissHello}
-              aria-label="Ocultar el saludo de Tito"
-              className="grid size-11 cursor-pointer place-items-center"
-            >
-              <CloseIcon size={14} />
-            </button>
-          </p>
-        ) : null}
         <button
           ref={buttonRef}
           type="button"
@@ -244,6 +231,19 @@ export function TitoAssistant() {
             <Tito className="w-14 sm:w-18" animated />
           </span>
         </button>
+        {hello && !open ? (
+          <p className="pointer-events-auto mb-6 flex items-center rounded-3xl rounded-bl-md border-2 border-brand-yellow bg-surface pl-4 text-sm font-bold shadow-lg motion-safe:animate-pop-in">
+            ¡Hola! ¿Te ayudo?
+            <button
+              type="button"
+              onClick={dismissHello}
+              aria-label="Ocultar el saludo de Tito"
+              className="grid size-11 cursor-pointer place-items-center"
+            >
+              <CloseIcon size={14} />
+            </button>
+          </p>
+        ) : null}
       </div>
     </div>
   );
