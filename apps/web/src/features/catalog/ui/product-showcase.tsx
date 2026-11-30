@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 
-import { Button } from "@/shared/ui/button";
+import { Button, ButtonLink } from "@/shared/ui/button";
 import { notifyCartChanged } from "@/shared/ui/cart-signal";
 import { Checkbox, TextField } from "@/shared/ui/form";
-import { BagPlusIcon, ChildIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
+import { BagPlusIcon, CheckIcon, ChildIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
+import { Modal } from "@/shared/ui/modal";
 
 import { formatClp, isOnSale, levelsLabel } from "../domain/product";
 import {
@@ -275,14 +276,6 @@ export function ProductShowcase({
               {serverError}
             </p>
           ) : null}
-          {added ? (
-            <p className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-soft-green px-4 py-3 font-bold">
-              {added}
-              <Link href="/carrito" className="font-extrabold">
-                Ver carrito
-              </Link>
-            </p>
-          ) : null}
         </div>
 
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5 text-sm font-bold">
@@ -300,6 +293,35 @@ export function ProductShowcase({
             {product.highlight}
           </li>
         </ul>
+
+        <Modal
+          open={added !== null}
+          onClose={() => setAdded(null)}
+          title="¡Agregado al carrito!"
+          description={added ?? undefined}
+          footer={
+            <>
+              <Button variant="outline" size="lg" onClick={() => setAdded(null)}>
+                Seguir comprando
+              </Button>
+              <ButtonLink href="/carrito" size="lg">
+                Ir al carrito
+              </ButtonLink>
+            </>
+          }
+        >
+          <div className="flex items-start gap-3 rounded-[20px] bg-soft-green px-4 py-3 text-text-body">
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-green text-lg font-extrabold text-white"
+            >
+              <CheckIcon size={20} />
+            </span>
+            <p className="pt-1 text-[15px]">
+              Puedes seguir descubriendo productos o revisar tu carrito para continuar con la compra.
+            </p>
+          </div>
+        </Modal>
       </form>
     </div>
   );

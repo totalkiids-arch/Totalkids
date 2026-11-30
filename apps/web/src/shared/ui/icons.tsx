@@ -75,6 +75,7 @@ export const BagPlusIcon = make(
   </>,
   2.2,
 );
+export const CheckIcon = make(<path d="M5 12.5l4.5 4.5L19.5 7" />, 2.5);
 export const ArrowRightIcon = make(<path d="M5 12h14M13 6l6 6-6 6" />, 2.5);
 export const StarIcon = make(
   <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />,
