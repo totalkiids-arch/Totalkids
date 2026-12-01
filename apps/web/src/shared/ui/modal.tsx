@@ -10,8 +10,11 @@ interface ModalProps {
   children: ReactNode;
   /** Acciones al pie (botones). */
   footer?: ReactNode;
-  /** "sheet": en móvil sube desde abajo y ocupa el ancho (filtros, menús). */
-  variant?: "dialog" | "sheet";
+  /**
+   * "sheet": en móvil sube desde abajo y ocupa el ancho (filtros, menús).
+   * "wide": diálogo ancho para galerías de fotos.
+   */
+  variant?: "dialog" | "sheet" | "wide";
 }
 
 /**
@@ -43,7 +46,9 @@ export function Modal({
   const layout =
     variant === "sheet"
       ? "mt-auto mb-0 w-full max-w-none rounded-t-[28px] sm:m-auto sm:max-w-lg sm:rounded-[28px]"
-      : "m-auto w-[calc(100%-2rem)] max-w-lg rounded-[28px]";
+      : variant === "wide"
+        ? "m-auto w-[calc(100%-1rem)] max-w-5xl rounded-[20px] sm:w-[calc(100%-2rem)] sm:rounded-[28px]"
+        : "m-auto w-[calc(100%-2rem)] max-w-lg rounded-[28px]";
 
   return (
     <dialog

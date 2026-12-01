@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { FeaturedProducts, listFeaturedProducts } from "@/features/catalog";
 import { StoreBanners } from "@/features/content";
 import { campaignFor, getStoreTheme, SeasonalHeroScene } from "@/features/themes";
+import { StoreWorks } from "@/features/works";
 
 import { Clients } from "./sections/clients";
 import { Hero, type HeroSlideData } from "./sections/hero";
@@ -28,6 +29,8 @@ export async function HomeScreen() {
       <FeaturedProducts products={featured} />
       <Philosophy />
       <Institutions />
+      {/* Trabajos realizados publicados desde el panel; nada si no hay o la API no responde. */}
+      <StoreWorks />
       <Clients />
       <Ideas />
       <NewsletterSignup />

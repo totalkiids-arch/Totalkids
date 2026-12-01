@@ -28,6 +28,7 @@ import { adminOrdersRouter } from "./routes/admin-orders.js";
 import { adminPanelRouter } from "./routes/admin-panel.js";
 import { adminReportsRouter } from "./routes/admin-reports.js";
 import { adminUsersRouter } from "./routes/admin-users.js";
+import { adminWorksRouter } from "./routes/admin-works.js";
 import { authRouter } from "./routes/auth.js";
 import { cartRouter } from "./routes/cart.js";
 import { ordersRouter } from "./routes/orders.js";
@@ -173,7 +174,7 @@ export function createApp({
   );
   // Formularios públicos (LN-08): solicitudes de servicio y newsletter.
   v1.use(formsRouter({ prisma, adminEmail: env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO }));
-  // Tienda (LN-16): plantilla activa y banners vigentes que se configuran en el panel.
+  // Tienda (LN-16): plantilla activa, banners vigentes y trabajos realizados del panel.
   v1.use(storeRouter(prisma));
   // Panel: todo /admin exige sesión del equipo (denegar por defecto, RF-31). Cada
   // ruta agrega el rol que necesita con requireRole.
@@ -183,6 +184,8 @@ export function createApp({
   v1.use(adminOrdersRouter(prisma));
   // Panel admin (LN-16): configuración, solicitudes, reportes, usuarios y lecturas.
   v1.use(adminConfigRouter(prisma));
+  // Trabajos realizados: fotos de salas y jardines que se muestran en el inicio.
+  v1.use(adminWorksRouter(prisma, storage));
   v1.use(adminDeskRouter(prisma));
   v1.use(adminUsersRouter(prisma));
   v1.use(adminReportsRouter(prisma));

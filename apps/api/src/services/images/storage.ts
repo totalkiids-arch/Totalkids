@@ -11,8 +11,14 @@ import type { DetectedImage } from "./image-bytes.js";
  *   interfaz si el hosting final no tiene disco persistente (ver README).
  */
 export interface ImageStorage {
-  /** Guarda la imagen con un nombre generado por el servidor. */
-  save(image: { bytes: Uint8Array; detected: DetectedImage }): Promise<StoredImage>;
+  /**
+   * Guarda la imagen con un nombre generado por el servidor, dentro de la
+   * carpeta indicada (por defecto "products"; los trabajos realizados usan "works").
+   */
+  save(
+    image: { bytes: Uint8Array; detected: DetectedImage },
+    folder?: ImageFolder,
+  ): Promise<StoredImage>;
   /** Borra la imagen; no falla si ya no existe. */
   delete(key: string): Promise<void>;
   /**
@@ -22,8 +28,11 @@ export interface ImageStorage {
   keyFromUrl(url: string): string | null;
 }
 
+/** Carpetas del almacenamiento: fotos del catálogo y de los trabajos realizados. */
+export type ImageFolder = "products" | "works";
+
 export interface StoredImage {
-  /** Identificador dentro del almacenamiento ("products/<uuid>.webp"). */
+  /** Identificador dentro del almacenamiento ("products/<uuid>.webp", "works/<uuid>.jpg"). */
   key: string;
   /** URL pública completa para product_images.url. */
   url: string;

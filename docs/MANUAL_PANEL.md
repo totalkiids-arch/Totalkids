@@ -29,6 +29,7 @@ Guía para el equipo que atiende la tienda. Los nombres entre «comillas» son l
 | Correos: ver                                                               |      Sí       | Sí, salvo los de contraseñas y bajas |
 | Resolver pagos a mano, reembolsos, corregir folio, reenviar correos        |      Sí       |                  No                  |
 | Productos, categorías, inventario, cupones, despacho, banners y apariencia |      Sí       |                  No                  |
+| Trabajos realizados                                                        |      Sí       |                  No                  |
 | Suscriptores, reportes, exportar CSV, usuarios e historial de actividad    |      Sí       |                  No                  |
 
 ## 3. Revisión diaria
@@ -121,12 +122,13 @@ Para publicarse necesita una categoría activa, precio en cada variante y al men
 
 Con al menos 1 disponible la tienda dice «En stock»; con 0, «A pedido»; con 1 a 3 unidades, el panel avisa «Stock bajo». El físico no puede quedar bajo lo reservado.
 
-## 7. Cupones, despacho, banners y apariencia (Administrador)
+## 7. Cupones, despacho, banners, apariencia y trabajos realizados (Administrador)
 
 - **Cupones:** porcentaje o monto fijo, con fechas y máximo de usos. Uno por pedido; no descuenta despacho. Con usos no se elimina ni cambia su descuento: desactívalo y crea otro.
 - **Despacho y retiro:** una zona por comuna. Tarifa vacía significa «a coordinar» con el comprador; 0, sin costo. Una comuna sin zona activa queda «a coordinar». Aquí también se configuran el retiro, el despacho gratis y los minutos de reserva.
 - **Banners:** título, texto y una página de la tienda que empiece con `/` (por ejemplo, `/catalogo`). Las fechas son opcionales, en hora de Chile. No se eliminan: se desactivan.
 - **Apariencia:** una sola plantilla activa a la vez (clásica o de temporada). El cambio se ve de inmediato en la tienda.
+- **Trabajos realizados:** fotos de salas, jardines y dormitorios ya entregados, que el inicio muestra en «Nuestros trabajos» (los 6 primeros). Primero guarda el título (y, si quieres, la descripción y la comuna); después, en la ficha, sube de 1 a 8 fotos JPG, PNG o WebP de hasta 2 MB, cada una con su descripción. La primera foto es la portada; se reordenan con «Subir» y «Bajar». **Antes de publicar, asegúrate de tener permiso para mostrar el lugar y de que no se vean caras de niños sin autorización de sus apoderados.** Un trabajo sin fotos o inactivo no se muestra. Eliminar borra el trabajo y sus fotos sin vuelta atrás; para ocultarlo, desactívalo. Los cambios quedan en el historial, en el área «Contenido».
 
 ## 8. Solicitudes, suscriptores y correos
 

@@ -14,7 +14,8 @@ import { ORDER_STATUS_LABEL, orderRef } from "../admin-orders/rules.js";
  *   nombre de la persona (y su rol al momento, `actorLabel`), y el filtro
  *   `actor` es el id de la cuenta, no el rol.
  * - Áreas de `apps/web/src/features/activity/domain/activity.ts` más
- *   «catalogo», «configuracion» y «exportaciones», según el recurso afectado.
+ *   «catalogo», «configuracion», «contenido» (trabajos realizados) y
+ *   «exportaciones», según el recurso afectado.
  * - Los ingresos al panel (`auth.login`) no se listan: son accesos, no cambios.
  */
 
@@ -25,6 +26,7 @@ export const ACTIVITY_AREAS = [
   "inventario",
   "catalogo",
   "configuracion",
+  "contenido",
   "solicitudes",
   "correos",
   "suscriptores",
@@ -40,6 +42,7 @@ export const ACTIVITY_AREA_LABEL: Record<ActivityArea, string> = {
   inventario: "Inventario",
   catalogo: "Catálogo",
   configuracion: "Configuración",
+  contenido: "Contenido",
   solicitudes: "Solicitudes",
   correos: "Correos",
   suscriptores: "Suscriptores",
@@ -59,6 +62,7 @@ const AREA_WHERE: Record<ActivityArea, Prisma.AuditLogWhereInput> = {
   inventario: { resourceType: "product_variant" },
   catalogo: { resourceType: { in: ["product", "category", "extra"] } },
   configuracion: { resourceType: { in: ["coupon", "banner", "shipping_zone", "settings"] } },
+  contenido: { resourceType: "work" },
   solicitudes: { resourceType: "service_request" },
   correos: { resourceType: "email" },
   suscriptores: { resourceType: "newsletter_subscriber" },
@@ -83,6 +87,8 @@ export function areaOf(row: Pick<AuditLog, "resourceType" | "action">): Activity
     case "shipping_zone":
     case "settings":
       return "configuracion";
+    case "work":
+      return "contenido";
     case "service_request":
       return "solicitudes";
     case "email":
@@ -201,6 +207,16 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   "banner.updated": "Banner editado",
   "banner.activated": "Banner activado",
   "banner.deactivated": "Banner desactivado",
+  "work.created": "Trabajo realizado creado",
+  "work.updated": "Trabajo realizado editado",
+  "work.activated": "Trabajo realizado activado",
+  "work.deactivated": "Trabajo realizado desactivado",
+  "work.reordered": "Trabajos realizados reordenados",
+  "work.deleted": "Trabajo realizado eliminado",
+  "work_photo.created": "Foto de trabajo agregada",
+  "work_photo.updated": "Foto de trabajo editada",
+  "work_photo.reordered": "Fotos de trabajo reordenadas",
+  "work_photo.deleted": "Foto de trabajo eliminada",
   "shipping_zone.created": "Zona de despacho creada",
   "shipping_zone.updated": "Zona de despacho editada",
   "shipping_zone.activated": "Zona de despacho activada",

@@ -5,13 +5,13 @@ import path from "node:path";
 import express, { type RequestHandler } from "express";
 
 import type { DetectedImage } from "./image-bytes.js";
-import type { ImageStorage, StoredImage } from "./storage.js";
+import type { ImageFolder, ImageStorage, StoredImage } from "./storage.js";
 
 /** Claves que genera este adaptador: nada del cliente llega a la ruta del archivo. */
-const KEY_PATTERN = /^products\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const KEY_PATTERN = /^(products|works)\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 /**
- * Adaptador de disco local (LN-12). Guarda en `<dir>/products/<uuid>.<ext>` y
+ * Adaptador de disco local (LN-12). Guarda en `<dir>/<carpeta>/<uuid>.<ext>` (products o works) y
  * arma la URL con `publicUrl` (IMAGES_PUBLIC_URL). En desarrollo la API sirve la
  * carpeta con `staticHandler()`; en un VPS la sirve el proxy.
  */
@@ -24,14 +24,17 @@ export class LocalDiskImageStorage implements ImageStorage {
     this.publicUrl = publicUrl.replace(/\/+$/, "");
   }
 
-  async save({
-    bytes,
-    detected,
-  }: {
-    bytes: Uint8Array;
-    detected: DetectedImage;
-  }): Promise<StoredImage> {
-    const key = `products/${randomUUID()}.${detected.extension}`;
+  async save(
+    {
+      bytes,
+      detected,
+    }: {
+      bytes: Uint8Array;
+      detected: DetectedImage;
+    },
+    folder: ImageFolder = "products",
+  ): Promise<StoredImage> {
+    const key = `${folder}/${randomUUID()}.${detected.extension}`;
     const file = this.pathOf(key);
     await mkdir(path.dirname(file), { recursive: true });
     // "wx": nunca sobrescribe un archivo existente.

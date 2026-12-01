@@ -7,8 +7,9 @@ info:
 
     - Base `/api/v1`. El navegador nunca la llama directo: Next.js (BFF) intermedia
       y la autorización se verifica siempre aquí.
-    - Operaciones en JSON. Solo los callbacks de Flow aceptan formularios y solo la
-      subida de imágenes del panel acepta multipart/form-data (máximo 2 MB).
+    - Operaciones en JSON. Solo los callbacks de Flow aceptan formularios y solo las
+      subidas de imágenes del panel (productos y trabajos realizados) aceptan
+      multipart/form-data (máximo 2 MB).
     - Errores con el formato `ErrorBody` y el catálogo de códigos de abajo.
     - Métodos que modifican (POST/PUT/PATCH/DELETE) exigen CSRF de doble envío:
       cookie `tk_csrf` (`__Host-tk_csrf` en producción) y cabecera `X-CSRF-Token`
@@ -49,6 +50,7 @@ tags:
   - name: Panel - Resumen
   - name: Panel - Pagos
   - name: Panel - Configuración
+  - name: Panel - Contenido
   - name: Panel - Solicitudes y newsletter
   - name: Panel - Reportes
   - name: Panel - Usuarios
@@ -976,6 +978,27 @@ paths:
                 required: [items]
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/PublicBanner" } }
+
+  /works:
+    get:
+      operationId: listWorks
+      summary: Trabajos realizados del inicio (activos con fotos)
+      description: |
+        Solo los activos con al menos una foto, por orden y título, con las
+        URLs públicas de sus fotos en orden. Sin fechas ni datos internos.
+        Sin sesión.
+      tags: [Tienda]
+      security: []
+      responses:
+        "200":
+          description: Trabajos publicados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/PublicWork" } }
 
   # ───────────────────────── Panel: catálogo e inventario (LN-12) ─────────────────────────
   # Solo Administrador (RF-26, RF-31: el Operador no modifica ni consulta el catálogo
@@ -1907,6 +1930,271 @@ paths:
       parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
       responses:
         "204": { description: Banner desactivado }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  # ───────────────────────── Panel: trabajos realizados ─────────────────────────
+  # Solo Administrador. Cada cambio queda en audit_log (área «contenido»).
+  /admin/works:
+    get:
+      operationId: adminListWorks
+      summary: Trabajos realizados
+      description: |
+        Todos (activos e inactivos), por orden de aparición y luego por título,
+        con sus fotos en orden. `visible` indica si hoy los muestra la tienda
+        (activo y con al menos una foto).
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Trabajos realizados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/AdminWork" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: adminCreateWork
+      summary: Crear trabajo realizado (sin fotos)
+      description: |
+        Título obligatorio hasta 80, descripción hasta 300 y comuna hasta 60
+        (opcionales; espacios de más colapsados, "" = sin valor), orden entero
+        1–99. Las fotos se suben después, una por petición
+        (`POST /admin/works/{id}/photos`). Sin fotos no se muestra en la
+        tienda. Auditoría `work.created` (área «contenido»).
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminWorkInput" }
+            example: { title: Sala cuna Los Pinos, commune: Temuco, sortOrder: 1 }
+      responses:
+        "201":
+          description: Trabajo creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminWork" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/works/order:
+    put:
+      operationId: adminReorderWorks
+      summary: Reordenar trabajos realizados
+      description: |
+        La lista trae todos los trabajos, una vez cada uno; quedan numerados
+        1, 2, 3… en ese orden. Auditoría `work.reordered`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [workIds]
+              properties:
+                workIds: { type: array, minItems: 1, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Trabajos en el nuevo orden
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/AdminWork" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/works/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: adminGetWork
+      summary: Detalle de un trabajo realizado
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Trabajo con sus fotos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminWork" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    patch:
+      operationId: adminUpdateWork
+      summary: Editar, activar o desactivar un trabajo realizado
+      description: Campos parciales, mismas reglas que al crear. Auditoría `work.updated`, `work.activated` o `work.deactivated`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminWorkUpdate" }
+      responses:
+        "200":
+          description: Trabajo actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminWork" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminDeleteWork
+      summary: Eliminar trabajo realizado (con sus fotos y archivos)
+      description: |
+        Elimina el trabajo y sus fotos, y después borra los archivos del
+        almacenamiento. No se puede deshacer; para ocultarlo sin perderlo,
+        desactivarlo. Auditoría `work.deleted` con el título y las URLs.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "204": { description: Trabajo eliminado }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/works/{id}/photos:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: adminUploadWorkPhoto
+      summary: Subir una foto del trabajo (multipart)
+      description: |
+        Igual que las imágenes de producto: JPG, PNG o WebP verificados por sus
+        bytes iniciales, máximo 2 MB (413), nombre generado por el servidor.
+        Queda al final. Un trabajo admite hasta 8 fotos: la 9.ª responde 422
+        en `file`. Auditoría `work_photo.created`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, alt]
+              properties:
+                file: { type: string, format: binary, description: JPG, PNG o WebP de hasta 2 MB }
+                alt: { type: string, maxLength: 160, description: Texto alternativo (obligatorio) }
+      responses:
+        "201":
+          description: Foto guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkPhoto" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/works/{id}/photos/order:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: adminReorderWorkPhotos
+      summary: Reordenar las fotos de un trabajo
+      description: La lista trae todas las fotos del trabajo, una vez cada una. La primera es la portada de la tarjeta. Auditoría `work_photo.reordered`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [photoIds]
+              properties:
+                photoIds:
+                  { type: array, minItems: 1, maxItems: 8, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Fotos en el nuevo orden
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/WorkPhoto" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/works/{id}/photos/{photoId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: adminUpdateWorkPhoto
+      summary: Editar el texto alternativo de una foto
+      description: Auditoría `work_photo.updated`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [alt]
+              properties:
+                alt: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        "200":
+          description: Foto actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkPhoto" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminDeleteWorkPhoto
+      summary: Eliminar una foto (y su archivo)
+      description: Un trabajo sin fotos deja de mostrarse en la tienda. Auditoría `work_photo.deleted`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "204": { description: Foto eliminada }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -4257,6 +4545,85 @@ components:
         text: { type: string }
         href: { type: string }
         sortOrder: { type: integer }
+    WorkPhoto:
+      type: object
+      required: [id, url, alt, width, height, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, example: "http://localhost:4000/uploads/works/0193….webp" }
+        alt: { type: string, maxLength: 160 }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+        sortOrder: { type: integer, minimum: 0 }
+    AdminWork:
+      type: object
+      required:
+        [
+          id,
+          title,
+          description,
+          commune,
+          sortOrder,
+          active,
+          visible,
+          photoCount,
+          photos,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 300 }
+        commune: { type: [string, "null"], maxLength: 60 }
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean }
+        visible: { type: boolean, description: Activo y con al menos una foto }
+        photoCount: { type: integer, minimum: 0, maximum: 8 }
+        photos: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/WorkPhoto" } }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminWorkInput:
+      type: object
+      additionalProperties: false
+      required: [title, sortOrder]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 300 }
+        commune: { type: [string, "null"], maxLength: 60 }
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean, default: true }
+    AdminWorkUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Campos parciales de AdminWorkInput.
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 300 }
+        commune: { type: [string, "null"], maxLength: 60 }
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean }
+    PublicWork:
+      type: object
+      required: [id, title, description, commune, photos]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        commune: { type: [string, "null"] }
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            required: [url, alt, width, height]
+            properties:
+              url: { type: string }
+              alt: { type: string }
+              width: { type: [integer, "null"] }
+              height: { type: [integer, "null"] }
     AdminShippingZone:
       type: object
       required:
@@ -4708,6 +5075,7 @@ components:
           inventario,
           catalogo,
           configuracion,
+          contenido,
           solicitudes,
           correos,
           suscriptores,
@@ -5090,7 +5458,7 @@ components:
               requestId: 3f0a9c1e,
             }
     UnsupportedMediaType:
-      description: Content-Type no permitido (solo JSON; formularios solo en callbacks de Flow; multipart solo en la subida de imágenes)
+      description: Content-Type no permitido (solo JSON; formularios solo en callbacks de Flow; multipart solo en las subidas de imágenes)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorBody" }

@@ -219,9 +219,9 @@ Stock 0 no es «agotado»: el producto se vende a pedido con su plazo (UI-11). E
 
 ### Imágenes en desarrollo
 
-- **Subida sin dependencias:** `POST /admin/products/{id}/images` es la única ruta que acepta `multipart/form-data` (`isImageUploadPath` en `middleware/body.ts`; en cualquier otra ruta, 415). [`lib/multipart.ts`](src/lib/multipart.ts) junta el cuerpo con un tope de 2 MB + 64 KB (413 en cuanto lo pasa; si `Content-Length` ya lo supera, ni lo lee) y lo entrega a `Request.formData()`, que trae Node. La protección CSRF no cambia: va en cabecera y cookie.
+- **Subida sin dependencias:** `POST /admin/products/{id}/images` y `POST /admin/works/{id}/photos` (trabajos realizados) son las únicas rutas que aceptan `multipart/form-data` (`isImageUploadPath` en `middleware/body.ts`; en cualquier otra ruta, 415). La lectura del campo `file` la comparten en [`services/images/upload.ts`](src/services/images/upload.ts). [`lib/multipart.ts`](src/lib/multipart.ts) junta el cuerpo con un tope de 2 MB + 64 KB (413 en cuanto lo pasa; si `Content-Length` ya lo supera, ni lo lee) y lo entrega a `Request.formData()`, que trae Node. La protección CSRF no cambia: va en cabecera y cookie.
 - **Validación:** JPG, PNG o WebP **reconocidos por sus bytes iniciales** ([`services/images/image-bytes.ts`](src/services/images/image-bytes.ts)), no por la extensión ni por el tipo que declara el navegador; máximo 2 MB (413); `alt` obligatorio (hasta 160). Ancho y alto se leen del encabezado.
-- **Almacenamiento:** puerto `ImageStorage` ([`services/images/storage.ts`](src/services/images/storage.ts)) con el adaptador `LocalDiskImageStorage`: guarda en `IMAGES_DIR/products/<uuid>.<ext>` (nombre generado por el servidor, nunca el del archivo subido) y guarda en `product_images.url` la URL `IMAGES_PUBLIC_URL/products/<uuid>.<ext>`. Primero se escribe el archivo y luego la fila; si la fila falla, se borra el archivo.
+- **Almacenamiento:** puerto `ImageStorage` ([`services/images/storage.ts`](src/services/images/storage.ts)) con el adaptador `LocalDiskImageStorage`: guarda en `IMAGES_DIR/products/<uuid>.<ext>` (o `works/` para los trabajos realizados; nombre generado por el servidor, nunca el del archivo subido) y guarda en `product_images.url` la URL `IMAGES_PUBLIC_URL/products/<uuid>.<ext>`. Primero se escribe el archivo y luego la fila; si la fila falla, se borra el archivo.
 - **Servidas por la API solo fuera de producción:** `/uploads` (p. ej. `http://localhost:4000/uploads/products/….webp`) con `Cross-Origin-Resource-Policy: cross-origin` (para que la tienda en :3000 las muestre), `nosniff`, sin listado de carpetas y caché de 1 h. La carpeta `uploads/` está en `.gitignore`.
 - **Tests:** usan una carpeta temporal y la borran al terminar; los casos que escriben corren en una transacción que se deshace (`inRollback` en `test/panel-helpers.ts`) para no alterar los conteos exactos de `catalog.db.test.ts`.
 
@@ -437,6 +437,25 @@ El rol del Operador no aparece en el SRS: RF-33 está en UC-03 y la tabla 4.4.2 
 
 **Probar a mano:** `pnpm --filter @totalkids/api payments:run-once` corre una vuelta del job y termina. Para forzar un vencimiento, adelanta `payment_due_at` del pedido (ver la guía de verificación).
 
+## Trabajos realizados
+
+Fotos de trabajos hechos (salas, jardines, dormitorios) que el Administrador sube desde el panel y la tienda muestra en el inicio, antes de «Nuestros clientes». Mismo patrón que los banners (orden, activo, caché con etiqueta en la tienda) y que las imágenes de producto (subida, validación por bytes, almacenamiento).
+
+| Método y ruta                                                    | Roles         | Qué hace                                                                                    |
+| ---------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| `GET/POST /admin/works`                                          | Administrador | Lista (con fotos y `visible`) y alta sin fotos.                                             |
+| `PUT /admin/works/order`                                         | Administrador | Nuevo orden de todos los trabajos (`workIds`); quedan numerados 1, 2, 3…                    |
+| `GET/PATCH/DELETE /admin/works/{id}`                             | Administrador | Detalle, edición (también `active`) y eliminación con sus fotos y archivos.                 |
+| `POST /admin/works/{id}/photos`                                  | Administrador | Una foto por petición (multipart `file` + `alt`), JPG/PNG/WebP hasta 2 MB, hasta 8 fotos.   |
+| `PUT /admin/works/{id}/photos/order`, `PATCH/DELETE …/{photoId}` | Administrador | Orden de las fotos (la primera es la portada), texto alternativo y eliminación (y archivo). |
+| `GET /works`                                                     | Público       | Activos con al menos una foto, en orden, con las URLs de sus fotos. Sin datos internos.     |
+
+- **Modelo** (migración `trabajos_realizados`): `works` (título hasta 80, descripción hasta 300 y comuna hasta 60 opcionales, orden 1–99, activo) y `work_photos` (url, `alt` hasta 160, ancho, alto y orden; se borran en cascada con su trabajo). CHECK de título y alt no vacíos y orden en rango.
+- **Reglas** ([`services/works/`](src/services/works/)): espacios de más colapsados y `""` guardado como `null`; 422 por campo con los textos del panel (`apps/web/src/features/works/domain/work.ts`). La 9.ª foto responde 422 en `file` sin dejar archivo (se revisa antes de guardar y otra vez con el trabajo bloqueado). Un trabajo puede guardarse sin fotos, pero entonces no aparece en `GET /works`.
+- **Eliminar:** a diferencia de los banners, un trabajo se elimina de verdad: primero las filas (en una transacción, con su auditoría) y después los archivos; un archivo que no se pueda borrar solo se avisa en el log. Para ocultarlo sin perderlo, `PATCH {active:false}`.
+- **Historial:** todo queda en `audit_log` con `resourceType: "work"` (`work.created|updated|activated|deactivated|reordered|deleted`, `work_photo.created|updated|reordered|deleted`) y se ve en Actividad con el área **«contenido»**, nueva, porque un trabajo realizado no es configuración de la tienda sino material que se publica. Los banners siguen en «configuracion».
+- **Rutas** en [`routes/admin-works.ts`](src/routes/admin-works.ts) y `GET /works` en [`routes/store.ts`](src/routes/store.ts). Tests en `test/admin-works.db.test.ts`; los permisos de cada operación los recorre `test/rbac-contract.db.test.ts` desde el contrato.
+
 ## Panel admin (LN-16)
 
 Configuración, solicitudes, suscriptores, reportes, exportaciones CSV, usuarios y roles, y las lecturas que necesitan las demás pantallas del panel (RF-21, RF-28 a RF-31, RF-34; RN-02; RNF-01). Todo va bajo `/admin`, detrás de `requirePanel`, con `requireRole` por ruta, CSRF en las escrituras y `validated()`. Cada escritura deja su fila en `audit_log` con actor, antes/después y `requestId`. Las reglas y los textos son los de los dominios del panel en `apps/web/src/features/*/domain` (UI-13 y UI-14), así la parte 2 muestra lo que devuelve la API.
@@ -506,7 +525,7 @@ Rutas en [`routes/admin-config.ts`](src/routes/admin-config.ts), [`admin-desk.ts
   - **Alta:** la cuenta nace con una contraseña aleatoria que nadie conoce y, si queda activa, se encola `password_recovery`. La persona define su contraseña con el enlace (vence a los 30 min; si vence, pide otro con «Olvidé mi contraseña»).
 - **Actividad:**
   - El responsable sale de `audit_log.actor_user_id`: `actorName` es el nombre de la persona, `actorLabel` el rol con que actuó, y el filtro `actor` usa el id de la cuenta.
-  - Áreas: las de la UI más `catalogo`, `configuracion` y `exportaciones`. Los ingresos al panel (`auth.login`) no se listan.
+  - Áreas: las de la UI más `catalogo`, `configuracion`, `contenido` (trabajos realizados) y `exportaciones`. Los ingresos al panel (`auth.login`) no se listan.
 - **Correos:** el Operador no ve los de recuperación de contraseña ni los de baja del newsletter (son de cuentas del panel y de suscriptores).
 
 ### Pendiente para la parte 2 (apps/web)
