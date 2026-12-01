@@ -14,7 +14,7 @@ export function StoreShell({
 }: {
   children: ReactNode;
   cartLink: ReactNode;
-  /** Ayudante flotante (lo entrega la feature "assistant"). */
+  /** Botones flotantes: Tito y WhatsApp (los entrega la feature "assistant"). */
   assistant?: ReactNode;
   seasonalBanner?: ReactNode;
   /** Ambientación de campaña: guirnaldas y partículas (las entrega la feature "themes"). */

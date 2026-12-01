@@ -1,4 +1,5 @@
 import type { ContactInfo } from "./contact";
+import { whatsappUrl } from "./whatsapp";
 
 /**
  * Respuestas de Tito, el ayudante de la tienda. Funciona con palabras clave en el
@@ -43,9 +44,8 @@ function contactAnswer(contact: ContactInfo): Answer {
     contact.hours && `Horario: ${contact.hours}`,
   ].filter(Boolean);
   const links: AnswerLink[] = [];
-  if (contact.whatsapp) {
-    links.push({ label: "WhatsApp", href: `https://wa.me/${contact.whatsapp}` });
-  }
+  const chat = contact.whatsapp ? whatsappUrl(contact.whatsapp) : null;
+  if (chat) links.push({ label: "WhatsApp", href: chat });
   if (contact.phone) {
     links.push({ label: "Llamar", href: `tel:${contact.phone.replace(/[^\d+]/g, "")}` });
   }

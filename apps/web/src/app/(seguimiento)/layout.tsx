@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { TitoAssistant } from "@/features/assistant";
+import { TitoAssistant, WhatsAppButton } from "@/features/assistant";
 import { CartLink } from "@/features/cart";
 import {
   getStoreTheme,
@@ -20,7 +20,12 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   return (
     <StoreShell
       cartLink={<CartLink />}
-      assistant={<TitoAssistant />}
+      assistant={
+        <>
+          <TitoAssistant />
+          <WhatsAppButton />
+        </>
+      }
       seasonalBanner={<SeasonalRibbon theme={theme} />}
       seasonalDecor={{
         afterHeader: <SeasonalGarland theme={theme} />,
