@@ -949,8 +949,11 @@ paths:
         Monitoreo. Lo llama el servidor de Next.js al mostrar una página de la
         tienda. Solo suma un conteo por día de Chile y página: no guarda IP,
         cookies ni datos del visitante. La página se normaliza: un producto por
-        su slug (si existe), el seguimiento de un pedido sin su número y las
-        rutas que no son de la tienda (p. ej. el panel) no se cuentan. Siempre
+        su slug (si existe), el catálogo filtrado por `?categoria=` como
+        `/categoria/<slug>` (si existe; si no, `/catalogo`), el seguimiento de
+        un pedido sin su número y las rutas que no son de la tienda (p. ej. el
+        panel) no se cuentan. `visit: true` suma además una visita (la primera
+        página de una pestaña, que el navegador marca en sessionStorage). Siempre
         204. Límite: 60 por minuto por IP.
       tags: [Tienda]
       security: [{ csrfCookie: [] }]
@@ -964,6 +967,9 @@ paths:
               required: [path]
               properties:
                 path: { type: string, maxLength: 400, example: /producto/cuna-alta-junji }
+                visit:
+                  type: boolean
+                  description: Primera página de la pestaña del navegador (suma una visita)
       responses:
         "204": { description: Registrada (o ignorada si no es una página de la tienda) }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2808,11 +2814,13 @@ paths:
       operationId: adminPageViews
       summary: Vistas diarias de la tienda
       description: |
-        Monitoreo del panel: suma de vistas por día de Chile del período, con
-        todos los días (0 si no hubo), total, promedio diario, vistas de hoy,
-        el día con más vistas y las 10 páginas más vistas. Sin fechas: los
-        últimos 30 días hasta hoy. Período de hasta un año (422 con los textos
-        del panel en `from`/`to`).
+        Monitoreo del panel: suma de vistas y visitas por día de Chile del
+        período, con todos los días (0 si no hubo), total, promedio diario,
+        vistas y visitas de hoy, el día con más vistas, las 10 páginas más
+        vistas y las 10 categorías más vistas (listado y fichas de los productos
+        de su categoría principal, por separado). Sin fechas: los últimos 30
+        días hasta hoy. Período de hasta un año (422 con los textos del panel en
+        `from`/`to`).
       x-roles: [admin]
       tags: [Panel - Monitoreo]
       security: [{ panelSession: [] }]
@@ -2825,6 +2833,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PageViewsReport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/monitoring/top-products:
+    get:
+      operationId: adminTopProducts
+      summary: Productos más comprados del período
+      description: |
+        Monitoreo del panel: los 10 productos con más ventas del período, con
+        el mismo criterio que «ventas por producto» de GET /admin/reports/sales
+        (cobros confirmados por fecha de cobro en días de Chile, al precio de
+        compra; los reembolsos no se descuentan, se informan en Reportes).
+        Mismo período que GET /admin/monitoring/page-views.
+      x-roles: [admin]
+      tags: [Panel - Monitoreo]
+      security: [{ panelSession: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Productos más comprados
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TopProductsReport" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -4869,7 +4902,21 @@ components:
           { type: [string, "null"], description: «Suscriptor» o el rol que la registró }
     PageViewsReport:
       type: object
-      required: [from, to, today, total, dailyAverage, todayViews, bestDay, days, topPages]
+      required:
+        [
+          from,
+          to,
+          today,
+          total,
+          dailyAverage,
+          todayViews,
+          totalVisits,
+          todayVisits,
+          bestDay,
+          days,
+          topPages,
+          topCategories,
+        ]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
@@ -4877,6 +4924,9 @@ components:
         total: { type: integer }
         dailyAverage: { type: number, description: Promedio por día, con un decimal }
         todayViews: { type: integer }
+        totalVisits:
+          { type: integer, description: Visitas del período (primera página de cada pestaña) }
+        todayVisits: { type: integer }
         bestDay:
           oneOf:
             - type: object
@@ -4889,10 +4939,11 @@ components:
           type: array
           items:
             type: object
-            required: [day, views]
+            required: [day, views, visits]
             properties:
               day: { type: string, format: date }
               views: { type: integer }
+              visits: { type: integer }
         topPages:
           type: array
           items:
@@ -4901,6 +4952,42 @@ components:
             properties:
               path: { type: string }
               views: { type: integer }
+              name:
+                type: string
+                description: |
+                  Nombre actual del producto o la categoría de la página
+                  (`/producto/<slug>`, `/categoria/<slug>`). No viene si la
+                  página es otra o si el producto o la categoría ya no existen.
+        topCategories:
+          type: array
+          description: |
+            Vistas del listado de cada categoría y, aparte, de las fichas de los
+            productos cuya categoría principal es hoy esa.
+          items:
+            type: object
+            required: [slug, name, listViews, productViews]
+            properties:
+              slug: { type: string }
+              name: { type: string }
+              listViews: { type: integer }
+              productViews: { type: integer }
+    TopProductsReport:
+      type: object
+      required: [from, to, products]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        products:
+          type: array
+          description: De mayor a menor monto (CLP), como en el reporte de ventas
+          items:
+            type: object
+            required: [name, sku, units, amount]
+            properties:
+              name: { type: string }
+              sku: { type: string }
+              units: { type: integer }
+              amount: { type: integer }
     SalesReport:
       type: object
       required:

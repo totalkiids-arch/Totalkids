@@ -133,6 +133,35 @@ interface ProductSql {
   amount: number;
 }
 
+export type ProductSales = SalesReport["byProduct"][number];
+
+/**
+ * Ventas por producto del período (mismo criterio que el reporte): unidades y
+ * monto de las líneas de los pedidos con cobro confirmado en el período, al
+ * precio de compra, de mayor a menor monto. Los reembolsos no se descuentan:
+ * se informan aparte. La usan Reportes (todas) y Monitoreo (las primeras).
+ */
+export async function salesByProduct(
+  db: Pick<PrismaClient, "$queryRaw">,
+  period: ReportPeriod,
+  limit?: number,
+): Promise<ProductSales[]> {
+  const rows = await db.$queryRaw<ProductSql[]>`
+      SELECT i."product_name" AS "name", i."sku",
+             SUM(i."quantity")::int AS "units", SUM(i."line_total")::int AS "amount"
+      FROM "order_items" i
+      WHERE i."order_id" IN (
+        SELECT p."order_id" FROM "payments" p JOIN "orders" o ON o."id" = p."order_id"
+        WHERE p."status" = 'paid'
+          AND (COALESCE(p."paid_at", o."paid_at", p."updated_at") AT TIME ZONE 'America/Santiago')::date
+              BETWEEN ${period.from}::date AND ${period.to}::date
+      )
+      GROUP BY i."sku", i."product_name"
+      ORDER BY 4 DESC, 3 DESC, i."sku"
+      LIMIT ${limit ?? null}`;
+  return rows.map((p) => ({ name: p.name, sku: p.sku, units: p.units, amount: p.amount }));
+}
+
 export async function buildSalesReport(
   db: Pick<PrismaClient, "$queryRaw">,
   period: ReportPeriod,
@@ -155,18 +184,7 @@ export async function buildSalesReport(
       WHERE r."status" = 'processed'
         AND r."refund_date" BETWEEN ${period.from}::date AND ${period.to}::date
       ORDER BY r."refund_date" DESC, r."created_at" DESC`,
-    db.$queryRaw<ProductSql[]>`
-      SELECT i."product_name" AS "name", i."sku",
-             SUM(i."quantity")::int AS "units", SUM(i."line_total")::int AS "amount"
-      FROM "order_items" i
-      WHERE i."order_id" IN (
-        SELECT p."order_id" FROM "payments" p JOIN "orders" o ON o."id" = p."order_id"
-        WHERE p."status" = 'paid'
-          AND (COALESCE(p."paid_at", o."paid_at", p."updated_at") AT TIME ZONE 'America/Santiago')::date
-              BETWEEN ${period.from}::date AND ${period.to}::date
-      )
-      GROUP BY i."sku", i."product_name"
-      ORDER BY 4 DESC, 3 DESC, i."sku"`,
+    salesByProduct(db, period),
   ]);
 
   const refundedByOrder = new Map<string, number>();
@@ -209,12 +227,7 @@ export async function buildSalesReport(
       charged: s.amount,
       refundedInPeriod: refundedByOrder.get(s.order_id) ?? 0,
     })),
-    byProduct: products.map((p) => ({
-      name: p.name,
-      sku: p.sku,
-      units: p.units,
-      amount: p.amount,
-    })),
+    byProduct: products,
     byMethod: [...methods.values()].sort(
       (a, b) => b.charged - a.charged || b.refunded - a.refunded,
     ),

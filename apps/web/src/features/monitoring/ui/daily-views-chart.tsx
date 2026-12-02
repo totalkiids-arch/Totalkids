@@ -2,12 +2,14 @@
 
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
 
-import { formatDay, formatViews } from "./format";
+import type { CountBucket, Grouping } from "../domain/page-views";
+import { formatBucket, formatDay, formatViews } from "./format";
 
-interface DailyViews {
-  day: string;
-  views: number;
-}
+const UNIT: Record<Grouping, { one: string; many: string }> = {
+  dia: { one: "día", many: "días" },
+  semana: { one: "semana", many: "semanas" },
+  mes: { one: "mes", many: "meses" },
+};
 
 /** Tope del eje "redondo" (1, 2 o 5 × 10ⁿ) para que las marcas se lean fácil. */
 export function niceMax(value: number): number {
@@ -26,11 +28,19 @@ function tooltipPosition(fraction: number): CSSProperties {
 }
 
 /**
- * Barras de vistas por día: una serie, sin leyenda (el título la nombra). El
- * detalle de cada día aparece al pasar el mouse o con las flechas del teclado;
- * la tabla de la pantalla tiene los mismos datos.
+ * Barras de vistas y visitas por día, semana o mes, en un solo eje (las dos son
+ * conteos). Cada visita es también una vista, así que la barra de visitas
+ * (roja, más angosta, con un anillo del fondo) va dentro de la de vistas
+ * (azul). Leyenda arriba; el detalle de cada barra aparece al pasar el mouse
+ * o con las flechas del teclado; la tabla de la pantalla tiene los mismos datos.
  */
-export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
+export function ViewsChart({
+  buckets: days,
+  grouping,
+}: {
+  buckets: readonly CountBucket[];
+  grouping: Grouping;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const tooltipId = useId();
   const max = niceMax(Math.max(0, ...days.map((d) => d.views)));
@@ -57,6 +67,16 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
 
   return (
     <div className="flex flex-col gap-2">
+      <ul aria-label="Leyenda" className="ml-12 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="size-3 rounded-[3px] bg-brand-blue" />
+          Vistas de página
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="size-3 rounded-[3px] bg-brand-red" />
+          Visitas
+        </li>
+      </ul>
       <div className="flex gap-2">
         {/* Eje Y: marcas redondas, discretas */}
         <div
@@ -73,7 +93,7 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
         <div
           role="img"
           tabIndex={0}
-          aria-label={`Gráfico de vistas por día, del ${formatDay(days[0]?.day ?? "")} al ${formatDay(days.at(-1)?.day ?? "")}. Usa las flechas para recorrer los días; los datos también están en la tabla.`}
+          aria-label={`Gráfico de vistas de página y visitas por ${UNIT[grouping].one}, del ${formatDay(days[0]?.from ?? "")} al ${formatDay(days.at(-1)?.to ?? "")}. Usa las flechas para recorrer los ${UNIT[grouping].many}; los datos también están en la tabla.`}
           aria-describedby={current ? tooltipId : undefined}
           onKeyDown={onKeyDown}
           onBlur={() => setActive(null)}
@@ -90,13 +110,14 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
             />
           ))}
 
-          {/* Barras: anchas como su día, con 2px de aire y punta redondeada de 4px */}
+          {/* Barras: anchas como su período, con 2px de aire y punta redondeada de 4px */}
           <div className="absolute inset-0 flex items-end gap-[2px]">
             {days.map((d, i) => {
               const height = d.views === 0 ? 0 : Math.max(1.5, (d.views / max) * 100);
+              const visitsHeight = d.visits === 0 ? 0 : Math.max(1.5, (d.visits / max) * 100);
               return (
                 <div
-                  key={d.day}
+                  key={d.from}
                   onPointerEnter={() => setActive(i)}
                   className="relative flex h-full min-w-0 flex-1 items-end"
                 >
@@ -115,6 +136,13 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
                     }`}
                     style={{ height: `${height}%` }}
                   />
+                  {visitsHeight > 0 ? (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-1/2 block w-1/2 min-w-[3px] -translate-x-1/2 rounded-t-[4px] bg-brand-red ring-2 ring-surface"
+                      style={{ height: `${visitsHeight}%` }}
+                    />
+                  ) : null}
                 </div>
               );
             })}
@@ -130,7 +158,10 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
               <strong className="text-base tabular-nums">
                 {formatViews(current.views)} {current.views === 1 ? "vista" : "vistas"}
               </strong>
-              <span className="text-text-secondary">{formatDay(current.day, true)}</span>
+              <span className="tabular-nums">
+                {formatViews(current.visits)} {current.visits === 1 ? "visita" : "visitas"}
+              </span>
+              <span className="text-text-secondary">{formatBucket(current, grouping, true)}</span>
             </div>
           ) : null}
         </div>
@@ -139,14 +170,14 @@ export function DailyViewsChart({ days }: { days: readonly DailyViews[] }) {
       {/* Eje X: algunas fechas, sin amontonar */}
       <div aria-hidden className="ml-12 flex gap-[2px] text-xs text-text-secondary">
         {days.map((d, i) => (
-          <span key={d.day} className="relative min-w-0 flex-1">
+          <span key={d.from} className="relative min-w-0 flex-1">
             {i % labelEvery === 0 || i === days.length - 1 ? (
               <span
                 className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap ${
                   i === 0 || i === days.length - 1 || i === mid ? "" : "hidden sm:inline"
                 }`}
               >
-                {formatDay(d.day)}
+                {formatBucket(d, grouping)}
               </span>
             ) : null}
           </span>

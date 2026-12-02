@@ -1135,6 +1135,8 @@ model PageViewDay {
   /// Página normalizada ("/", "/catalogo", "/producto/<slug>"…).
   path      String   @db.VarChar(160)
   views     Int      @default(0)
+  /// Visitas que entraron a la tienda por esta página (primera página de cada pestaña).
+  visits    Int      @default(0)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([day, path])

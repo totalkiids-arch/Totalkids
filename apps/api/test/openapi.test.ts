@@ -73,7 +73,11 @@ const LN16_PATHS = Object.keys(LN16_ROLES);
 /** Lecturas públicas de la tienda que se configuran en el panel (LN-16). */
 const LN16_PUBLIC_PATHS = ["/store-theme", "/banners", "/works"];
 /** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
-const MONITORING_PATHS = ["/page-views", "/admin/monitoring/page-views"];
+const MONITORING_PATHS = [
+  "/page-views",
+  "/admin/monitoring/page-views",
+  "/admin/monitoring/top-products",
+];
 /** Trabajos realizados del panel: todo solo para el Administrador. */
 const WORKS_PATHS = [
   "/admin/works",

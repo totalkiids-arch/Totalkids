@@ -11,7 +11,7 @@ describe("páginas que se cuentan", () => {
 
   it("cuenta las páginas de la tienda sin la consulta ni la barra final", () => {
     expect(path("/")).toBe("/");
-    expect(path("/catalogo?categoria=mesas&q=roja")).toBe("/catalogo");
+    expect(path("/catalogo?q=roja&orden=precio")).toBe("/catalogo");
     expect(path("/Servicios/")).toBe("/servicios");
     expect(path("/servicios/solicitar?servicio=armado")).toBe("/servicios/solicitar");
     expect(path("/checkout/resultado?pedido=TK-1048")).toBe("/checkout/resultado");
@@ -21,10 +21,25 @@ describe("páginas que se cuentan", () => {
     expect(normalizeStorePath("/producto/cuna-alta-junji")).toEqual({
       path: "/producto/cuna-alta-junji",
       productSlug: "cuna-alta-junji",
+      categorySlug: null,
     });
     expect(path("/producto/../../admin")).toBe("/producto");
     expect(path("/seguimiento/TK-1048")).toBe("/seguimiento");
     expect(path("/catalogo/otra/cosa")).toBe("/catalogo");
+  });
+
+  it("el catálogo filtrado por categoría se cuenta por su slug, sin el resto de la consulta", () => {
+    expect(normalizeStorePath("/catalogo?categoria=mesas&q=roja")).toEqual({
+      path: "/categoria/mesas",
+      productSlug: null,
+      categorySlug: "mesas",
+    });
+    expect(path("/catalogo/?categoria=Sillas-JUNJI#arriba")).toBe("/categoria/sillas-junji");
+    // Un slug con otra forma, vacío o en otra página no es una categoría.
+    expect(path("/catalogo?categoria=../admin")).toBe("/catalogo");
+    expect(path("/catalogo?categoria=")).toBe("/catalogo");
+    expect(path(`/catalogo?categoria=${"a".repeat(81)}`)).toBe("/catalogo");
+    expect(path("/servicios?categoria=mesas")).toBe("/servicios");
   });
 
   it("no cuenta el panel, la API ni rutas ajenas", () => {
@@ -54,6 +69,7 @@ describe("POST /page-views", () => {
   it("exige CSRF y valida el cuerpo", async () => {
     expect((await post({ path: "/" }, {})).status).toBe(403);
     expect((await post({})).status).toBe(422);
+    expect((await post({ path: "/admin", visit: "sí" })).status).toBe(422);
   });
 
   it("una ruta que no es de la tienda responde 204 sin tocar la base", async () => {

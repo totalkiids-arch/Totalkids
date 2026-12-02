@@ -4,6 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { errors } from "../../lib/errors.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { isCalendarDate } from "../admin-orders/schemas.js";
+import { salesByProduct, type ProductSales } from "../admin-reports/sales.js";
 import { chileDate, dateOnly } from "../cart/chile-date.js";
 
 /**
@@ -11,6 +12,11 @@ import { chileDate, dateOnly } from "../cart/chile-date.js";
  * conteos por día y página: ni IP, ni cookies, ni datos del visitante. Las
  * páginas se normalizan para no guardar datos personales (el número de un
  * pedido) ni rutas inventadas.
+ *
+ * - Vista de página: cada página de la tienda que se muestra.
+ * - Visita: la primera página de cada pestaña del navegador (la marca el
+ *   navegador en sessionStorage, sin cookies ni datos del visitante). Se suma
+ *   en la fila de la página por la que se entró.
  */
 
 /** Primer tramo de las rutas públicas de la tienda que se cuentan. */
@@ -36,32 +42,56 @@ const KNOWN_SUBPAGES = new Set([
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PATH_MAX = 200;
 
+export interface StorePage {
+  path: string;
+  /** Slug de producto a validar contra el catálogo (si no existe: «/producto»). */
+  productSlug: string | null;
+  /** Slug de categoría a validar (si no existe: «/catalogo»). */
+  categorySlug: string | null;
+}
+
 /**
  * Página de la tienda que se cuenta, o null si no es de la tienda. Un producto
- * se cuenta por su slug (`productSlug` dice cuál validar contra el catálogo);
- * el seguimiento de un pedido, sin su número.
+ * se cuenta por su slug; el catálogo filtrado por `?categoria=` como
+ * «/categoria/<slug>» (el resto de la consulta se descarta); el seguimiento de
+ * un pedido, sin su número.
  */
-export function normalizeStorePath(
-  raw: string,
-): { path: string; productSlug: string | null } | null {
+export function normalizeStorePath(raw: string): StorePage | null {
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.length > PATH_MAX) return null;
-  const clean = raw.split(/[?#]/)[0]?.toLowerCase().replace(/\/+$/, "") ?? "";
-  if (clean === "") return { path: "/", productSlug: null };
+  const [beforeHash = ""] = raw.split("#");
+  const [pathPart = "", query = ""] = beforeHash.split("?");
+  const clean = pathPart.toLowerCase().replace(/\/+$/, "");
+  const page = (
+    path: string,
+    productSlug: string | null = null,
+    categorySlug: string | null = null,
+  ) => ({ path, productSlug, categorySlug });
+  if (clean === "") return page("/");
   const segments = clean.slice(1).split("/");
   const [section = "", second] = segments;
   if (!STORE_SECTIONS.has(section)) return null;
   if (section === "producto" && segments.length === 2 && second && SLUG.test(second)) {
-    return { path: `/producto/${second}`, productSlug: second };
+    return page(`/producto/${second}`, second);
+  }
+  if (clean === "/catalogo") {
+    const category = new URLSearchParams(query).get("categoria")?.trim().toLowerCase() ?? "";
+    if (category.length <= 80 && SLUG.test(category)) {
+      return page(`/categoria/${category}`, null, category);
+    }
   }
   const sub = segments.length === 2 ? `/${section}/${second ?? ""}` : null;
-  return { path: sub && KNOWN_SUBPAGES.has(sub) ? sub : `/${section}`, productSlug: null };
+  return page(sub && KNOWN_SUBPAGES.has(sub) ? sub : `/${section}`);
 }
 
-/** Suma una vista de la página hoy (día de Chile). false si no se cuenta. */
+/**
+ * Suma una vista de la página hoy (día de Chile) y, si `visit`, una visita que
+ * entró por ella. false si no se cuenta.
+ */
 export async function recordPageView(
-  db: Pick<PrismaClient, "$executeRaw" | "product">,
+  db: Pick<PrismaClient, "$executeRaw" | "product" | "category">,
   rawPath: string,
   now = new Date(),
+  visit = false,
 ): Promise<boolean> {
   const target = normalizeStorePath(rawPath);
   if (!target) return false;
@@ -74,11 +104,22 @@ export async function recordPageView(
     });
     if (!product) path = "/producto";
   }
+  if (target.categorySlug) {
+    // Igual con las categorías: una que no existe cuenta como el catálogo.
+    const category = await db.category.findUnique({
+      where: { slug: target.categorySlug },
+      select: { id: true },
+    });
+    if (!category) path = "/catalogo";
+  }
+  const visits = visit ? 1 : 0;
   await db.$executeRaw`
-    INSERT INTO "page_views_daily" ("day", "path", "views", "updated_at")
-    VALUES (${chileDate(now)}::date, ${path}, 1, now())
+    INSERT INTO "page_views_daily" ("day", "path", "views", "visits", "updated_at")
+    VALUES (${chileDate(now)}::date, ${path}, 1, ${visits}, now())
     ON CONFLICT ("day", "path")
-    DO UPDATE SET "views" = "page_views_daily"."views" + 1, "updated_at" = now()`;
+    DO UPDATE SET "views" = "page_views_daily"."views" + 1,
+                  "visits" = "page_views_daily"."visits" + EXCLUDED."visits",
+                  "updated_at" = now()`;
   return true;
 }
 
@@ -87,6 +128,8 @@ export async function recordPageView(
 export const DEFAULT_DAYS = 30;
 export const MAX_DAYS = 366;
 const TOP_PAGES = 10;
+const TOP_CATEGORIES = 10;
+const TOP_PRODUCTS = 10;
 
 export const MONITORING_MESSAGES = {
   invalid: "Elige fechas válidas para el período.",
@@ -134,16 +177,36 @@ export interface PageViewsReport {
   dailyAverage: number;
   /** Vistas de hoy (aunque hoy no esté en el período). */
   todayViews: number;
+  /** Visitas del período (primera página de cada pestaña). */
+  totalVisits: number;
+  /** Visitas de hoy (aunque hoy no esté en el período). */
+  todayVisits: number;
   /** El día con más vistas del período; null si no hubo ninguna. */
   bestDay: { day: string; views: number } | null;
-  /** Todos los días del período, con 0 los que no tuvieron vistas. */
-  days: { day: string; views: number }[];
+  /** Todos los días del período, con 0 los que no tuvieron vistas ni visitas. */
+  days: { day: string; views: number; visits: number }[];
   /** Páginas más vistas del período. */
-  topPages: { path: string; views: number }[];
+  /**
+   * Páginas más vistas del período. `name`: el nombre actual del producto o la
+   * categoría de la página, si todavía existe (si no, no viene).
+   */
+  topPages: { path: string; views: number; name?: string }[];
+  /**
+   * Categorías más vistas: vistas de su listado (`/catalogo?categoria=`) y, aparte,
+   * de las fichas de los productos cuya categoría principal es hoy esa.
+   */
+  topCategories: { slug: string; name: string; listViews: number; productViews: number }[];
+}
+
+interface CategorySql {
+  slug: string;
+  name: string;
+  list_views: number;
+  product_views: number;
 }
 
 export async function buildPageViewsReport(
-  db: Pick<PrismaClient, "pageViewDay">,
+  db: Pick<PrismaClient, "pageViewDay" | "$queryRaw" | "product" | "category">,
   period: { from: string; to: string },
   now = new Date(),
 ): Promise<PageViewsReport> {
@@ -152,8 +215,12 @@ export async function buildPageViewsReport(
     gte: new Date(`${period.from}T00:00:00Z`),
     lte: new Date(`${period.to}T00:00:00Z`),
   };
-  const [byDay, byPage, todayRows] = await Promise.all([
-    db.pageViewDay.groupBy({ by: ["day"], where: { day: range }, _sum: { views: true } }),
+  const [byDay, byPage, todayRows, byCategory] = await Promise.all([
+    db.pageViewDay.groupBy({
+      by: ["day"],
+      where: { day: range },
+      _sum: { views: true, visits: true },
+    }),
     db.pageViewDay.groupBy({
       by: ["path"],
       where: { day: range },
@@ -163,19 +230,51 @@ export async function buildPageViewsReport(
     }),
     db.pageViewDay.aggregate({
       where: { day: new Date(`${today}T00:00:00Z`) },
-      _sum: { views: true },
+      _sum: { views: true, visits: true },
     }),
+    // Listado de la categoría + fichas de los productos de su categoría principal
+    // actual. Un producto suma en una sola categoría, así no se cuenta dos veces.
+    db.$queryRaw<CategorySql[]>`
+      WITH "v" AS (
+        SELECT "path", SUM("views")::int AS "views" FROM "page_views_daily"
+        WHERE "day" BETWEEN ${period.from}::date AND ${period.to}::date
+          AND ("path" LIKE '/categoria/%' OR "path" LIKE '/producto/%')
+        GROUP BY "path"
+      ), "x" AS (
+        SELECT c."id" AS "category_id", 'list' AS "kind", "v"."views"
+        FROM "v" JOIN "categories" c ON "v"."path" = '/categoria/' || c."slug"
+        UNION ALL
+        SELECT p."category_id", 'product', "v"."views"
+        FROM "v" JOIN "products" p ON "v"."path" = '/producto/' || p."slug"
+      )
+      SELECT c."slug", c."name",
+             COALESCE(SUM("x"."views") FILTER (WHERE "x"."kind" = 'list'), 0)::int AS "list_views",
+             COALESCE(SUM("x"."views") FILTER (WHERE "x"."kind" = 'product'), 0)::int AS "product_views"
+      FROM "x" JOIN "categories" c ON c."id" = "x"."category_id"
+      GROUP BY c."id", c."slug", c."name"
+      ORDER BY 3 + 4 DESC, 3 DESC, c."name"
+      LIMIT ${TOP_CATEGORIES}`,
   ]);
 
-  const perDay = new Map(byDay.map((row) => [dateOnly(row.day), row._sum.views ?? 0]));
+  const names = await currentNames(
+    db,
+    byPage.map((row) => row.path),
+  );
+  const perDay = new Map(
+    byDay.map((row) => [
+      dateOnly(row.day),
+      { views: row._sum.views ?? 0, visits: row._sum.visits ?? 0 },
+    ]),
+  );
   const length = daysBetween(period.from, period.to) + 1;
   const days = Array.from({ length }, (_, i) => {
     const day = addDays(period.from, i);
-    return { day, views: perDay.get(day) ?? 0 };
+    return { day, views: perDay.get(day)?.views ?? 0, visits: perDay.get(day)?.visits ?? 0 };
   });
   const total = days.reduce((sum, d) => sum + d.views, 0);
   const best = days.reduce<{ day: string; views: number } | null>(
-    (top, d) => (d.views > 0 && (!top || d.views > top.views) ? d : top),
+    (top, d) =>
+      d.views > 0 && (!top || d.views > top.views) ? { day: d.day, views: d.views } : top,
     null,
   );
   return {
@@ -184,8 +283,72 @@ export async function buildPageViewsReport(
     total,
     dailyAverage: Math.round((total / length) * 10) / 10,
     todayViews: todayRows._sum.views ?? 0,
+    totalVisits: days.reduce((sum, d) => sum + d.visits, 0),
+    todayVisits: todayRows._sum.visits ?? 0,
     bestDay: best,
     days,
-    topPages: byPage.map((row) => ({ path: row.path, views: row._sum.views ?? 0 })),
+    topPages: byPage.map((row) => {
+      const name = names.get(row.path);
+      return { path: row.path, views: row._sum.views ?? 0, ...(name ? { name } : {}) };
+    }),
+    topCategories: byCategory.map((row) => ({
+      slug: row.slug,
+      name: row.name,
+      listViews: row.list_views,
+      productViews: row.product_views,
+    })),
   };
+}
+
+/**
+ * Nombre actual de los productos y categorías de las páginas (por su slug).
+ * Los que ya no existen quedan fuera: la pantalla muestra el slug guardado.
+ */
+async function currentNames(
+  db: Pick<PrismaClient, "product" | "category">,
+  paths: readonly string[],
+): Promise<Map<string, string>> {
+  const slugs = (prefix: string) =>
+    paths.filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
+  const productSlugs = slugs("/producto/");
+  const categorySlugs = slugs("/categoria/");
+  const [products, categories] = await Promise.all([
+    productSlugs.length
+      ? db.product.findMany({
+          where: { slug: { in: productSlugs } },
+          select: { slug: true, name: true },
+        })
+      : [],
+    categorySlugs.length
+      ? db.category.findMany({
+          where: { slug: { in: categorySlugs } },
+          select: { slug: true, name: true },
+        })
+      : [],
+  ]);
+  return new Map([
+    ...products.map((p) => [`/producto/${p.slug}`, p.name] as const),
+    ...categories.map((c) => [`/categoria/${c.slug}`, c.name] as const),
+  ]);
+}
+
+// ── Productos más comprados ──────────────────────────────────────────────────
+
+export interface TopProductsReport {
+  from: string;
+  to: string;
+  /** Los más vendidos por monto, con el criterio del reporte de ventas. */
+  products: ProductSales[];
+}
+
+/**
+ * Productos más comprados del período: las primeras filas de «ventas por
+ * producto» de Reportes (cobros confirmados por fecha de cobro en Chile;
+ * reembolsos aparte), para que las cifras cuadren al seguir el enlace.
+ */
+export async function buildTopProducts(
+  db: Pick<PrismaClient, "$queryRaw">,
+  period: { from: string; to: string },
+): Promise<TopProductsReport> {
+  return { ...period, products: await salesByProduct(db, period, TOP_PRODUCTS) };
 }
