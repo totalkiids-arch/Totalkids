@@ -15,11 +15,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await loadProductDetail(slug);
   if (!product) return { title: "Producto no encontrado", robots: { index: false } };
+  // "Túnel de madera con espejo Montessori · Montessori y Pikler | Total Kids":
+  // el nombre y la categoría son las palabras que la gente busca.
+  const title = `${product.name} · ${product.category}`;
+  const cover = product.images[0];
   return {
-    title: product.name,
+    title,
     description: product.summary,
     alternates: { canonical: `/producto/${product.slug}` },
-    openGraph: { title: product.name, description: product.summary, type: "website" },
+    openGraph: {
+      title,
+      description: product.summary,
+      type: "website",
+      ...(cover
+        ? { images: [{ url: cover.src, width: cover.width, height: cover.height, alt: cover.alt }] }
+        : {}),
+    },
   };
 }
 
