@@ -119,6 +119,13 @@ export const adminNav = [
   },
   { href: "/admin/banners", label: "Banners", group: "Tienda", icon: "image", section: "banners" },
   {
+    href: "/admin/trabajos",
+    label: "Trabajos realizados",
+    group: "Tienda",
+    icon: "image",
+    section: "trabajos",
+  },
+  {
     href: "/admin/solicitudes",
     label: "Solicitudes",
     group: "Relaciones",

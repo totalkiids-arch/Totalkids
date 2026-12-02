@@ -71,9 +71,18 @@ const LN16_ROLES: Record<string, string[]> = {
 };
 const LN16_PATHS = Object.keys(LN16_ROLES);
 /** Lecturas públicas de la tienda que se configuran en el panel (LN-16). */
-const LN16_PUBLIC_PATHS = ["/store-theme", "/banners"];
+const LN16_PUBLIC_PATHS = ["/store-theme", "/banners", "/works"];
 /** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
 const MONITORING_PATHS = ["/page-views", "/admin/monitoring/page-views"];
+/** Trabajos realizados del panel: todo solo para el Administrador. */
+const WORKS_PATHS = [
+  "/admin/works",
+  "/admin/works/order",
+  "/admin/works/{id}",
+  "/admin/works/{id}/photos",
+  "/admin/works/{id}/photos/order",
+  "/admin/works/{id}/photos/{photoId}",
+];
 /** Paths ya implementados; todo lo demás debe estar marcado como pendiente. */
 const IMPLEMENTED = new Set([
   // LN-02
@@ -115,6 +124,8 @@ const IMPLEMENTED = new Set([
   ...LN16_PUBLIC_PATHS,
   // Monitoreo
   ...MONITORING_PATHS,
+  // Trabajos realizados
+  ...WORKS_PATHS,
 ]);
 
 function operations() {
@@ -203,11 +214,24 @@ describe("contrato OpenAPI", () => {
     }
   });
 
-  it("solo la subida de imágenes del panel acepta multipart/form-data", () => {
+  it("solo las subidas de imágenes del panel aceptan multipart/form-data", () => {
     const multipart = operations()
       .filter(({ op }) => JSON.stringify(op.requestBody ?? {}).includes("multipart/form-data"))
       .map(({ path, method }) => `${method.toUpperCase()} ${path}`);
-    expect(multipart).toEqual(["POST /admin/products/{id}/images"]);
+    expect(multipart.sort()).toEqual([
+      "POST /admin/products/{id}/images",
+      "POST /admin/works/{id}/photos",
+    ]);
+  });
+
+  it("los trabajos realizados del panel son solo para Administrador", () => {
+    for (const path of WORKS_PATHS) {
+      expect(paths[path], path).toBeDefined();
+      for (const { method, op } of operations().filter((o) => o.path === path)) {
+        expect(op["x-roles"], `${method} ${path}`).toEqual(["admin"]);
+        expect(op.tags, `${method} ${path}`).toEqual(["Panel - Contenido"]);
+      }
+    }
   });
 
   it("el catálogo del panel (LN-12) es solo para Administrador y declara sus cuerpos", () => {

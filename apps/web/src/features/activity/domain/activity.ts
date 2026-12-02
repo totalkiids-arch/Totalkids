@@ -15,6 +15,7 @@ export const ACTIVITY_AREAS = [
   "inventario",
   "catalogo",
   "configuracion",
+  "contenido",
   "solicitudes",
   "correos",
   "suscriptores",
@@ -31,6 +32,7 @@ export const ACTIVITY_AREA_LABEL: Record<ActivityArea, string> = {
   inventario: "Inventario",
   catalogo: "Catálogo",
   configuracion: "Configuración",
+  contenido: "Contenido",
   solicitudes: "Solicitudes",
   correos: "Correos",
   suscriptores: "Suscriptores",
@@ -166,6 +168,8 @@ export function activityHref(reference: ActivityReference): string | null {
       return `/admin/cupones?editar=${enc(reference.id)}#editor`;
     case "banner":
       return `/admin/banners?editar=${enc(reference.id)}#editor`;
+    case "work":
+      return UUID.test(reference.id) ? `/admin/trabajos/${reference.id}` : "/admin/trabajos";
     case "shipping_zone":
       return `/admin/despacho?editar=${enc(reference.id)}#editor`;
     case "category":

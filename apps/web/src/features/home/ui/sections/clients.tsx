@@ -8,7 +8,6 @@ import curarrehue from "../../assets/clientes/curarrehue.webp";
 import loncoche from "../../assets/clientes/loncoche.webp";
 import nuevaImperial from "../../assets/clientes/nueva-imperial.webp";
 import perquenco from "../../assets/clientes/perquenco.webp";
-import proveedoresDelEstado from "../../assets/clientes/proveedores-del-estado.webp";
 import temucoMunicipioCiudadano from "../../assets/clientes/temuco-municipio-ciudadano.webp";
 import temuco from "../../assets/clientes/temuco.webp";
 import traiguen from "../../assets/clientes/traiguen.webp";
@@ -29,7 +28,6 @@ const CLIENTS: readonly LogoItem[] = [
 ];
 
 const BADGES: readonly LogoItem[] = [
-  { src: proveedoresDelEstado, alt: "Somos proveedores del Estado, Dirección ChileCompra" },
   { src: chilecompra, alt: "Dirección ChileCompra" },
   {
     src: webpayPlus,
@@ -51,7 +49,7 @@ export function Clients() {
         <LogoSlider label="Instituciones que confían en Total Kids" logos={CLIENTS} />
         <ul
           aria-label="Compras públicas y medios de pago"
-          className="grid grid-cols-1 items-center justify-items-center gap-8 border-t-2 border-border pt-8 sm:grid-cols-3"
+          className="grid grid-cols-1 items-center justify-items-center gap-8 border-t-2 border-border pt-8 sm:grid-cols-2"
         >
           {BADGES.map((badge) => (
             <li key={badge.alt}>

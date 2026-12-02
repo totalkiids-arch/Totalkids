@@ -64,4 +64,11 @@ describe("activityHref", () => {
     expect(activityHref({ type: "order", id: ACTOR, label: ACTOR })).toBe("/admin/pedidos");
     expect(activityHref({ type: "export", id: "orders", label: "Pedidos" })).toBeNull();
   });
+
+  it("los trabajos realizados (área contenido) abren su ficha", () => {
+    expect(activityHref({ type: "work", id: ACTOR, label: "Sala cuna" })).toBe(
+      `/admin/trabajos/${ACTOR}`,
+    );
+    expect(activityHref({ type: "work", id: "x", label: "Sala cuna" })).toBe("/admin/trabajos");
+  });
 });

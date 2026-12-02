@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { AppError, errors } from "../lib/errors.js";
+import { errors } from "../lib/errors.js";
 import { readMultipart } from "../lib/multipart.js";
 import type { PrismaClient } from "../lib/prisma.js";
 import { validated, type ValidationIssue } from "../lib/validation.js";
@@ -30,8 +30,6 @@ import {
   adminProductsQuery,
   createCategoryBody,
   createProductBody,
-  IMAGE_FORMAT_NOT_ALLOWED,
-  IMAGE_MAX_BYTES,
   IMAGE_TOO_LARGE,
   IMAGE_UPLOAD_MAX_BYTES,
   idParams,
@@ -47,14 +45,8 @@ import {
 } from "../services/admin-catalog/schemas.js";
 import { adjustStock, listInventory, listMovements } from "../services/admin-catalog/stock.js";
 import { actorOf } from "../services/audit.js";
-import { detectImage, type DetectedImage } from "../services/images/image-bytes.js";
 import type { ImageStorage } from "../services/images/storage.js";
-
-/** Campo de texto del formulario multipart; vacío o ausente = undefined. */
-function formText(form: FormData, key: string): string | undefined {
-  const value = form.get(key);
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
+import { formText, readImageFile } from "../services/images/upload.js";
 
 /**
  * Valida la subida: campos de texto con zod y el archivo por sus bytes iniciales
@@ -76,25 +68,7 @@ async function parseImageUpload(form: FormData) {
       });
     }
   }
-
-  let file: { bytes: Uint8Array; detected: DetectedImage } | null = null;
-  const entry = form.get("file");
-  if (!(entry instanceof File)) {
-    issues.push({ location: "body", path: "file", message: "Elige una imagen JPG, PNG o WebP." });
-  } else if (entry.size > IMAGE_MAX_BYTES) {
-    throw new AppError(413, "PAYLOAD_TOO_LARGE", IMAGE_TOO_LARGE);
-  } else {
-    const bytes = new Uint8Array(await entry.arrayBuffer());
-    const detected = bytes.length > 0 ? detectImage(bytes) : null;
-    if (bytes.length === 0) {
-      issues.push({ location: "body", path: "file", message: "El archivo está vacío." });
-    } else if (!detected) {
-      issues.push({ location: "body", path: "file", message: IMAGE_FORMAT_NOT_ALLOWED });
-    } else {
-      file = { bytes, detected };
-    }
-  }
-
+  const file = await readImageFile(form, issues);
   if (!fields.success || !file) {
     throw errors.validation("Los datos enviados no son válidos", { issues });
   }

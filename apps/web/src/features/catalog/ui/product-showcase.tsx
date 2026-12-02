@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 
+import { StateSupplierSeal } from "@/shared/ui/brand/state-supplier-seal";
 import { Button, ButtonLink } from "@/shared/ui/button";
 import { notifyCartChanged } from "@/shared/ui/cart-signal";
 import { Checkbox, TextField } from "@/shared/ui/form";
@@ -217,6 +218,13 @@ export function ProductShowcase({
           </fieldset>
         ) : null}
 
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[18px] bg-surface px-3.5 py-2.5 shadow-[0_2px_0_var(--color-border)]">
+          <StateSupplierSeal sizes="256px" className="h-10! shrink-0 sm:h-12!" />
+          <p className="min-w-48 flex-1 text-sm font-bold text-text-body">
+            Vendemos a instituciones públicas vía ChileCompra
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <QuantityStepper
             value={quantity}
@@ -318,7 +326,8 @@ export function ProductShowcase({
               <CheckIcon size={20} />
             </span>
             <p className="pt-1 text-[15px]">
-              Puedes seguir descubriendo productos o revisar tu carrito para continuar con la compra.
+              Puedes seguir descubriendo productos o revisar tu carrito para continuar con la
+              compra.
             </p>
           </div>
         </Modal>

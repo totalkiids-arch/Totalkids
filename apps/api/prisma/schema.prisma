@@ -442,6 +442,42 @@ model Banner {
   @@map("banners")
 }
 
+/// Trabajo realizado (sala, jardín, dormitorio) que la tienda muestra en el
+/// inicio. Se elimina de verdad (con sus fotos y archivos); para ocultarlo sin
+/// perderlo se desactiva. La tienda solo muestra los activos con al menos una foto.
+model Work {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  title       String   @db.VarChar(80)
+  description String?  @db.VarChar(300)
+  commune     String?  @db.VarChar(60)
+  sortOrder   Int      @default(1) @map("sort_order")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  photos WorkPhoto[]
+
+  @@index([active, sortOrder])
+  @@map("works")
+}
+
+/// Foto de un trabajo realizado (de 1 a 8 por trabajo), con texto alternativo.
+model WorkPhoto {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  workId    String   @map("work_id") @db.Uuid
+  url       String   @db.VarChar(500)
+  alt       String   @db.VarChar(160)
+  width     Int?
+  height    Int?
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+
+  @@index([workId, sortOrder])
+  @@map("work_photos")
+}
+
 // ─── Pedidos (RF-09 a RF-14, RF-23, RF-27, RN-01, RN-02) ────────────────────
 
 enum OrderStatus {

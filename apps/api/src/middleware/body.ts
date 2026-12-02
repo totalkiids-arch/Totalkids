@@ -14,14 +14,18 @@ export const FLOW_CALLBACK_PATHS = ["/payments/flow/confirm", "/payments/flow/re
 export const JSON_BODY_LIMIT = "100kb";
 
 /**
- * Subida de imágenes del panel (LN-12): la única ruta que acepta
- * multipart/form-data. El cuerpo lo lee la propia ruta (lib/multipart.ts) con su
- * tope de 2 MB; la protección CSRF no cambia (va en cabecera + cookie).
+ * Subidas de imágenes del panel (LN-12): fotos de productos y de trabajos
+ * realizados, las únicas rutas que aceptan multipart/form-data. El cuerpo lo
+ * lee la propia ruta (lib/multipart.ts) con su tope de 2 MB; la protección CSRF
+ * no cambia (va en cabecera + cookie).
  */
-const IMAGE_UPLOAD_PATH = /^\/admin\/products\/[^/]+\/images\/?$/;
+const IMAGE_UPLOAD_PATHS = [
+  /^\/admin\/products\/[^/]+\/images\/?$/,
+  /^\/admin\/works\/[^/]+\/photos\/?$/,
+];
 
 export function isImageUploadPath(path: string): boolean {
-  return IMAGE_UPLOAD_PATH.test(path);
+  return IMAGE_UPLOAD_PATHS.some((pattern) => pattern.test(path));
 }
 /** Los callbacks de Flow solo traen `token`. */
 export const FORM_BODY_LIMIT = "16kb";
@@ -43,7 +47,7 @@ function hasBody(req: Parameters<RequestHandler>[0]): boolean {
 /**
  * 415 si un método que modifica trae cuerpo con un Content-Type no permitido:
  * JSON en todas las rutas; formulario solo en los callbacks de Flow; multipart
- * solo en la subida de imágenes del panel. Un POST sin cuerpo (p. ej. logout) no
+ * solo en las subidas de imágenes del panel. Un POST sin cuerpo (p. ej. logout) no
  * necesita Content-Type. Montar bajo /api/v1.
  */
 export const requireContentType: RequestHandler = (req, _res, next) => {
