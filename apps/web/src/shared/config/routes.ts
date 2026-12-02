@@ -147,6 +147,13 @@ export const adminNav = [
     section: "reportes",
   },
   {
+    href: "/admin/monitoreo",
+    label: "Monitoreo",
+    group: "Administración",
+    icon: "chart",
+    section: "monitoreo",
+  },
+  {
     href: "/admin/usuarios",
     label: "Usuarios y roles",
     group: "Administración",

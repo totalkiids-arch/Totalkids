@@ -1090,3 +1090,17 @@ model IdempotencyRecord {
   @@index([expiresAt])
   @@map("idempotency_records")
 }
+
+/// Vistas de la tienda por día de Chile y página (Monitoreo del panel). Solo
+/// conteos: sin IP, cookies ni datos del visitante.
+model PageViewDay {
+  /// Día calendario de Chile.
+  day       DateTime @db.Date
+  /// Página normalizada ("/", "/catalogo", "/producto/<slug>"…).
+  path      String   @db.VarChar(160)
+  views     Int      @default(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([day, path])
+  @@map("page_views_daily")
+}

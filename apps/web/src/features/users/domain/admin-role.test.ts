@@ -29,8 +29,8 @@ describe("AdminRole", () => {
 });
 
 describe("canAccessSection", () => {
-  it("el administrador ve todas las 16 secciones", () => {
-    expect(ADMIN_SECTIONS).toHaveLength(16);
+  it("el administrador ve todas las 17 secciones (con Monitoreo)", () => {
+    expect(ADMIN_SECTIONS).toHaveLength(17);
     expect(visibleFor("admin")).toEqual([...ADMIN_SECTIONS]);
   });
 

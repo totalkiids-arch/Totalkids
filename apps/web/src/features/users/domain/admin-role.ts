@@ -33,6 +33,7 @@ export const ADMIN_SECTIONS = [
   "suscriptores",
   "correos",
   "reportes",
+  "monitoreo",
   "usuarios",
   "actividad",
   "apariencia",

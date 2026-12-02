@@ -51,6 +51,7 @@ tags:
   - name: Panel - Configuración
   - name: Panel - Solicitudes y newsletter
   - name: Panel - Reportes
+  - name: Panel - Monitoreo
   - name: Panel - Usuarios
   - name: Panel - Correos
 
@@ -938,6 +939,34 @@ paths:
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   # ───────────────────────── Tienda: lo que se configura en el panel (LN-16) ─────────────────────────
+  /page-views:
+    post:
+      operationId: recordPageView
+      summary: Sumar una vista de una página de la tienda
+      description: |
+        Monitoreo. Lo llama el servidor de Next.js al mostrar una página de la
+        tienda. Solo suma un conteo por día de Chile y página: no guarda IP,
+        cookies ni datos del visitante. La página se normaliza: un producto por
+        su slug (si existe), el seguimiento de un pedido sin su número y las
+        rutas que no son de la tienda (p. ej. el panel) no se cuentan. Siempre
+        204. Límite: 60 por minuto por IP.
+      tags: [Tienda]
+      security: [{ csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string, maxLength: 400, example: /producto/cuna-alta-junji }
+      responses:
+        "204": { description: Registrada (o ignorada si no es una página de la tienda) }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /store-theme:
     get:
       operationId: getStoreTheme
@@ -2485,6 +2514,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/monitoring/page-views:
+    get:
+      operationId: adminPageViews
+      summary: Vistas diarias de la tienda
+      description: |
+        Monitoreo del panel: suma de vistas por día de Chile del período, con
+        todos los días (0 si no hubo), total, promedio diario, vistas de hoy,
+        el día con más vistas y las 10 páginas más vistas. Sin fechas: los
+        últimos 30 días hasta hoy. Período de hasta un año (422 con los textos
+        del panel en `from`/`to`).
+      x-roles: [admin]
+      tags: [Panel - Monitoreo]
+      security: [{ panelSession: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Vistas del período
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PageViewsReport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/activity:
     get:
@@ -4446,6 +4500,40 @@ components:
         unsubscribedAt: { type: [string, "null"], format: date-time }
         unsubscribedBy:
           { type: [string, "null"], description: «Suscriptor» o el rol que la registró }
+    PageViewsReport:
+      type: object
+      required: [from, to, today, total, dailyAverage, todayViews, bestDay, days, topPages]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        today: { type: string, format: date, description: Hoy en Chile }
+        total: { type: integer }
+        dailyAverage: { type: number, description: Promedio por día, con un decimal }
+        todayViews: { type: integer }
+        bestDay:
+          oneOf:
+            - type: object
+              required: [day, views]
+              properties:
+                day: { type: string, format: date }
+                views: { type: integer }
+            - type: "null"
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, views]
+            properties:
+              day: { type: string, format: date }
+              views: { type: integer }
+        topPages:
+          type: array
+          items:
+            type: object
+            required: [path, views]
+            properties:
+              path: { type: string }
+              views: { type: integer }
     SalesReport:
       type: object
       required:

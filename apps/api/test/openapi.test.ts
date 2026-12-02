@@ -72,6 +72,8 @@ const LN16_ROLES: Record<string, string[]> = {
 const LN16_PATHS = Object.keys(LN16_ROLES);
 /** Lecturas públicas de la tienda que se configuran en el panel (LN-16). */
 const LN16_PUBLIC_PATHS = ["/store-theme", "/banners"];
+/** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
+const MONITORING_PATHS = ["/page-views", "/admin/monitoring/page-views"];
 /** Paths ya implementados; todo lo demás debe estar marcado como pendiente. */
 const IMPLEMENTED = new Set([
   // LN-02
@@ -111,6 +113,8 @@ const IMPLEMENTED = new Set([
   // LN-16
   ...LN16_PATHS,
   ...LN16_PUBLIC_PATHS,
+  // Monitoreo
+  ...MONITORING_PATHS,
 ]);
 
 function operations() {

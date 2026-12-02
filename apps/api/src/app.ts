@@ -38,6 +38,7 @@ import { formsRouter } from "./routes/forms.js";
 import { healthRouter } from "./routes/health.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { shippingRouter } from "./routes/shipping.js";
+import { adminMonitoringRouter, pageViewsRouter } from "./routes/monitoring.js";
 import { storeRouter } from "./routes/store.js";
 import { cartTtlMs } from "./services/cart/session.js";
 import type { FlowGateway } from "./services/flow/start.js";
@@ -175,6 +176,8 @@ export function createApp({
   v1.use(formsRouter({ prisma, adminEmail: env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO }));
   // Tienda (LN-16): plantilla activa y banners vigentes que se configuran en el panel.
   v1.use(storeRouter(prisma));
+  // Monitoreo: cada vista de la tienda suma al conteo del día (sin datos del visitante).
+  v1.use(pageViewsRouter(prisma));
   // Panel: todo /admin exige sesión del equipo (denegar por defecto, RF-31). Cada
   // ruta agrega el rol que necesita con requireRole.
   v1.use("/admin", requirePanel(prisma, isProduction));
@@ -186,6 +189,7 @@ export function createApp({
   v1.use(adminDeskRouter(prisma));
   v1.use(adminUsersRouter(prisma));
   v1.use(adminReportsRouter(prisma));
+  v1.use(adminMonitoringRouter(prisma));
   // Conciliación de pagos con Flow desde el panel (LN-15).
   v1.use(
     adminPanelRouter(prisma, {
