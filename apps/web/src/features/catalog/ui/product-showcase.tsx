@@ -25,6 +25,7 @@ import {
   type ProductDetail,
   type ProductVariant,
 } from "../domain/product-detail";
+import { OldPrice, SALE_PRICE_COLOR } from "./price-tag";
 import { ProductGallery } from "./product-gallery";
 
 /** Agrega al carrito en el servidor (lo implementa la feature cart). */
@@ -347,17 +348,18 @@ function PriceBox({ product, variant }: { product: ProductDetail; variant: Produ
             <span className="text-sm font-extrabold tracking-wide text-text-secondary uppercase">
               Precio anterior
             </span>
-            <s className="text-2xl font-bold text-text-secondary">
-              <span className="sr-only">Antes: </span>
-              {formatClp(variant.compareAtPrice)}
-            </s>
+            <OldPrice amount={variant.compareAtPrice} className="text-2xl" />
           </p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-soft-red px-4 py-3">
             <span className="flex flex-col">
-              <span className="text-sm font-extrabold tracking-wide text-brand-red-deep uppercase">
+              <span
+                className={`text-sm font-extrabold tracking-wide ${SALE_PRICE_COLOR} uppercase`}
+              >
                 Precio oferta
               </span>
-              <strong className="font-heading text-5xl leading-tight font-extrabold text-brand-red-deep sm:text-6xl">
+              <strong
+                className={`font-heading text-5xl leading-tight font-extrabold ${SALE_PRICE_COLOR} sm:text-6xl`}
+              >
                 {formatClp(variant.price)}
               </strong>
             </span>

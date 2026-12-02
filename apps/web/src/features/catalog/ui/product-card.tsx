@@ -9,6 +9,7 @@ import {
   type ProductBadgeTone,
   type ProductSummary,
 } from "../domain/product";
+import { OldPrice, SALE_PRICE_COLOR } from "./price-tag";
 import { ProductPhoto } from "./product-photo";
 
 const BADGE_TONE: Record<ProductBadgeTone, string> = {
@@ -64,16 +65,21 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 px-1 pt-1">
-        <p className="flex flex-col">
-          <span className="sr-only">Precio:</span>
-          <strong className="text-[22px] font-extrabold">{formatClp(product.price)}</strong>
-          {isOnSale(product) && product.compareAtPrice !== null ? (
-            <span className="text-[13px] text-text-secondary line-through">
-              <span className="sr-only">Antes: </span>
-              {formatClp(product.compareAtPrice)}
-            </span>
-          ) : null}
-        </p>
+        {isOnSale(product) && product.compareAtPrice !== null ? (
+          // Mismo orden y colores que la ficha: anterior tachado arriba, oferta destacada abajo.
+          <p className="flex min-w-0 flex-col gap-1">
+            <OldPrice amount={product.compareAtPrice} className="text-[17px] leading-tight" />
+            <span className="sr-only">Precio:</span>
+            <strong className={`text-[26px] leading-none font-extrabold ${SALE_PRICE_COLOR}`}>
+              {formatClp(product.price)}
+            </strong>
+          </p>
+        ) : (
+          <p className="flex flex-col">
+            <span className="sr-only">Precio:</span>
+            <strong className="text-[22px] font-extrabold">{formatClp(product.price)}</strong>
+          </p>
+        )}
         {/* Variantes y extras se eligen en la ficha antes de agregar (UI-04). */}
         <span
           aria-hidden
