@@ -44,7 +44,7 @@ const ARTICLES: {
  */
 export function Ideas() {
   return (
-    <section aria-labelledby="ideas" className="mx-auto max-w-7xl px-4 pt-14 pb-6 sm:px-6">
+    <section aria-labelledby="ideas" className="mx-auto max-w-7xl px-4 pt-14 pb-16 sm:px-6">
       <SectionHeading
         id="ideas"
         eyebrow="Rincón de papás y educadores"

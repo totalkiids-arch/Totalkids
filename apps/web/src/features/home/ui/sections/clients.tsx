@@ -26,7 +26,7 @@ const CLIENTS: readonly LogoItem[] = [
 /** Nuestros clientes: carrusel de instituciones que compran a Total Kids. */
 export function Clients() {
   return (
-    <section aria-labelledby="clientes" className="mx-auto max-w-7xl px-4 pt-12 pb-6 sm:px-6">
+    <section aria-labelledby="clientes" className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
       <div className="flex flex-col gap-8 rounded-[28px] bg-surface px-6 py-8 shadow-[0_2px_0_var(--color-border)] sm:rounded-[40px] sm:px-12 sm:py-10">
         <h2
           id="clientes"

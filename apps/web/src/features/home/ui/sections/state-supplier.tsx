@@ -16,7 +16,7 @@ const BADGES: readonly { src: StaticImageData; alt: string }[] = [
 
 /**
  * Franja con el sello de proveedores del Estado, ChileCompra y Webpay Plus,
- * antes de «Compra por nivel».
+ * seguida de «Nuestros clientes».
  */
 export function StateSupplier() {
   return (

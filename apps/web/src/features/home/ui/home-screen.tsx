@@ -9,7 +9,6 @@ import { Clients } from "./sections/clients";
 import { Hero, type HeroSlideData } from "./sections/hero";
 import { Ideas } from "./sections/ideas";
 import { Institutions } from "./sections/institutions";
-import { NewsletterSignup } from "./sections/newsletter-signup";
 import { Philosophy } from "./sections/philosophy";
 import { ShopByLevel } from "./sections/shop-by-level";
 import { StateSupplier } from "./sections/state-supplier";
@@ -25,15 +24,15 @@ export async function HomeScreen() {
       <StoreBanners />
       <TrustStrip />
       <StateSupplier />
+      {/* Clientes junto a los sellos de compra pública: confianza antes del catálogo. */}
+      <Clients />
       <ShopByLevel />
       <FeaturedProducts products={featured} />
       <Philosophy />
       <Institutions />
       {/* Trabajos realizados publicados desde el panel; nada si no hay o la API no responde. */}
       <StoreWorks />
-      <Clients />
       <Ideas />
-      <NewsletterSignup />
     </>
   );
 }
