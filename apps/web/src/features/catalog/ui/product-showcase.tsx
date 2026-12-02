@@ -341,23 +341,43 @@ function PriceBox({ product, variant }: { product: ProductDetail; variant: Produ
   const percent = discountPercent(variant.price, variant.compareAtPrice);
   return (
     <div className="flex flex-col gap-2 rounded-3xl bg-surface px-5 py-4 shadow-[0_2px_0_var(--color-border)]">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="sr-only">Precio:</span>
-        <strong className="font-heading text-4xl font-extrabold">{formatClp(variant.price)}</strong>
-        {isOnSale(product) && variant.compareAtPrice !== null ? (
-          <>
-            <s className="text-text-secondary">
+      {isOnSale(product) && variant.compareAtPrice !== null ? (
+        <div className="flex flex-col gap-3">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-sm font-extrabold tracking-wide text-text-secondary uppercase">
+              Precio anterior
+            </span>
+            <s className="text-2xl font-bold text-text-secondary">
               <span className="sr-only">Antes: </span>
               {formatClp(variant.compareAtPrice)}
             </s>
+          </p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-soft-red px-4 py-3">
+            <span className="flex flex-col">
+              <span className="text-sm font-extrabold tracking-wide text-brand-red-deep uppercase">
+                Precio oferta
+              </span>
+              <strong className="font-heading text-5xl leading-tight font-extrabold text-brand-red-deep sm:text-6xl">
+                {formatClp(variant.price)}
+              </strong>
+            </span>
             {percent !== null ? (
-              <span className="self-center rounded-full bg-soft-red px-2.5 py-1 text-[13px] font-extrabold text-brand-red-deep">
+              <span className="rounded-full bg-brand-red-deep px-4 py-2 text-lg font-extrabold text-white">
                 Ahorras {percent}%
               </span>
             ) : null}
-          </>
-        ) : null}
-      </p>
+          </p>
+        </div>
+      ) : (
+        <p className="flex flex-col">
+          <span className="text-sm font-extrabold tracking-wide text-text-secondary uppercase">
+            Precio
+          </span>
+          <strong className="font-heading text-5xl leading-tight font-extrabold sm:text-6xl">
+            {formatClp(variant.price)}
+          </strong>
+        </p>
+      )}
       <p className="text-sm text-text-secondary">
         Hasta {product.installments ?? "[N]"} cuotas sin interés · SKU {variant.sku}
       </p>

@@ -1,9 +1,6 @@
-import Image from "next/image";
-
 import { LogoSlider, type LogoItem } from "@/shared/ui/logo-slider";
 
 import angol from "../../assets/clientes/angol.webp";
-import chilecompra from "../../assets/clientes/chilecompra.webp";
 import curarrehue from "../../assets/clientes/curarrehue.webp";
 import loncoche from "../../assets/clientes/loncoche.webp";
 import nuevaImperial from "../../assets/clientes/nueva-imperial.webp";
@@ -12,7 +9,6 @@ import temucoMunicipioCiudadano from "../../assets/clientes/temuco-municipio-ciu
 import temuco from "../../assets/clientes/temuco.webp";
 import traiguen from "../../assets/clientes/traiguen.webp";
 import ufro from "../../assets/clientes/ufro.webp";
-import webpayPlus from "../../assets/clientes/webpay-plus.webp";
 
 /** Instituciones que han comprado a Total Kids (logos tomados de totalmuebles.cl). */
 const CLIENTS: readonly LogoItem[] = [
@@ -27,15 +23,7 @@ const CLIENTS: readonly LogoItem[] = [
   { src: ufro, alt: "Universidad de La Frontera" },
 ];
 
-const BADGES: readonly LogoItem[] = [
-  { src: chilecompra, alt: "Dirección ChileCompra" },
-  {
-    src: webpayPlus,
-    alt: "Pago con Webpay Plus de Transbank: Visa, Mastercard, Magna, American Express, Diners Club y Redcompra",
-  },
-];
-
-/** Nuestros clientes: carrusel de instituciones y sellos de compra pública y pago. */
+/** Nuestros clientes: carrusel de instituciones que compran a Total Kids. */
 export function Clients() {
   return (
     <section aria-labelledby="clientes" className="mx-auto max-w-7xl px-4 pt-12 pb-6 sm:px-6">
@@ -47,21 +35,6 @@ export function Clients() {
           Nuestros clientes
         </h2>
         <LogoSlider label="Instituciones que confían en Total Kids" logos={CLIENTS} />
-        <ul
-          aria-label="Compras públicas y medios de pago"
-          className="grid grid-cols-1 items-center justify-items-center gap-8 border-t-2 border-border pt-8 sm:grid-cols-2"
-        >
-          {BADGES.map((badge) => (
-            <li key={badge.alt}>
-              <Image
-                src={badge.src}
-                alt={badge.alt}
-                sizes="260px"
-                className="h-auto max-h-20 w-auto max-w-[260px]"
-              />
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
