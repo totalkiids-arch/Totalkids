@@ -23,6 +23,11 @@ const CLIENTS: readonly LogoItem[] = [
   { src: ufro, alt: "Universidad de La Frontera" },
 ];
 
+/** Carrusel de logos de los clientes, sin título (lo usan el inicio y /nosotros). */
+export function ClientLogos() {
+  return <LogoSlider label="Instituciones que confían en Total Kids" logos={CLIENTS} />;
+}
+
 /** Nuestros clientes: carrusel de instituciones que compran a Total Kids. */
 export function Clients() {
   return (
@@ -34,7 +39,7 @@ export function Clients() {
         >
           Nuestros clientes
         </h2>
-        <LogoSlider label="Instituciones que confían en Total Kids" logos={CLIENTS} />
+        <ClientLogos />
       </div>
     </section>
   );
