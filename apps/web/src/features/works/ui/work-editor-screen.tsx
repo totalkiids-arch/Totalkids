@@ -120,7 +120,7 @@ export async function WorkEditorScreen({
         <AdminPanel
           id="fotos"
           title={`Fotos (${String(work.photos.length)} de ${String(PHOTOS_MAX)})`}
-          description="La primera es la portada de la tarjeta en el inicio. La galería las muestra en este orden."
+          description="La primera es la foto de su diapositiva en el carrusel del inicio. La galería («Ver fotos») las muestra en este orden."
         >
           <PhotoList work={work} />
           <div className="mt-6 border-t border-border pt-6">

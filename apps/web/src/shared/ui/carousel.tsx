@@ -1,6 +1,14 @@
 "use client";
 
-import { useRef, useState, type FocusEvent, type ReactNode, type TouchEvent } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type TouchEvent,
+} from "react";
 
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "./icons";
 
@@ -24,6 +32,40 @@ interface CarouselProps {
 
 const SWIPE_THRESHOLD = 50;
 
+/** Estado de la diapositiva que contiene al componente, para quien lo lea con useCarouselSlide. */
+export interface CarouselSlideState {
+  /** Es la diapositiva visible. */
+  active: boolean;
+  /** Es la visible o la que sigue: conviene ir cargando sus imágenes. */
+  near: boolean;
+}
+
+const SlideContext = createContext<CarouselSlideState>({ active: true, near: true });
+
+/**
+ * Estado de la diapositiva donde está montado el componente. Fuera de un
+ * carrusel, siempre activa y cercana. Sirve para diferir imágenes pesadas
+ * (RNF-06): todas las diapositivas están apiladas en la misma celda, así que el
+ * `loading="lazy"` del navegador las cargaría todas de entrada.
+ */
+export function useCarouselSlide(): CarouselSlideState {
+  return useContext(SlideContext);
+}
+
+/**
+ * La diapositiva `i` es la activa o la siguiente (con vuelta circular). La
+ * anterior no cuenta: al abrir la página (activa la primera) sería la última, y
+ * sus imágenes competirían con las de la primera, que es la del LCP.
+ */
+export function isNearSlide(i: number, index: number, count: number): boolean {
+  if (count <= 0) return false;
+  return (i - index + count) % count <= 1;
+}
+
+/** Los toques dentro de un diálogo (p. ej. una galería abierta desde una diapositiva) no mueven el carrusel. */
+const fromDialog = (event: TouchEvent) =>
+  event.target instanceof Element && event.target.closest("dialog") !== null;
+
 /**
  * Carrusel accesible (patrón APG):
  * - Rota solo; se detiene al pasar el mouse, al enfocar un control o con el botón
@@ -32,6 +74,7 @@ const SWIPE_THRESHOLD = 50;
  *   a la siguiente, así pausar congela exactamente el tiempo restante.
  * - Las diapositivas se apilan en la misma celda: el alto lo fija la más alta y no
  *   hay saltos. Las ocultas quedan inert (sin foco ni lectura).
+ * - Cada diapositiva publica su estado (activa / cercana) con useCarouselSlide.
  */
 export function Carousel({ label, slides, interval = 7000, className = "" }: CarouselProps) {
   const [index, setIndex] = useState(0);
@@ -48,6 +91,7 @@ export function Carousel({ label, slides, interval = 7000, className = "" }: Car
     if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
   };
   const onTouchStart = (event: TouchEvent) => {
+    if (fromDialog(event)) return;
     touchStartX.current = event.touches[0]?.clientX ?? null;
   };
   const onTouchEnd = (event: TouchEvent) => {
@@ -89,7 +133,9 @@ export function Carousel({ label, slides, interval = 7000, className = "" }: Car
                 active ? "visible opacity-100" : "invisible opacity-0"
               } ${slide.className ?? ""}`}
             >
-              {slide.content}
+              <SlideContext.Provider value={{ active, near: isNearSlide(i, index, count) }}>
+                {slide.content}
+              </SlideContext.Provider>
             </div>
           );
         })}

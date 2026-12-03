@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import type { ComponentType } from "react";
 
+import { type StoreWork, WorkSlide } from "@/features/works";
 import { ButtonLink } from "@/shared/ui/button";
 import { Carousel, type CarouselSlide } from "@/shared/ui/carousel";
 import { ArrowRightIcon } from "@/shared/ui/icons";
@@ -147,15 +148,31 @@ function HeroSlide({ slide }: { slide: HeroSlideData }) {
 }
 
 /** Banner principal: carrusel con los animales del logo armando muebles.
- * Con una plantilla de campaña activa, su diapositiva abre el carrusel. */
-export function Hero({ campaignSlide }: { campaignSlide?: HeroSlideData }) {
+ * Con una plantilla de campaña activa, su diapositiva abre el carrusel. Los
+ * trabajos realizados publicados desde el panel (hasta 3) lo cierran, una
+ * diapositiva cada uno; sin trabajos, quedan solo las fijas (y la campaña). */
+export function Hero({
+  campaignSlide,
+  works = [],
+}: {
+  campaignSlide?: HeroSlideData;
+  works?: readonly StoreWork[];
+}) {
   const all = campaignSlide ? [campaignSlide, ...SLIDES] : SLIDES;
-  const slides: CarouselSlide[] = all.map((slide) => ({
-    id: slide.id,
-    label: `${slide.eyebrow}: ${slide.title} ${slide.highlight}`,
-    className: slide.background,
-    content: <HeroSlide slide={slide} />,
-  }));
+  const slides: CarouselSlide[] = [
+    ...all.map((slide) => ({
+      id: slide.id,
+      label: `${slide.eyebrow}: ${slide.title} ${slide.highlight}`,
+      className: slide.background,
+      content: <HeroSlide slide={slide} />,
+    })),
+    ...works.map((work) => ({
+      id: `trabajo-${work.id}`,
+      label: `Nuestros trabajos: ${work.title}${work.commune ? `, ${work.commune}` : ""}`,
+      className: "bg-cream",
+      content: <WorkSlide work={work} />,
+    })),
+  ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6 pb-6 sm:px-6 sm:pt-10">

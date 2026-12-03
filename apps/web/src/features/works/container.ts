@@ -10,7 +10,10 @@ const publishedWorks: PublishedWorks = apiPublishedWorks;
 /** Etiqueta de la caché de trabajos del inicio (la invalidan las acciones del panel). */
 export { STORE_WORKS_TAG };
 
-/** Caso de uso: trabajos publicados para el inicio (hasta 6). Vacío si la API no responde. */
-export function listPublishedWorks() {
+/**
+ * Caso de uso: trabajos publicados para el carrusel principal del inicio (hasta
+ * 3, una diapositiva cada uno). Vacío si la API no responde.
+ */
+export function listHomeWorks() {
   return publishedWorks.list();
 }

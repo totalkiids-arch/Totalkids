@@ -1,7 +1,7 @@
 /**
  * Trabajos realizados: fotos de salas, jardines y dormitorios que el taller ya
- * entregó. El Administrador los publica desde el panel y la tienda los muestra
- * en el inicio, antes de «Nuestros clientes». Dominio puro.
+ * entregó. El Administrador los publica desde el panel y la tienda muestra los
+ * primeros como diapositivas del carrusel principal del inicio. Dominio puro.
  *
  * Mismas reglas y textos que la API (apps/api/src/services/works/): título
  * obligatorio, descripción y comuna opcionales, orden de 1 a 99 y de 0 a 8
@@ -18,8 +18,11 @@ export const PHOTOS_MAX = 8;
 export const PHOTO_ALT_MAX = 160;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
-/** El inicio muestra como máximo los primeros 6 trabajos (RNF-06: la sección no es LCP). */
-export const HOME_WORKS_LIMIT = 6;
+/**
+ * El inicio muestra como máximo los primeros 3 trabajos, cada uno como una
+ * diapositiva al final del carrusel principal (RNF-06: no son el LCP).
+ */
+export const HOME_WORKS_LIMIT = 3;
 
 /** Aviso visible al subir fotos (pedido del cliente). */
 export const PUBLISH_NOTICE =

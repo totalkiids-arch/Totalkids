@@ -17,7 +17,7 @@ export interface WorkAdmin {
   save(id: string | null, input: WorkInput): Promise<WorkResult<Work>>;
   /** null si el trabajo ya no existe. */
   setActive(id: string, active: boolean): Promise<Work | null>;
-  /** Sube o baja un lugar en el inicio. false si no se pudo (ya no existe o está en el borde). */
+  /** Sube o baja un lugar en el carrusel del inicio. false si no se pudo (ya no existe o está en el borde). */
   move(id: string, direction: "up" | "down"): Promise<boolean>;
   /** false si ya no existía. */
   remove(id: string): Promise<boolean>;
@@ -31,7 +31,7 @@ export interface WorkAdmin {
 }
 
 /**
- * Puerto: trabajos publicados en el inicio (GET /works, sin sesión). Si la API
+ * Puerto: trabajos publicados en el carrusel del inicio (GET /works, sin sesión). Si la API
  * no responde devuelve una lista vacía: el inicio nunca se cae por esto.
  */
 export interface PublishedWorks {
