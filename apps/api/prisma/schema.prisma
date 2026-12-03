@@ -1140,5 +1140,7 @@ model PageViewDay {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([day, path])
+  /// El reporte suma por rango de días.
+  @@index([day], map: "page_views_daily_day_idx")
   @@map("page_views_daily")
 }
