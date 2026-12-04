@@ -134,11 +134,6 @@ export function StoreFooter() {
           </p>
         </div>
       </div>
-      <p className="px-4 pb-4 text-center">
-        <Link href="/suscripcion" className="rounded text-brand-yellow hover:underline">
-          Suscribirme o darme de baja del newsletter
-        </Link>
-      </p>
       <DeveloperCredit />
     </footer>
   );
