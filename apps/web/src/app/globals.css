@@ -76,8 +76,6 @@
   --animate-bee-hover: bee-hover 2.4s ease-in-out infinite;
   --animate-wing-left: wing-left 0.16s ease-in-out infinite alternate;
   --animate-wing-right: wing-right 0.16s ease-in-out infinite alternate;
-  /* Cinta «Proyecto creado por Cosmo Software» sobre la cabecera (store-header.tsx) */
-  --animate-marquee: marquee 40s linear infinite;
   /* Barra de avance del carrusel: la duración se fija en línea */
   --animate-progress: progress linear both;
 
@@ -200,16 +198,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  /* La pista lleva el texto dos veces: al llegar a la mitad vuelve al inicio sin salto. */
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
     }
   }
 
