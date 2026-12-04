@@ -160,6 +160,8 @@ const productFields = {
   optionName: optionalText(OPTION_NAME_MAX, "El texto"),
   leadTime: optionalText(60, "El plazo"),
   featured: z.boolean().optional(),
+  /** Sellado con cera de abeja: la ficha muestra el sello y explica cómo protege. */
+  beeswaxFinish: z.boolean().optional(),
   status: z.enum(PRODUCT_STATUSES).optional(),
   categoryId: z.uuid("Elige una categoría activa."),
   /** Categorías adicionales; la principal se ignora si viene repetida. */

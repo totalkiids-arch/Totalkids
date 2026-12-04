@@ -4,7 +4,7 @@ import Form from "next/form";
 
 import { SelectField } from "@/shared/ui/form";
 
-import { SORT_OPTIONS, type CatalogQuery } from "../domain/catalog-query";
+import { sortOptions, type CatalogQuery } from "../domain/catalog-query";
 import { QueryHiddenFields } from "./query-hidden-fields";
 
 /** Orden del listado. Aplica al cambiar; conserva búsqueda, categoría y filtros. */
@@ -18,7 +18,7 @@ export function SortSelect({ query }: { query: CatalogQuery }) {
         label="Ordenar por"
         name="orden"
         defaultValue={query.sort}
-        options={SORT_OPTIONS.map((s) => ({ value: s.id, label: s.label }))}
+        options={sortOptions(query.q).map((s) => ({ value: s.id, label: s.label }))}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
       />
       <noscript>

@@ -100,6 +100,7 @@ const IMPLEMENTED = new Set([
   "/auth/password-reset/confirm",
   // LN-05
   "/products",
+  "/products/suggest",
   "/products/{slug}",
   "/categories",
   // LN-14

@@ -4,11 +4,11 @@ import path from "node:path";
 
 import express, { type RequestHandler } from "express";
 
-import type { DetectedImage } from "./image-bytes.js";
+import type { DetectedMedia } from "./storage.js";
 import type { ImageFolder, ImageStorage, StoredImage } from "./storage.js";
 
 /** Claves que genera este adaptador: nada del cliente llega a la ruta del archivo. */
-const KEY_PATTERN = /^(products|works)\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const KEY_PATTERN = /^(products|works)\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/;
 
 /**
  * Adaptador de disco local (LN-12). Guarda en `<dir>/<carpeta>/<uuid>.<ext>` (products o works) y
@@ -30,7 +30,7 @@ export class LocalDiskImageStorage implements ImageStorage {
       detected,
     }: {
       bytes: Uint8Array;
-      detected: DetectedImage;
+      detected: DetectedMedia;
     },
     folder: ImageFolder = "products",
   ): Promise<StoredImage> {

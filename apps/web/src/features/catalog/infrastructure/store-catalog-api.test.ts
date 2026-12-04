@@ -4,12 +4,14 @@ import { EMPTY_QUERY } from "../domain/catalog-query";
 import {
   ApiProductDetail,
   ApiProductPage,
+  ApiSuggestions,
   parseDimensions,
   pickRelated,
   splitParagraphs,
   toApiSearch,
   toCatalogPage,
   toDetail,
+  toSuggestions,
   toSummary,
 } from "./store-catalog-api";
 
@@ -24,6 +26,7 @@ const apiItem = (overrides: Record<string, unknown> = {}) => ({
   colors: [],
   price: 120_000,
   compareAtPrice: 150_000,
+  priceVaries: false,
   onSale: true,
   featured: false,
   availability: "en_stock",
@@ -113,6 +116,7 @@ describe("respuesta de la API", () => {
         dimensions: "Alto: 50 cm · Ancho: 1,0 m",
         optionName: "Tamaño",
         leadTime: null,
+        beeswaxFinish: true,
         specs: [{ label: "Material", value: "Pino" }],
         images: [{ url: "/a.webp", alt: "A", width: 800, height: 800 }],
         variants: [
@@ -155,6 +159,7 @@ describe("respuesta de la API", () => {
     ]);
     expect(detail.specs).toEqual([{ label: "Material", value: "Pino" }]);
     expect(detail.optionName).toBe("Tamaño");
+    expect(detail.beeswaxFinish).toBe(true);
     expect(detail.variants.map((v) => [v.option, v.available, v.compareAtPrice])).toEqual([
       ["1 plaza", 2, null],
       ["TK-2", 0, 170_000],
@@ -171,6 +176,89 @@ describe("respuesta de la API", () => {
     expect(detail.image?.src).toBe("/a.webp");
   });
 
+  it("con la opción Color cada variante lleva muestra, y la tarjeta dice Desde si varía el precio", () => {
+    const variant = (
+      sku: string,
+      optionLabel: string,
+      price: number,
+      color: string | null = null,
+    ) => ({
+      sku,
+      optionLabel,
+      color,
+      size: null,
+      price,
+      compareAtPrice: null,
+      available: 0,
+      availability: "a_pedido",
+    });
+    const detail = toDetail(
+      ApiProductDetail.parse({
+        ...apiItem({ price: 89_990, compareAtPrice: null, priceVaries: true }),
+        description: "",
+        dimensions: null,
+        optionName: "Color",
+        leadTime: null,
+        beeswaxFinish: false,
+        specs: [],
+        images: [],
+        variants: [
+          variant("TK-B", "Blanco", 89_990),
+          variant("TK-M", "Madera natural", 119_990),
+          variant("TK-X", "Edición Tito", 129_990),
+        ],
+        extras: [],
+      }),
+    );
+    expect(detail.priceFrom).toBe(true);
+    expect(detail.variants.map((v) => v.swatch)).toEqual(["#ffffff", "#d9b27c", null]);
+  });
+
+  it("las fotos subidas a la API se piden a /uploads de Next; otras URLs quedan igual", () => {
+    const api = "http://localhost:4000";
+    const page = ApiProductPage.parse({
+      items: [
+        apiItem({ image: { url: `${api}/uploads/products/a.png`, alt: "A", width: 1, height: 1 } }),
+        apiItem(),
+        apiItem({ image: { url: "https://cdn.x.cl/a.png", alt: "", width: 1, height: 1 } }),
+      ],
+      meta: META,
+    });
+    expect(toCatalogPage(page, api).items.map((p) => p.image?.src)).toEqual([
+      "/uploads/products/a.png",
+      "/productos/cuna/1.webp",
+      "https://cdn.x.cl/a.png",
+    ]);
+    // Sin API_URL (pruebas o datos fijos) la URL queda igual.
+    expect(page.items.map((item) => toSummary(item).image?.src)[0]).toBe(
+      `${api}/uploads/products/a.png`,
+    );
+  });
+
+  it("las sugerencias del buscador traen solo lo que muestra la lista", () => {
+    const suggestions = toSuggestions(
+      ApiSuggestions.parse({
+        categories: [{ slug: "cunas", name: "Cunas y camas" }],
+        products: [apiItem({ priceVaries: true })],
+        total: 7,
+      }),
+    );
+    expect(suggestions).toEqual({
+      categories: [{ slug: "cunas", name: "Cunas y camas" }],
+      products: [
+        {
+          slug: "cuna-alta-junji",
+          name: "Cuna alta JUNJI",
+          price: 120_000,
+          priceFrom: true,
+          image: { src: "/productos/cuna/1.webp", alt: "Cuna", width: 1000, height: 600 },
+        },
+      ],
+      total: 7,
+    });
+    expect(() => ApiSuggestions.parse({ categories: [], products: [] })).toThrow();
+  });
+
   it("con una sola variante no hay opción que elegir", () => {
     const detail = toDetail(
       ApiProductDetail.parse({
@@ -179,10 +267,18 @@ describe("respuesta de la API", () => {
         dimensions: null,
         optionName: "Tamaño",
         leadTime: "10 días hábiles",
+        beeswaxFinish: false,
         specs: null,
         images: [],
         variants: [
-          { sku: "TK-1", optionLabel: "Única", price: 1000, compareAtPrice: null, available: 0 },
+          {
+            sku: "TK-1",
+            optionLabel: "Única",
+            color: null,
+            price: 1000,
+            compareAtPrice: null,
+            available: 0,
+          },
         ],
         extras: [],
       }),

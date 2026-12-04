@@ -1,4 +1,4 @@
-import type { Prisma, Work, WorkPhoto } from "../../generated/prisma/client.js";
+import type { Prisma, Work, WorkMediaKind, WorkPhoto } from "../../generated/prisma/client.js";
 import { errors } from "../../lib/errors.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { changedFields, Issues } from "../admin-catalog/common.js";
@@ -48,6 +48,8 @@ export const photoOrder: Prisma.WorkPhotoOrderByWithRelationInput[] = [
 
 export interface WorkPhotoDto {
   id: string;
+  /** Foto o video. Los videos no traen medidas (width y height null). */
+  kind: WorkMediaKind;
   url: string;
   alt: string;
   width: number | null;
@@ -72,6 +74,7 @@ export interface AdminWorkDto {
 
 export const toPhotoDto = (p: WorkPhoto): WorkPhotoDto => ({
   id: p.id,
+  kind: p.kind,
   url: p.url,
   alt: p.alt,
   width: p.width,
@@ -123,7 +126,13 @@ export interface PublicWorkDto {
   title: string;
   description: string | null;
   commune: string | null;
-  photos: { url: string; alt: string; width: number | null; height: number | null }[];
+  photos: {
+    kind: WorkMediaKind;
+    url: string;
+    alt: string;
+    width: number | null;
+    height: number | null;
+  }[];
 }
 
 /** Para el inicio: activos con al menos una foto, en su orden. Sin datos internos. */
@@ -140,7 +149,13 @@ export async function listPublicWorks(
       title: w.title,
       description: w.description,
       commune: w.commune,
-      photos: w.photos.map((p) => ({ url: p.url, alt: p.alt, width: p.width, height: p.height })),
+      photos: w.photos.map((p) => ({
+        kind: p.kind,
+        url: p.url,
+        alt: p.alt,
+        width: p.width,
+        height: p.height,
+      })),
     })),
   };
 }

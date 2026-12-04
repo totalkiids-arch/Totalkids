@@ -12,6 +12,7 @@ import type { StoreWork, Work, WorkDraft, WorkPhoto } from "../domain/work";
 
 const ApiPhoto = z.object({
   id: z.string(),
+  kind: z.enum(["image", "video"]),
   url: z.string(),
   alt: z.string(),
   width: z.number().int().nullable(),
@@ -62,6 +63,7 @@ export function photoSrc(url: string, apiUrl: string): string {
 
 const toPhoto = (p: z.infer<typeof ApiPhoto>, apiUrl: string): WorkPhoto => ({
   id: p.id,
+  kind: p.kind,
   src: photoSrc(p.url, apiUrl),
   alt: p.alt,
   width: p.width,
@@ -120,6 +122,7 @@ export function toStoreWorks(body: unknown, apiUrl: string, limit: number): Stor
       description: w.description,
       commune: w.commune,
       photos: w.photos.map((p) => ({
+        kind: p.kind,
         src: photoSrc(p.url, apiUrl),
         alt: p.alt,
         width: p.width,

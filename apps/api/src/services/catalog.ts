@@ -1,6 +1,13 @@
 import { Prisma } from "../generated/prisma/client.js";
 import { pageMeta, pageWindow, type PageMeta, type Pagination } from "../lib/pagination.js";
 import type { PrismaClient } from "../lib/prisma.js";
+import {
+  containsPattern,
+  FUZZY_MIN_LENGTH,
+  FUZZY_THRESHOLD,
+  normalizeSearch,
+  searchTerms,
+} from "./catalog-search.js";
 
 /**
  * Catálogo público (LN-05, RF-01 a RF-03). Solo muestra productos activos y ya
@@ -10,13 +17,15 @@ import type { PrismaClient } from "../lib/prisma.js";
  * - Disponibilidad (UI-11): `en_stock` si alguna variante tiene unidades
  *   (físico − reservado > 0); si no, `a_pedido` (se fabrica y se compra como reserva).
  * - Más vendidos: unidades de pedidos con pago confirmado (confirmado en adelante).
- * - Búsqueda sin tildes ni mayúsculas, por palabras (RF-02): todas deben aparecer
- *   en el nombre, el resumen, la descripción, la categoría principal o una
- *   adicional activa.
+ * - Búsqueda inteligente, por palabras (RF-02): cada una debe aparecer en el
+ *   nombre, el resumen, la descripción, la categoría principal o una adicional
+ *   activa, sin tildes, en singular o plural o como sinónimo (catalog-search.ts);
+ *   o parecerse al nombre o la categoría, para tolerar errores de tipeo.
  * - Color (RF-01): alguna variante activa tiene ese color, sin tildes ni mayúsculas.
  */
 
-export const SORTS = ["best_selling", "price_asc", "price_desc", "newest"] as const;
+/** `relevance` ordena por parecido con la búsqueda; sin búsqueda equivale a `best_selling`. */
+export const SORTS = ["relevance", "best_selling", "price_asc", "price_desc", "newest"] as const;
 export type CatalogSort = (typeof SORTS)[number];
 
 export const AVAILABILITY = ["en_stock", "a_pedido"] as const;
@@ -58,6 +67,8 @@ export interface ProductSummaryDto {
   price: number | null;
   /** Precio anterior de la variante más barata, si está en oferta. */
   compareAtPrice: number | null;
+  /** Las variantes tienen precios distintos: `price` es el "desde" (p. ej. blanco más barato que otro color). */
+  priceVaries: boolean;
   onSale: boolean;
   featured: boolean;
   availability: Availability;
@@ -92,6 +103,8 @@ export interface ProductDetailDto extends ProductSummaryDto {
   optionName: string | null;
   /** Plazo de fabricación a pedido; null = plazo general de la tienda. */
   leadTime: string | null;
+  /** Sellado con cera de abeja: la ficha muestra el sello y explica cómo protege. */
+  beeswaxFinish: boolean;
   specs: unknown;
   images: (ImageDto & { variantSku: string | null })[];
   variants: VariantDto[];
@@ -111,14 +124,42 @@ type Db = Pick<PrismaClient, "$queryRaw" | "product" | "category">;
 /** Estados de pedido con el pago confirmado: cuentan para "más vendidos". */
 const SOLD_STATUSES = Prisma.sql`('confirmed', 'preparing', 'shipped', 'delivered')`;
 
-/** Escapa los comodines de LIKE en lo que escribe el comprador. */
-function likePattern(word: string): string {
-  return `%${word.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}
-
 /** Palabras de la búsqueda (máximo 8), sin vacíos. */
 export function searchWords(q: string | undefined): string[] {
   return (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
+}
+
+/** Términos de la palabra para LIKE ANY: raíz y sinónimos, ya sin tildes. */
+function termPatterns(word: string): string[] {
+  return searchTerms(word).map(containsPattern);
+}
+
+/** La palabra aparece en el producto (o como sinónimo), o se parece a su nombre o categoría. */
+function wordMatches(word: string): Prisma.Sql {
+  const patterns = termPatterns(word);
+  const plain = normalizeSearch(word);
+  const fuzzy =
+    plain.length >= FUZZY_MIN_LENGTH
+      ? Prisma.sql` OR word_similarity(${plain}, st."title") >= ${FUZZY_THRESHOLD}`
+      : Prisma.empty;
+  return Prisma.sql`(st."all" LIKE ANY (${patterns}::text[])${fuzzy})`;
+}
+
+/**
+ * Puntaje de relevancia: por palabra, 3 si está en el nombre, 2 si está en la
+ * categoría, 1 si está en el resto; más cuánto se parece al nombre (0 a 1).
+ */
+function relevance(words: string[]): Prisma.Sql {
+  if (!words.length) return Prisma.sql`0`;
+  const parts = words.map((word) => {
+    const patterns = termPatterns(word);
+    return Prisma.sql`(CASE
+        WHEN st."name" LIKE ANY (${patterns}::text[]) THEN 3
+        WHEN st."categories" LIKE ANY (${patterns}::text[]) THEN 2
+        WHEN st."all" LIKE ANY (${patterns}::text[]) THEN 1
+        ELSE 0 END + word_similarity(${normalizeSearch(word)}, st."title"))`;
+  });
+  return Prisma.join(parts, " + ");
 }
 
 /** FROM + WHERE compartido por la página y el conteo. Todo va parametrizado (RNF-04). */
@@ -163,26 +204,32 @@ function fromWhere(filters: CatalogFilters): Prisma.Sql {
     conditions.push(Prisma.sql`vs."in_stock" = ${filters.availability === "en_stock"}`);
   }
   const words = searchWords(filters.q);
-  for (const word of words) {
-    conditions.push(Prisma.sql`tk_search_normalize(
-        p."name" || ' ' || coalesce(p."summary", '') || ' ' || p."description" || ' ' ||
-        c."name" || ' ' || coalesce(ac."names", '')
-      ) LIKE tk_search_normalize(${likePattern(word)}) ESCAPE '\\'`);
-  }
-  // Nombres de las categorías adicionales activas, solo si hay búsqueda.
-  const additionalNames = words.length
+  for (const word of words) conditions.push(wordMatches(word));
+  // Textos del producto para buscar, solo si hay búsqueda: nombre y categorías
+  // (también para tolerar errores de tipeo) y todo junto.
+  const searchText = words.length
     ? Prisma.sql`LEFT JOIN LATERAL (
         SELECT string_agg(x."name", ' ') AS "names"
         FROM "product_categories" pc
         JOIN "categories" x ON x."id" = pc."category_id"
         WHERE pc."product_id" = p."id" AND x."active"
-      ) ac ON true`
+      ) ac ON true
+      CROSS JOIN LATERAL (
+        SELECT tk_search_fold(p."name") AS "name",
+               tk_search_normalize(c."name" || ' ' || coalesce(ac."names", '') || ' ' || p."name")
+                 AS "title",
+               tk_search_fold(c."name" || ' ' || coalesce(ac."names", '')) AS "categories",
+               tk_search_fold(
+                 p."name" || ' ' || coalesce(p."summary", '') || ' ' || p."description" || ' ' ||
+                 c."name" || ' ' || coalesce(ac."names", '')
+               ) AS "all"
+      ) st`
     : Prisma.empty;
 
   return Prisma.sql`
     FROM "products" p
     JOIN "categories" c ON c."id" = p."category_id"
-    ${additionalNames}
+    ${searchText}
     JOIN (
       SELECT "product_id",
              min("price") AS "min_price",
@@ -203,7 +250,7 @@ function fromWhere(filters: CatalogFilters): Prisma.Sql {
     WHERE ${Prisma.join(conditions, " AND ")}`;
 }
 
-const ORDER_BY: Record<CatalogSort, Prisma.Sql> = {
+const ORDER_BY: Record<Exclude<CatalogSort, "relevance">, Prisma.Sql> = {
   best_selling: Prisma.sql`coalesce(s."sold", 0) DESC, p."featured" DESC, p."published_at" DESC`,
   price_asc: Prisma.sql`vs."min_price" ASC NULLS LAST`,
   price_desc: Prisma.sql`vs."min_price" DESC NULLS LAST`,
@@ -258,12 +305,56 @@ function toSummary(product: SummaryRow): ProductSummaryDto {
     ],
     price: cheapest?.price ?? null,
     compareAtPrice: cheapest?.compareAtPrice ?? null,
+    priceVaries: new Set(priced.map((v) => v.price)).size > 1,
     onSale: product.variants.some((v) => v.compareAtPrice !== null),
     featured: product.featured,
     availability: product.variants.some((v) => available(v) > 0) ? "en_stock" : "a_pedido",
     publishedAt: (product.publishedAt ?? product.createdAt).toISOString(),
     image: first ? toImage(first) : null,
   };
+}
+
+export interface SuggestionsDto {
+  /** Categorías activas cuyo nombre coincide con alguna palabra. */
+  categories: { slug: string; name: string }[];
+  /** Los productos más relevantes. */
+  products: ProductSummaryDto[];
+  /** Total de productos que encuentra la búsqueda completa. */
+  total: number;
+}
+
+const SUGGESTED_PRODUCTS = 5;
+const SUGGESTED_CATEGORIES = 3;
+
+/** Sugerencias mientras se escribe en el buscador: categorías y productos más relevantes. */
+export async function suggest(db: Db, q: string): Promise<SuggestionsDto> {
+  const words = searchWords(q);
+  if (!words.length) return { categories: [], products: [], total: 0 };
+  const categoryMatch = words.map((word) => {
+    const plain = normalizeSearch(word);
+    const fuzzy =
+      plain.length >= FUZZY_MIN_LENGTH
+        ? Prisma.sql` OR word_similarity(${plain}, tk_search_normalize("name")) >= ${FUZZY_THRESHOLD}`
+        : Prisma.empty;
+    return Prisma.sql`(tk_search_fold("name") LIKE ANY (${termPatterns(word)}::text[])${fuzzy})`;
+  });
+  const [categories, page] = await Promise.all([
+    db.$queryRaw<{ slug: string; name: string }[]>`
+      SELECT "slug", "name" FROM "categories"
+      WHERE "active" AND (${Prisma.join(categoryMatch, " OR ")})
+      ORDER BY "sort_order", "name"
+      LIMIT ${SUGGESTED_CATEGORIES}`,
+    listProducts(db, { q, sort: "relevance", page: 1, pageSize: SUGGESTED_PRODUCTS }),
+  ]);
+  return { categories, products: page.items, total: page.meta.total };
+}
+
+/** Relevancia: más parecido primero y, a igual parecido, los más vendidos. */
+function orderBy(filters: CatalogFilters): Prisma.Sql {
+  if (filters.sort !== "relevance") return ORDER_BY[filters.sort];
+  const words = searchWords(filters.q);
+  if (!words.length) return ORDER_BY.best_selling;
+  return Prisma.sql`${relevance(words)} DESC, ${ORDER_BY.best_selling}`;
 }
 
 /** Página del catálogo con búsqueda, filtros y orden. */
@@ -278,7 +369,7 @@ export async function listProducts(
     db.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS "total" ${where}`,
     db.$queryRaw<{ id: string }[]>`
       SELECT p."id" ${where}
-      ORDER BY ${ORDER_BY[filters.sort]}, p."id"
+      ORDER BY ${orderBy(filters)}, p."id"
       LIMIT ${take} OFFSET ${skip}`,
   ]);
   const total = Number(countRows[0]?.total ?? 0);
@@ -333,6 +424,7 @@ export async function getProduct(db: Db, slug: string): Promise<ProductDetailDto
     dimensions: product.dimensions,
     optionName: product.optionName,
     leadTime: product.leadTime,
+    beeswaxFinish: product.beeswaxFinish,
     specs: product.specs,
     images: product.images.map((image) => ({
       ...toImage(image),

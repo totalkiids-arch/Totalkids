@@ -1,4 +1,8 @@
 import type { DetectedImage } from "./image-bytes.js";
+import type { DetectedVideo } from "./video-bytes.js";
+
+/** Archivo validado por sus bytes: foto (catálogo y trabajos) o video (solo trabajos). */
+export type DetectedMedia = DetectedImage | DetectedVideo;
 
 /**
  * Puerto de almacenamiento de las imágenes del catálogo (LN-12). La API valida
@@ -16,7 +20,7 @@ export interface ImageStorage {
    * carpeta indicada (por defecto "products"; los trabajos realizados usan "works").
    */
   save(
-    image: { bytes: Uint8Array; detected: DetectedImage },
+    image: { bytes: Uint8Array; detected: DetectedMedia },
     folder?: ImageFolder,
   ): Promise<StoredImage>;
   /** Borra la imagen; no falla si ya no existe. */

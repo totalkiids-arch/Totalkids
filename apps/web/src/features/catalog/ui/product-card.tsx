@@ -69,14 +69,27 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           // Mismo orden y colores que la ficha: anterior tachado arriba, oferta destacada abajo.
           <p className="flex min-w-0 flex-col gap-1">
             <OldPrice amount={product.compareAtPrice} className="text-[17px] leading-tight" />
-            <span className="sr-only">Precio:</span>
+            <span
+              className={
+                product.priceFrom ? "text-sm font-extrabold text-text-secondary" : "sr-only"
+              }
+            >
+              {product.priceFrom ? "Desde" : "Precio:"}
+            </span>
             <strong className={`text-[26px] leading-none font-extrabold ${SALE_PRICE_COLOR}`}>
               {formatClp(product.price)}
             </strong>
           </p>
         ) : (
           <p className="flex flex-col">
-            <span className="sr-only">Precio:</span>
+            {/* Con precios por color u opción, el de la tarjeta es el más barato. */}
+            <span
+              className={
+                product.priceFrom ? "text-sm font-extrabold text-text-secondary" : "sr-only"
+              }
+            >
+              {product.priceFrom ? "Desde" : "Precio:"}
+            </span>
             <strong className="text-[22px] font-extrabold">{formatClp(product.price)}</strong>
           </p>
         )}

@@ -8,6 +8,7 @@ import { listRelatedProducts } from "../container";
 import { EMPTY_QUERY } from "../domain/catalog-query";
 import { CATEGORIES, formatClp, type ProductSummary } from "../domain/product";
 import type { ProductDetail } from "../domain/product-detail";
+import { BeeswaxSeal } from "./beeswax-seal";
 import { catalogHref } from "./catalog-href";
 import { loadProductDetail } from "./product-detail-data";
 import { ProductPhoto } from "./product-photo";
@@ -86,6 +87,28 @@ function Breadcrumbs({ product }: { product: ProductDetail }) {
   );
 }
 
+/** Por qué la madera va sellada con cera de abeja. */
+function BeeswaxNote() {
+  return (
+    <section className="mt-1 flex items-start gap-4 rounded-3xl bg-soft-yellow p-4.5">
+      <BeeswaxSeal className="w-16 shrink-0 -rotate-6" />
+      <div className="flex flex-col gap-1.5">
+        <h3 className="text-xl font-bold text-text-primary">Sellado con cera de abeja</h3>
+        <p>
+          Terminamos la madera con cera de abeja, un acabado natural que penetra en la veta y la
+          deja protegida:
+        </p>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          <li>Repele el agua y la humedad, así los derrames no manchan ni hinchan la madera.</li>
+          <li>Se limpia fácil con un paño húmedo, ideal para el uso diario de los niños.</li>
+          <li>Nutre la madera y evita que se reseque o se agriete con el tiempo.</li>
+          <li>Mantiene el tacto suave y el color natural de la madera, sin brillo plástico.</li>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function infoTabs(product: ProductDetail): TabItem[] {
   const tabs: (TabItem | null)[] = [
     {
@@ -98,6 +121,7 @@ function infoTabs(product: ProductDetail): TabItem[] {
             {product.description.map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}
+            {product.beeswaxFinish ? <BeeswaxNote /> : null}
             {product.specs.length > 0 ? (
               <>
                 <h3 className="pt-1 text-xl font-bold text-text-primary">Ficha técnica</h3>

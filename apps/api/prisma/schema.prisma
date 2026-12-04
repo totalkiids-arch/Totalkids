@@ -147,30 +147,32 @@ enum ProductStatus {
 }
 
 model Product {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  categoryId  String        @map("category_id") @db.Uuid
-  name        String        @db.VarChar(160)
-  slug        String        @unique @db.VarChar(120)
-  summary     String?       @db.VarChar(400)
-  description String        @default("")
+  id            String        @id @default(uuid(7)) @db.Uuid
+  categoryId    String        @map("category_id") @db.Uuid
+  name          String        @db.VarChar(160)
+  slug          String        @unique @db.VarChar(120)
+  summary       String?       @db.VarChar(400)
+  description   String        @default("")
   /// Niveles o edades: sala_cuna, nivel_medio, transicion, adultos.
-  ageGroups   String[]      @default([]) @map("age_groups")
-  materials   String[]      @default([])
+  ageGroups     String[]      @default([]) @map("age_groups")
+  materials     String[]      @default([])
   /// Medidas en texto ("60 × 40 × 50 cm").
-  dimensions  String?       @db.VarChar(200)
+  dimensions    String?       @db.VarChar(200)
   /// Ficha técnica: pares etiqueta–valor.
-  specs       Json          @default("[]")
+  specs         Json          @default("[]")
   /// Qué se elige entre variantes ("Tamaño", "Color"); null con una sola variante.
-  optionName  String?       @map("option_name") @db.VarChar(40)
+  optionName    String?       @map("option_name") @db.VarChar(40)
   /// Plazo de fabricación a pedido ("3 a 5 días hábiles"); null = plazo general de la tienda.
   /// Se copia en order_items.lead_time al comprar una línea a pedido.
-  leadTime    String?       @map("lead_time") @db.VarChar(60)
-  status      ProductStatus @default(draft)
-  featured    Boolean       @default(false)
+  leadTime      String?       @map("lead_time") @db.VarChar(60)
+  /// Terminación sellada con cera de abeja: la ficha muestra el sello y la explicación.
+  beeswaxFinish Boolean       @default(false) @map("beeswax_finish")
+  status        ProductStatus @default(draft)
+  featured      Boolean       @default(false)
   /// Fecha de publicación; null mientras no se publica.
-  publishedAt DateTime?     @map("published_at") @db.Timestamptz(3)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   category             Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   additionalCategories ProductCategory[]
@@ -461,16 +463,23 @@ model Work {
   @@map("works")
 }
 
-/// Foto de un trabajo realizado (de 1 a 8 por trabajo), con texto alternativo.
+enum WorkMediaKind {
+  image
+  video
+}
+
+/// Foto o video de un trabajo realizado (de 1 a 8 por trabajo), con texto alternativo.
 model WorkPhoto {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  workId    String   @map("work_id") @db.Uuid
-  url       String   @db.VarChar(500)
-  alt       String   @db.VarChar(160)
+  id        String        @id @default(uuid(7)) @db.Uuid
+  workId    String        @map("work_id") @db.Uuid
+  /// Foto o video. Los videos no traen medidas.
+  kind      WorkMediaKind @default(image)
+  url       String        @db.VarChar(500)
+  alt       String        @db.VarChar(160)
   width     Int?
   height    Int?
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
 

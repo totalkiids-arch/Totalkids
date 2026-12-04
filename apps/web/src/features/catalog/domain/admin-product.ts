@@ -82,6 +82,8 @@ export interface AdminProduct {
   dimensions: string;
   /** Qué se elige entre variantes ("Tamaño", "Color"); null con una sola variante. */
   optionName: string | null;
+  /** Sellado con cera de abeja: la ficha muestra el sello y la explicación. */
+  beeswaxFinish: boolean;
   /** Solo las variantes activas (las que se quitaron con historial quedan inactivas). */
   variants: readonly AdminVariant[];
   /** Extras ofrecidos en este producto. */
@@ -344,6 +346,8 @@ export interface ProductDraft {
   optionName: string;
   variants: readonly DraftVariant[];
   extras: readonly DraftExtra[];
+  /** «Sellado con cera de abeja». */
+  beeswaxFinish: boolean;
   /** «Visible en el catálogo». */
   publish: boolean;
   /** Texto alternativo de las fotos actuales, en orden. */

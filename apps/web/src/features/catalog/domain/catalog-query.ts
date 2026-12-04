@@ -14,6 +14,7 @@ import {
 } from "./product";
 
 export const SORT_OPTIONS = [
+  { id: "relevancia", label: "Más relevantes" },
   { id: "mas-vendidos", label: "Más vendidos" },
   { id: "menor-precio", label: "Menor precio" },
   { id: "mayor-precio", label: "Mayor precio" },
@@ -72,6 +73,16 @@ export function parsePrice(value: string | undefined): number | null {
   return Number.isSafeInteger(amount) ? amount : null;
 }
 
+/** Orden por defecto: con búsqueda, lo más parecido primero; sin búsqueda, más vendidos. */
+export function defaultSort(q: string): SortId {
+  return q ? "relevancia" : "mas-vendidos";
+}
+
+/** Órdenes que se ofrecen: "Más relevantes" solo tiene sentido con búsqueda. */
+export function sortOptions(q: string): (typeof SORT_OPTIONS)[number][] {
+  return SORT_OPTIONS.filter((s) => q || s.id !== "relevancia");
+}
+
 /** Lee la consulta desde los searchParams de la URL. Ignora valores desconocidos. */
 export function parseCatalogQuery(params: RawParams): CatalogQuery {
   const category = first(params.categoria);
@@ -82,8 +93,9 @@ export function parseCatalogQuery(params: RawParams): CatalogQuery {
   if (priceMin !== null && priceMax !== null && priceMin > priceMax) {
     [priceMin, priceMax] = [priceMax, priceMin];
   }
+  const q = (first(params.q) ?? "").trim().slice(0, 100);
   return {
-    q: (first(params.q) ?? "").trim().slice(0, 100),
+    q,
     category: CATEGORIES.some((c) => c.slug === category) ? (category as CategorySlug) : null,
     levels: pick<LevelId>(
       list(params.nivel),
@@ -96,7 +108,7 @@ export function parseCatalogQuery(params: RawParams): CatalogQuery {
     priceMin,
     priceMax,
     onSale: first(params.ofertas) === "1",
-    sort: SORT_OPTIONS.some((s) => s.id === sort) ? (sort as SortId) : "mas-vendidos",
+    sort: sortOptions(q).some((s) => s.id === sort) ? (sort as SortId) : defaultSort(q),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -111,7 +123,7 @@ export function toQueryString(query: CatalogQuery): string {
   if (query.priceMin !== null) params.set("precio_min", String(query.priceMin));
   if (query.priceMax !== null) params.set("precio_max", String(query.priceMax));
   if (query.onSale) params.set("ofertas", "1");
-  if (query.sort !== EMPTY_QUERY.sort) params.set("orden", query.sort);
+  if (query.sort !== defaultSort(query.q)) params.set("orden", query.sort);
   if (query.page > 1) params.set("pagina", String(query.page));
   const qs = params.toString();
   return qs ? `?${qs}` : "";
@@ -126,3 +138,18 @@ export function countActiveFilters(query: CatalogQuery): number {
     (query.onSale ? 1 : 0)
   );
 }
+
+/** Sugerencias del buscador mientras se escribe (RF-02). */
+export interface SearchSuggestions {
+  /** Categorías cuyo nombre coincide con lo escrito. */
+  categories: { slug: string; name: string }[];
+  /** Los productos más relevantes (máximo 5). */
+  products: Pick<ProductSummary, "slug" | "name" | "price" | "priceFrom" | "image">[];
+  /** Cuántos productos encuentra la búsqueda completa. */
+  total: number;
+}
+
+export const EMPTY_SUGGESTIONS: SearchSuggestions = { categories: [], products: [], total: 0 };
+
+/** Letras mínimas para pedir sugerencias. */
+export const SUGGEST_MIN_LENGTH = 2;

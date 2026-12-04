@@ -83,6 +83,7 @@ const ProductForm = z
     extra_offered: list(80, 20),
     extra_price: list(40, 20),
     extra_limit: list(40, 20),
+    beeswax: z.boolean(),
     publish: z.boolean(),
     image_alt: list(2000, 40),
     new_image_alt: str(2000),
@@ -123,6 +124,7 @@ function readProductForm(formData: FormData) {
     extra_offered: all("extra_offered"),
     extra_price: all("extra_price"),
     extra_limit: all("extra_limit"),
+    beeswax: formData.get("beeswax") === "1",
     publish: formData.get("publish") === "1",
     image_alt: all("image_alt"),
     new_image_alt: one("new_image_alt"),
@@ -197,6 +199,7 @@ export async function saveProductAction(
         defaultTextMaxLength: option.textMaxLength,
       };
     }),
+    beeswaxFinish: form.beeswax,
     publish: form.publish,
     status: current?.status ?? null,
     images: (current?.images ?? []).map((image, i) => ({

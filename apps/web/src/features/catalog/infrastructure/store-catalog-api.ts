@@ -4,6 +4,7 @@ import {
   PAGE_SIZE,
   type CatalogPage,
   type CatalogQuery,
+  type SearchSuggestions,
   type SortId,
 } from "../domain/catalog-query";
 import {
@@ -17,6 +18,8 @@ import {
   type ProductSummary,
 } from "../domain/product";
 import { discountPercent, type ProductDetail, type ProductMeasure } from "../domain/product-detail";
+import { isColorOption, swatchFor } from "../domain/color-swatch";
+import { panelImageSrc } from "./admin-catalog-api";
 import { CARE, CATEGORY_STORY, productHighlight, STORE_LEAD_TIME } from "../domain/store-content";
 
 /*
@@ -44,6 +47,7 @@ const ApiSummary = z.object({
   materials: z.array(z.string()),
   price: nullableInt,
   compareAtPrice: nullableInt,
+  priceVaries: z.boolean(),
   featured: z.boolean(),
   availability: z.enum(["en_stock", "a_pedido"]),
   publishedAt: z.string(),
@@ -60,11 +64,18 @@ export const ApiProductPage = z.object({
 });
 export type ApiProductPage = z.infer<typeof ApiProductPage>;
 
+export const ApiSuggestions = z.object({
+  categories: z.array(z.object({ slug: z.string(), name: z.string() })),
+  products: z.array(ApiSummary),
+  total: z.number().int(),
+});
+
 export const ApiProductDetail = ApiSummary.extend({
   description: z.string(),
   dimensions: z.string().nullable(),
   optionName: z.string().nullable(),
   leadTime: z.string().nullable(),
+  beeswaxFinish: z.boolean(),
   specs: z.unknown(),
   images: z.array(ApiImage),
   variants: z
@@ -72,6 +83,7 @@ export const ApiProductDetail = ApiSummary.extend({
       z.object({
         sku: z.string(),
         optionLabel: z.string().nullable(),
+        color: z.string().nullable(),
         price: nullableInt,
         compareAtPrice: nullableInt,
         available: z.number().int(),
@@ -91,6 +103,7 @@ export const ApiProductDetail = ApiSummary.extend({
 // ── Consulta ──────────────────────────────────────────────────────────────────
 
 const API_SORT: Record<SortId, string> = {
+  relevancia: "relevance",
   "mas-vendidos": "best_selling",
   "menor-precio": "price_asc",
   "mayor-precio": "price_desc",
@@ -118,9 +131,14 @@ export function toApiSearch(query: CatalogQuery, page = query.page): string {
 /** Tamaño por defecto de una foto sin medidas registradas (el layout no salta igual). */
 const DEFAULT_IMAGE_SIZE = 1000;
 
-function toImage(image: z.infer<typeof ApiImage>): ProductImage {
+/**
+ * Las fotos subidas desde el panel llegan como `${API_URL}/uploads/…`: la tienda
+ * las pide a `/uploads/…` de Next (rewrite en next.config.ts), así el navegador no
+ * habla con la API y next/image las optimiza como locales. Otras URLs quedan igual.
+ */
+function toImage(image: z.infer<typeof ApiImage>, apiUrl: string): ProductImage {
   return {
-    src: image.url,
+    src: panelImageSrc(image.url, apiUrl),
     alt: image.alt,
     width: image.width ?? DEFAULT_IMAGE_SIZE,
     height: image.height ?? DEFAULT_IMAGE_SIZE,
@@ -134,7 +152,8 @@ const CATEGORY_SLUGS = CATEGORIES.map((c) => c.slug);
 const LEVEL_IDS = LEVELS.map((l) => l.id);
 const MATERIAL_SLUGS = MATERIALS.map((m) => m.slug);
 
-export function toSummary(item: z.infer<typeof ApiSummary>): ProductSummary {
+/** `apiUrl` (API_URL del servidor) vuelve locales las fotos subidas; vacío las deja igual. */
+export function toSummary(item: z.infer<typeof ApiSummary>, apiUrl = ""): ProductSummary {
   const percent = discountPercent(item.price, item.compareAtPrice);
   const categories = known<CategorySlug>(item.categories, CATEGORY_SLUGS);
   const badge =
@@ -151,6 +170,7 @@ export function toSummary(item: z.infer<typeof ApiSummary>): ProductSummary {
     levels: known<LevelId>(item.ageGroups, LEVEL_IDS),
     summary: item.summary ?? "",
     price: item.price,
+    priceFrom: item.priceVaries,
     compareAtPrice: percent !== null ? item.compareAtPrice : null,
     badge,
     materials: known<MaterialSlug>(item.materials, MATERIAL_SLUGS),
@@ -159,13 +179,27 @@ export function toSummary(item: z.infer<typeof ApiSummary>): ProductSummary {
     publishedAt: item.publishedAt,
     featured: item.featured,
     inStock: item.availability === "en_stock",
-    image: item.image ? toImage(item.image) : null,
+    image: item.image ? toImage(item.image, apiUrl) : null,
   };
 }
 
-export function toCatalogPage(body: ApiProductPage): CatalogPage {
+export function toSuggestions(
+  body: z.infer<typeof ApiSuggestions>,
+  apiUrl = "",
+): SearchSuggestions {
   return {
-    items: body.items.map(toSummary),
+    categories: body.categories,
+    products: body.products.map((item) => {
+      const { slug, name, price, priceFrom, image } = toSummary(item, apiUrl);
+      return { slug, name, price, priceFrom, image };
+    }),
+    total: body.total,
+  };
+}
+
+export function toCatalogPage(body: ApiProductPage, apiUrl = ""): CatalogPage {
+  return {
+    items: body.items.map((item) => toSummary(item, apiUrl)),
     total: body.meta.total,
     page: body.meta.page,
     pageCount: Math.max(1, body.meta.totalPages),
@@ -197,13 +231,14 @@ export function splitParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
-export function toDetail(body: z.infer<typeof ApiProductDetail>): ProductDetail {
-  const summary = toSummary(body);
+export function toDetail(body: z.infer<typeof ApiProductDetail>, apiUrl = ""): ProductDetail {
+  const summary = toSummary(body, apiUrl);
   const description = splitParagraphs(body.description);
   const specs = Specs.safeParse(body.specs).data ?? [];
   const primary = CATEGORY_SLUGS.find((slug) => slug === body.category.slug);
   const story = primary ? CATEGORY_STORY[primary] : null;
-  const images = body.images.map(toImage);
+  const images = body.images.map((image) => toImage(image, apiUrl));
+  const colorOption = isColorOption(body.optionName);
   return {
     ...summary,
     image: images[0] ?? summary.image,
@@ -215,12 +250,15 @@ export function toDetail(body: z.infer<typeof ApiProductDetail>): ProductDetail 
     learning: story?.learning ?? [],
     mascotQuote: story?.quote ?? null,
     optionName: body.variants.length > 1 ? body.optionName : null,
+    beeswaxFinish: body.beeswaxFinish,
     variants: body.variants.map((v) => ({
       sku: v.sku,
       option: body.variants.length > 1 ? (v.optionLabel ?? v.sku) : null,
       price: v.price,
       compareAtPrice: discountPercent(v.price, v.compareAtPrice) !== null ? v.compareAtPrice : null,
       available: v.available,
+      // Con la opción "Color" vale su nombre; si no, solo el color cargado en la variante.
+      swatch: swatchFor(v.color ?? (colorOption ? v.optionLabel : null)),
     })),
     extras: body.extras.map((e) => ({
       id: e.code,

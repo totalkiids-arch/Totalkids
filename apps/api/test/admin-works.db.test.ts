@@ -10,6 +10,24 @@ import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
 import { LocalDiskImageStorage } from "../src/services/images/local-disk.js";
 import { buildTestApp } from "./helpers.js";
 import { png, webp } from "./image-fixtures.js";
+
+/** Comienzo de un MP4 (caja ftyp con la marca dada), relleno hasta `size` bytes. */
+function mp4Bytes(brand = "isom", size = 1024): Buffer {
+  const file = Buffer.alloc(size);
+  file.writeUInt32BE(24, 0);
+  file.write("ftyp", 4, "ascii");
+  file.write(brand.padEnd(4, " "), 8, "ascii");
+  return file;
+}
+
+/** Comienzo de un WebM: encabezado EBML con DocType "webm". */
+function webmBytes(): Buffer {
+  return Buffer.concat([
+    Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x82, 0x84]),
+    Buffer.from("webm", "ascii"),
+    Buffer.alloc(512),
+  ]);
+}
 import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
 
 // Trabajos realizados (panel y GET /works) contra totalkids_test, con el
@@ -230,7 +248,7 @@ describe.skipIf(!url)("/admin/works y /works (PostgreSQL real)", () => {
       const notImage = await upload(id, Buffer.from("hola, no soy una imagen"));
       expect(notImage.status).toBe(422);
       expect(issueAt(notImage.body, "file")).toBe(
-        "Formato no permitido: usa una imagen JPG, PNG o WebP.",
+        "Formato no permitido: usa una foto JPG, PNG o WebP o un video MP4, MOV o WebM.",
       );
 
       const big = await upload(id, png(10, 10, TWO_MB + 1));
@@ -246,6 +264,38 @@ describe.skipIf(!url)("/admin/works y /works (PostgreSQL real)", () => {
         where: { resourceType: "work", resourceId: id, action: "work_photo.created" },
       });
       expect(audit).toBe(2);
+    }));
+
+  it("sube videos MP4/MOV y WebM (sin medidas); un video sobre 50 MB responde 413", () =>
+    scenario(async ({ app, h, create }) => {
+      const id = await create();
+      const video = (file: Buffer, filename: string, contentType: string) =>
+        request(app)
+          .post(api(`/admin/works/${id}/photos`))
+          .set(h)
+          .field("alt", "Recorrido por la sala")
+          .attach("file", file, { filename, contentType });
+
+      const mp4 = await video(mp4Bytes(), "sala.mov", "video/quicktime");
+      expect(mp4.status, JSON.stringify(mp4.body)).toBe(201);
+      expect(mp4.body).toMatchObject({ kind: "video", width: null, height: null });
+      expect(String(mp4.body.url)).toMatch(/\/works\/[0-9a-f-]{36}\.mp4$/);
+      const served = await request(app).get(
+        `/uploads/works/${path.basename(String(mp4.body.url))}`,
+      );
+      expect(served.status).toBe(200);
+      expect(served.headers["content-type"]).toMatch(/^video\/mp4/);
+
+      const webm = await video(webmBytes(), "sala.webm", "video/webm");
+      expect(webm.status).toBe(201);
+      expect(String(webm.body.url)).toMatch(/\.webm$/);
+
+      // Una foto HEIC/AVIF usa el mismo contenedor que MP4: no pasa como video.
+      const heic = await video(mp4Bytes("heic"), "foto.heic", "image/heic");
+      expect(heic.status).toBe(422);
+
+      const big = await video(mp4Bytes("isom", 50 * 1024 * 1024 + 1), "largo.mp4", "video/mp4");
+      expect(big.status).toBe(413);
     }));
 
   it("límite de 8 fotos: la 9.ª responde 422 y no deja archivo", () =>
@@ -373,7 +423,8 @@ describe.skipIf(!url)("/admin/works y /works (PostgreSQL real)", () => {
         photos: [{ alt: "Sala con cunas de madera" }, { alt: "Segunda foto" }],
       });
       const photo = (work as unknown as { photos: Record<string, unknown>[] }).photos[0] ?? {};
-      expect(Object.keys(photo).sort()).toEqual(["alt", "height", "url", "width"]);
+      expect(Object.keys(photo).sort()).toEqual(["alt", "height", "kind", "url", "width"]);
+      expect(photo.kind).toBe("image");
       expect(String(photo.url)).toMatch(/^http:\/\/localhost:4000\/uploads\/works\//);
     }));
 });

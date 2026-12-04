@@ -90,6 +90,7 @@ export interface AdminProductDto {
   leadTime: string | null;
   status: ProductStatus;
   featured: boolean;
+  beeswaxFinish: boolean;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -157,6 +158,7 @@ function toDetail(product: DetailRow): AdminProductDto {
     leadTime: product.leadTime,
     status: product.status,
     featured: product.featured,
+    beeswaxFinish: product.beeswaxFinish,
     publishedAt: product.publishedAt?.toISOString() ?? null,
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
@@ -537,6 +539,7 @@ export async function createProduct(
           optionName: input.optionName ?? null,
           leadTime: input.leadTime ?? null,
           featured: input.featured ?? false,
+          beeswaxFinish: input.beeswaxFinish ?? false,
           status,
           publishedAt: status === "active" ? new Date() : null,
         },
@@ -596,6 +599,7 @@ const SCALAR_FIELDS = [
   "optionName",
   "leadTime",
   "featured",
+  "beeswaxFinish",
   "status",
   "categoryId",
 ] as const;
@@ -710,6 +714,7 @@ export async function updateProduct(
           optionName: input.optionName,
           leadTime: input.leadTime,
           featured: input.featured,
+          beeswaxFinish: input.beeswaxFinish,
           status: input.status,
           categoryId: input.categoryId,
           // Primera publicación: queda la fecha (CHECK products_published_has_date).

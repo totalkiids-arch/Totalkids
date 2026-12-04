@@ -51,6 +51,8 @@ export interface ProductSummary {
   levels: readonly LevelId[];
   summary: string;
   price: number | null;
+  /** Las variantes cuestan distinto (p. ej. según el color): `price` se muestra como "Desde". */
+  priceFrom: boolean;
   /** Precio anterior, solo si el producto está en oferta. */
   compareAtPrice: number | null;
   badge: { label: string; tone: ProductBadgeTone } | null;

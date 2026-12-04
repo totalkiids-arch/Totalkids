@@ -13,6 +13,7 @@ import { Modal } from "@/shared/ui/modal";
 
 import { formatClp, isOnSale, levelsLabel } from "../domain/product";
 import {
+  cheapestOption,
   clampQuantity,
   isMadeToOrder,
   discountPercent,
@@ -20,6 +21,7 @@ import {
   initialOption,
   lineTotal,
   maxQuantity,
+  pricesVary,
   stockStatus,
   validatePersonalization,
   type ProductDetail,
@@ -64,6 +66,8 @@ export function ProductShowcase({
   const madeToOrder = isMadeToOrder(variant, quantity);
   const extras = product.extras.filter((e) => chosenExtras.has(e.id));
   const total = lineTotal(variant, extras, quantity);
+  const showPrices = pricesVary(product);
+  const budgetOption = cheapestOption(product);
   const eyebrow = [product.category, levelsLabel(product.levels)].filter(Boolean).join(" · ");
 
   function selectOption(next: string | null) {
@@ -148,6 +152,7 @@ export function ProductShowcase({
             <div className="flex flex-wrap gap-2.5">
               {product.variants.map((v) => {
                 const onOrder = v.available <= 0;
+                const budget = v.option !== null && v.option === budgetOption;
                 return (
                   <label key={v.sku} className="cursor-pointer">
                     <input
@@ -159,9 +164,26 @@ export function ProductShowcase({
                       className="peer sr-only"
                     />
                     <span
-                      className={`flex min-h-12 items-center rounded-2xl border-2 border-chip-border bg-surface px-5 text-[15px] font-extrabold peer-checked:border-brand-navy peer-checked:bg-brand-navy peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-blue`}
+                      className={`flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-chip-border bg-surface px-5 text-[15px] font-extrabold peer-checked:border-brand-navy peer-checked:bg-brand-navy peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-blue ${showPrices ? "py-2" : ""}`}
                     >
-                      {v.option}
+                      {v.swatch ? (
+                        <span
+                          aria-hidden
+                          className="size-6 shrink-0 rounded-full border-2 border-chip-border shadow-[inset_0_0_0_2px_rgb(255_255_255/0.6)]"
+                          style={{ backgroundColor: v.swatch }}
+                        />
+                      ) : null}
+                      <span className="flex flex-col leading-tight">
+                        <span>{v.option}</span>
+                        {showPrices ? (
+                          <span className="text-sm font-bold opacity-80">{formatClp(v.price)}</span>
+                        ) : null}
+                        {budget ? (
+                          <span className="mt-1 self-start rounded-full bg-brand-green px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-white uppercase">
+                            Opción económica
+                          </span>
+                        ) : null}
+                      </span>
                       {onOrder ? <span className="sr-only"> (a pedido)</span> : null}
                     </span>
                   </label>

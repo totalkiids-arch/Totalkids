@@ -59,6 +59,7 @@ const ApiProduct = z.object({
   ageGroups: z.array(z.string()),
   materials: z.array(z.string()),
   optionName: z.string().nullable(),
+  beeswaxFinish: z.boolean(),
   status: z.enum(PRODUCT_STATUSES),
   category: ApiCategoryRef,
   additionalCategories: z.array(ApiCategoryRef),
@@ -150,6 +151,7 @@ export function toAdminProduct(body: unknown, apiUrl: string): AdminProduct {
     description: p.description,
     dimensions: p.dimensions ?? "",
     optionName: p.optionName,
+    beeswaxFinish: p.beeswaxFinish,
     // Las inactivas son variantes que se quitaron pero tienen historial.
     variants: p.variants
       .filter((v) => v.active)
@@ -267,6 +269,7 @@ export function toApiProductBody(draft: ProductDraft, status: ProductStatus) {
     ageGroups: draft.levels,
     materials: draft.materials,
     optionName: multiple ? draft.optionName : null,
+    beeswaxFinish: draft.beeswaxFinish,
     categoryId: draft.category,
     additionalCategoryIds: draft.categories.filter((c) => c !== draft.category),
     variants: draft.variants.map((v) => ({

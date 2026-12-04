@@ -23,6 +23,8 @@ export interface ProductVariant {
   compareAtPrice: number | null;
   /** Stock disponible = físico − reservado (RN-03). */
   available: number;
+  /** Color CSS de la muestra si la opción es un color reconocido; null si no. */
+  swatch: string | null;
 }
 
 /** Servicio o personalización que se suma a la línea (RF-04). */
@@ -55,6 +57,8 @@ export interface ProductDetail extends ProductSummary {
   mascotQuote: string | null;
   /** Qué se elige entre variantes ("Tamaño", "Color"); null si hay una sola. */
   optionName: string | null;
+  /** Sellado con cera de abeja (lo marca el panel): sello en la foto y explicación. */
+  beeswaxFinish: boolean;
   variants: readonly ProductVariant[];
   extras: readonly ProductExtra[];
   /** Cuotas sin interés; null mientras no esté definido. */
@@ -71,6 +75,22 @@ export function findVariant(
   option: string | null,
 ): ProductVariant | null {
   return detail.variants.find((v) => v.option === option) ?? null;
+}
+
+/** Las variantes tienen precios distintos (p. ej. blanco más barato que otro color). */
+export function pricesVary(detail: Pick<ProductDetail, "variants">): boolean {
+  const prices = detail.variants.flatMap((v) => (v.price === null ? [] : [v.price]));
+  return new Set(prices).size > 1;
+}
+
+/** Opción más barata cuando los precios varían, para marcarla "Opción económica"; si no, null. */
+export function cheapestOption(detail: Pick<ProductDetail, "variants">): string | null {
+  if (!pricesVary(detail)) return null;
+  let cheapest: ProductVariant | null = null;
+  for (const v of detail.variants) {
+    if (v.price !== null && (cheapest?.price == null || v.price < cheapest.price)) cheapest = v;
+  }
+  return cheapest?.option ?? null;
 }
 
 /** Opción inicial: la primera variante con stock; si no hay, la primera. */

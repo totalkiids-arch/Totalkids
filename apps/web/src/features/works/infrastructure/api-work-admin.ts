@@ -5,7 +5,16 @@ import { panelGet, panelSend, panelSendForm } from "@/shared/infrastructure/pane
 import { businessFieldErrors, isPanelApiError } from "@/shared/lib/panel-errors";
 
 import type { WorkAdmin } from "../application/ports";
-import { moveItem, validatePhotoAlt, validatePhotoFile, validateWork } from "../domain/work";
+import {
+  isVideoFile,
+  MEDIA_FORMAT_NOT_ALLOWED,
+  moveItem,
+  PHOTO_TOO_LARGE,
+  validatePhotoAlt,
+  validatePhotoFile,
+  validateWork,
+  VIDEO_TOO_LARGE,
+} from "../domain/work";
 import { toAdminPhoto, toAdminWork, toApiWorkBody, toFormErrors, toWorkList } from "./works-api";
 
 /**
@@ -113,13 +122,13 @@ export const apiWorkAdmin: WorkAdmin = {
       return { ok: true, value: toAdminPhoto(response.body, api()) };
     } catch (error) {
       if (isPanelApiError(error) && error.status === 413) {
-        return { ok: false, errors: { file: "La imagen pesa más de 2 MB. Usa una más liviana." } };
-      }
-      if (isPanelApiError(error) && error.status === 415) {
         return {
           ok: false,
-          errors: { file: "Formato no permitido: usa una imagen JPG, PNG o WebP." },
+          errors: { file: isVideoFile(file) ? VIDEO_TOO_LARGE : PHOTO_TOO_LARGE },
         };
+      }
+      if (isPanelApiError(error) && error.status === 415) {
+        return { ok: false, errors: { file: MEDIA_FORMAT_NOT_ALLOWED } };
       }
       return { ok: false, errors: businessFieldErrors(error, NOT_FOUND) };
     }

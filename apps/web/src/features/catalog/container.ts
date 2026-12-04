@@ -17,6 +17,11 @@ export function searchCatalog(query: CatalogQuery) {
   return productCatalog.search(query);
 }
 
+/** Caso de uso: sugerencias del buscador mientras se escribe (RF-02). */
+export function suggestProducts(q: string) {
+  return productCatalog.suggest(q);
+}
+
 /** Caso de uso: ficha de producto (RF-03, RF-04). */
 export function getProductDetail(slug: string) {
   return productCatalog.getBySlug(slug);

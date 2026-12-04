@@ -6,10 +6,9 @@ import type { PrismaClient } from "../lib/prisma.js";
 import { validated, type ValidationIssue } from "../lib/validation.js";
 import { methodNotAllowed } from "../middleware/method-not-allowed.js";
 import { requireRole } from "../middleware/panel-auth.js";
-import { IMAGE_TOO_LARGE, IMAGE_UPLOAD_MAX_BYTES } from "../services/admin-catalog/schemas.js";
 import { actorOf } from "../services/audit.js";
 import type { ImageStorage } from "../services/images/storage.js";
-import { formText, readImageFile } from "../services/images/upload.js";
+import { formText, readMediaFile } from "../services/images/upload.js";
 import {
   addWorkPhoto,
   deleteWorkPhoto,
@@ -24,6 +23,10 @@ import {
   updateWorkPhotoBody,
   workParams,
   workPhotoParams,
+  WORK_MEDIA_FORMAT_NOT_ALLOWED,
+  WORK_MEDIA_UPLOAD_MAX_BYTES,
+  WORK_VIDEO_MAX_BYTES,
+  WORK_VIDEO_TOO_LARGE,
   workPhotoUploadFields,
 } from "../services/works/schemas.js";
 import {
@@ -35,7 +38,7 @@ import {
   updateWork,
 } from "../services/works/works.js";
 
-/** Valida la subida de una foto: el texto alternativo con zod y el archivo por sus bytes. */
+/** Valida la subida de una foto o video: el texto alternativo con zod y el archivo por sus bytes. */
 async function parsePhotoUpload(form: FormData) {
   const issues: ValidationIssue[] = [];
   const fields = workPhotoUploadFields.safeParse({ alt: formText(form, "alt") });
@@ -48,7 +51,11 @@ async function parsePhotoUpload(form: FormData) {
       });
     }
   }
-  const file = await readImageFile(form, issues);
+  const file = await readMediaFile(form, issues, {
+    videoMaxBytes: WORK_VIDEO_MAX_BYTES,
+    videoTooLarge: WORK_VIDEO_TOO_LARGE,
+    formatNotAllowed: WORK_MEDIA_FORMAT_NOT_ALLOWED,
+  });
   if (!fields.success || !file) {
     throw errors.validation("Los datos enviados no son válidos", { issues });
   }
@@ -127,8 +134,8 @@ export function adminWorksRouter(prisma: PrismaClient, storage: ImageStorage): R
       admin,
       validated({ params: workParams }, async ({ params }, req, res) => {
         const form = await readMultipart(req, {
-          maxBytes: IMAGE_UPLOAD_MAX_BYTES,
-          tooLargeMessage: IMAGE_TOO_LARGE,
+          maxBytes: WORK_MEDIA_UPLOAD_MAX_BYTES,
+          tooLargeMessage: WORK_VIDEO_TOO_LARGE,
         });
         const { fields, file } = await parsePhotoUpload(form);
         const photo = await addWorkPhoto(

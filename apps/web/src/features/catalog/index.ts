@@ -4,8 +4,16 @@ export {
   listFeaturedProducts,
   listProductSlugs,
   searchCatalog,
+  suggestProducts,
 } from "./container";
-export { parseCatalogQuery, countActiveFilters, type CatalogQuery } from "./domain/catalog-query";
+export {
+  parseCatalogQuery,
+  countActiveFilters,
+  EMPTY_SUGGESTIONS,
+  SUGGEST_MIN_LENGTH,
+  type CatalogQuery,
+  type SearchSuggestions,
+} from "./domain/catalog-query";
 export type { ProductSummary } from "./domain/product";
 export type { ProductDetail } from "./domain/product-detail";
 export { CatalogScreen } from "./ui/catalog-screen";
@@ -19,3 +27,4 @@ export { CategoriesScreen } from "./ui/categories-screen";
 export { InventoryScreen } from "./ui/inventory-screen";
 export { FeaturedProducts } from "./ui/featured-products";
 export { ProductCard } from "./ui/product-card";
+export { SearchBox } from "./ui/search-box";

@@ -1,14 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/shared/ui/icons";
 import { Modal } from "@/shared/ui/modal";
 
 import type { StoreWork } from "../domain/work";
+import { WorkMedia } from "./work-media";
 
-const optimizable = (src: string) => src.startsWith("/");
+/** "la foto", "las 3 fotos", "el video", "las 4 fotos y el video"… */
+function mediaCount(media: StoreWork["photos"]): string {
+  const videos = media.filter((m) => m.kind === "video").length;
+  const photos = media.length - videos;
+  const part = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+  if (!videos) return photos === 1 ? "la foto" : `las ${photos} fotos`;
+  if (!photos) return videos === 1 ? "el video" : `los ${videos} videos`;
+  return `${part(photos, "la foto", "fotos")} y ${part(videos, "el video", "videos")}`;
+}
 
 /** Ancho de cada tarjeta: 1 columna en móvil, 2 desde 640 px y 3 desde 1024 px (máx. 1280). */
 const CARD_SIZES = "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw";
@@ -46,14 +54,12 @@ export function WorksGallery({ works }: { works: readonly StoreWork[] }) {
                 className="group flex h-full w-full flex-col overflow-hidden rounded-[24px] bg-surface text-left shadow-[0_2px_0_var(--color-border)] transition-transform focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-blue motion-safe:hover:-translate-y-1"
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden bg-cream">
-                  <Image
-                    src={cover.src}
-                    alt={cover.alt}
-                    fill
+                  <WorkMedia
+                    media={cover}
                     sizes={CARD_SIZES}
                     loading="lazy"
-                    unoptimized={!optimizable(cover.src)}
-                    className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                    preview
+                    className="motion-safe:transition-transform motion-safe:group-hover:scale-105"
                   />
                 </span>
                 <span className="flex flex-1 flex-col gap-1 px-5 py-4">
@@ -62,7 +68,7 @@ export function WorksGallery({ works }: { works: readonly StoreWork[] }) {
                     <span className="text-[15px] text-text-secondary">{item.commune}</span>
                   ) : null}
                   <span className="mt-auto pt-2 text-sm font-extrabold text-brand-blue">
-                    Ver {item.photos.length === 1 ? "la foto" : `las ${item.photos.length} fotos`}
+                    Ver {mediaCount(item.photos)}
                   </span>
                 </span>
               </button>
@@ -113,15 +119,7 @@ function Gallery({ work }: { work: StoreWork }) {
     <div className="flex flex-col gap-4" aria-roledescription="galería">
       <figure className="flex flex-col gap-3">
         <div className="relative h-[52dvh] w-full overflow-hidden rounded-xl bg-cream sm:h-[60dvh]">
-          <Image
-            key={photo.src}
-            src={photo.src}
-            alt={photo.alt}
-            fill
-            sizes={GALLERY_SIZES}
-            unoptimized={!optimizable(photo.src)}
-            className="object-contain"
-          />
+          <WorkMedia key={photo.src} media={photo} sizes={GALLERY_SIZES} fit="contain" />
         </div>
         <figcaption className="text-[15px] text-text-body">{photo.alt}</figcaption>
       </figure>
@@ -130,18 +128,18 @@ function Gallery({ work }: { work: StoreWork }) {
           <button
             type="button"
             onClick={() => go(-1)}
-            aria-label="Foto anterior"
+            aria-label="Anterior"
             className="flex size-12 items-center justify-center rounded-full border-2 border-brand-navy bg-surface hover:bg-soft-yellow"
           >
             <ChevronLeftIcon size={22} />
           </button>
           <p aria-live="polite" className="text-sm font-extrabold">
-            Foto {index + 1} de {total}
+            {photo.kind === "video" ? "Video" : "Foto"} {index + 1} de {total}
           </p>
           <button
             type="button"
             onClick={() => go(1)}
-            aria-label="Foto siguiente"
+            aria-label="Siguiente"
             className="flex size-12 items-center justify-center rounded-full border-2 border-brand-navy bg-surface hover:bg-soft-yellow"
           >
             <ChevronRightIcon size={22} />

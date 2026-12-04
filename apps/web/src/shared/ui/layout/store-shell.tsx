@@ -7,6 +7,7 @@ import { StoreHeader } from "./store-header";
 export function StoreShell({
   children,
   cartLink,
+  search,
   assistant,
   seasonalBanner,
   seasonalDecor,
@@ -14,6 +15,8 @@ export function StoreShell({
 }: {
   children: ReactNode;
   cartLink: ReactNode;
+  /** Buscador con sugerencias (lo entrega la feature "catalog"). */
+  search?: ReactNode;
   /** Botones flotantes: Tito y WhatsApp (los entrega la feature "assistant"). */
   assistant?: ReactNode;
   seasonalBanner?: ReactNode;
@@ -34,7 +37,7 @@ export function StoreShell({
       </a>
       {seasonalBanner}
       {seasonalDecor?.overlay}
-      <StoreHeader cartLink={cartLink} />
+      <StoreHeader cartLink={cartLink} search={search} />
       {seasonalDecor?.afterHeader}
       <main id="contenido" className="flex-1">
         {children}
