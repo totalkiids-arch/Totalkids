@@ -18,6 +18,38 @@ const PILL_TONE: Record<CategoryTone, string> = {
   offer: "bg-offer text-offer-ink",
 };
 
+const CREDIT = "Proyecto creado por Cosmo Software";
+/** Repeticiones por mitad de la pista: alcanzan para cubrir pantallas anchas. */
+const CREDIT_REPEAT = 8;
+
+/**
+ * Cinta superior con el crédito del proyecto, que se desplaza como una
+ * marquesina. La pista repite el texto en dos mitades iguales y se mueve la
+ * mitad de su ancho, así el giro no salta. Se detiene al pasar el mouse y,
+ * con «reducir movimiento», queda quieta. Los lectores de pantalla leen el
+ * texto una sola vez.
+ */
+function CreditRibbon() {
+  const half = Array.from({ length: CREDIT_REPEAT }, (_, i) => (
+    <span key={i} className="flex shrink-0 items-center gap-6 pr-6">
+      {CREDIT}
+      <span className="text-brand-red">✦</span>
+    </span>
+  ));
+  return (
+    <div className="group overflow-hidden bg-brand-yellow text-xs font-extrabold tracking-wide text-brand-navy uppercase">
+      <p className="sr-only">{CREDIT}</p>
+      <div
+        aria-hidden
+        className="flex w-max py-1.5 group-hover:[animation-play-state:paused] motion-safe:animate-marquee"
+      >
+        <div className="flex">{half}</div>
+        <div className="flex">{half}</div>
+      </div>
+    </div>
+  );
+}
+
 /** Franja arcoíris superior con los colores del logo. */
 function RainbowStripe() {
   return (
@@ -146,6 +178,7 @@ function CategoryPills() {
 export function StoreHeader({ cartLink, search }: { cartLink: ReactNode; search?: ReactNode }) {
   return (
     <>
+      <CreditRibbon />
       <RainbowStripe />
       <TopBar />
       <header className="border-b border-border bg-surface">
