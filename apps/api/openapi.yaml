@@ -4851,7 +4851,7 @@ components:
         reservationMinutes: { type: integer, minimum: 1, maximum: 120 }
     StoreThemeId:
       type: string
-      enum: [clasica, navidad, pascua, ano-nuevo, fiestas-patrias, invierno, primavera]
+      enum: [clasica, navidad, pascua, ano-nuevo, fiestas-patrias, invierno, primavera, menta]
     AdminStoreTheme:
       type: object
       required: [theme, themes, updatedAt]
