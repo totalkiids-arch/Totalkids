@@ -17,6 +17,8 @@ import { cleanScraped } from "./sources.js";
  */
 
 export interface SyncResult {
+  /** error: el sitio no trajo nada y se dejó todo como estaba. */
+  status: "ok" | "error";
   found: number;
   created: number;
   updated: number;
@@ -55,7 +57,7 @@ export async function syncSource(
             error: "No se encontró ningún mueble: puede que el sitio haya cambiado su diseño.",
           },
         });
-        return { found: 0, created: 0, updated: 0, gone: 0, rejected };
+        return { status: "error", found: 0, created: 0, updated: 0, gone: 0, rejected };
       }
 
       let created = 0;
@@ -119,7 +121,14 @@ export async function syncSource(
         data: { status: "gone" },
       });
 
-      const result = { found: products.length, created, updated, gone, rejected };
+      const result = {
+        status: "ok" as const,
+        found: products.length,
+        created,
+        updated,
+        gone,
+        rejected,
+      };
       await tx.externalSyncRun.create({
         data: {
           source,

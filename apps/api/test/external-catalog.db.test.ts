@@ -1,7 +1,10 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { createLogger } from "../src/lib/logger.js";
 import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
+import { SourceBlockedError, type Fetcher } from "../src/services/external-catalog/fetcher.js";
+import { runAdapter } from "../src/services/external-catalog/runner.js";
 import { recordSyncFailure, syncSource } from "../src/services/external-catalog/sync.js";
 import { buildTestApp } from "./helpers.js";
 import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
@@ -122,6 +125,53 @@ describe.skipIf(!url)("catálogo externo JUNJI (PostgreSQL real)", () => {
         where: { action: "external_product.status_changed", resourceId: a?.id ?? "" },
       });
       expect(audit).not.toBeNull();
+    });
+  });
+});
+
+describe.skipIf(!url)("revisión de un sitio con su adaptador (PostgreSQL real)", () => {
+  const prisma = createPrismaClient(url ?? "");
+  afterAll(() => prisma.$disconnect());
+  const logger = createLogger("silent", false);
+  const fetcher: Fetcher = {
+    text: async () => Promise.resolve(""),
+    json: async () => Promise.resolve({}),
+  };
+
+  it("guarda lo que trae el adaptador y registra un sitio bloqueado sin tocar sus muebles", async () => {
+    await inRollback(prisma, async (db) => {
+      const ok = await runAdapter(
+        db,
+        {
+          source: "clic_innova",
+          collect: async () =>
+            Promise.resolve([
+              {
+                externalId: "x",
+                url: "https://www.clicinnova.cl/x",
+                name: "Mesa x JUNJI",
+                price: 1000,
+              },
+            ]),
+        },
+        fetcher,
+        logger,
+      );
+      expect(ok).toMatchObject({ status: "ok", result: { created: 1 } });
+
+      const blocked = await runAdapter(
+        db,
+        {
+          source: "clic_innova",
+          collect: async () =>
+            Promise.reject(new SourceBlockedError("pide verificación anti-bots")),
+        },
+        fetcher,
+        logger,
+      );
+      expect(blocked).toMatchObject({ status: "blocked", error: "pide verificación anti-bots" });
+      const product = await db.externalProduct.findFirstOrThrow({ where: { externalId: "x" } });
+      expect(product.status).toBe("new");
     });
   });
 });

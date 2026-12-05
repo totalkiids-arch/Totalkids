@@ -456,6 +456,22 @@ Fotos de trabajos hechos (salas, jardines, dormitorios) que el Administrador sub
 - **Historial:** todo queda en `audit_log` con `resourceType: "work"` (`work.created|updated|activated|deactivated|reordered|deleted`, `work_photo.created|updated|reordered|deleted`) y se ve en Actividad con el área **«contenido»**, nueva, porque un trabajo realizado no es configuración de la tienda sino material que se publica. Los banners siguen en «configuracion».
 - **Rutas** en [`routes/admin-works.ts`](src/routes/admin-works.ts) y `GET /works` en [`routes/store.ts`](src/routes/store.ts). Tests en `test/admin-works.db.test.ts`; los permisos de cada operación los recorre `test/rbac-contract.db.test.ts` desde el contrato.
 
+## Catálogo externo Línea JUNJI
+
+Muebles JUNJI publicados por otros fabricantes, como **referencia interna** del panel: nada de esto se muestra en la tienda y la foto solo se enlaza. La lógica está en [`services/external-catalog/`](src/services/external-catalog/).
+
+- **Sitios:** Montessori Kids Chile (Shopify, `/products.json`) y Clic Innova (Jumpseller, mapa del sitio y bloque schema.org de cada ficha). Mobiland y Bracace están en el plan, todavía sin adaptador.
+- **Lectura responsable** (`fetcher.ts`): respeta `robots.txt`, espera 3 s entre páginas del mismo sitio, se presenta como `TotalKidsCatalogo/1.0`, solo https y sin seguir redirecciones a otro sitio. Ante un 429 espera lo que pide el sitio (hasta 2 min) y reintenta una vez. Ante 401/403, una verificación anti-bots o un 429 repetido se detiene: la revisión queda `blocked` y no se intenta saltar.
+- **Sincronización** (`sync.ts`): nuevos, cambios de precio (con historial y precio anterior), retirados (`gone`) y los que vuelven. Lo descartado sigue descartado. Un sitio que de pronto no trae nada queda como error, sin marcar todo como retirado.
+- **Panel:** `GET /admin/external-products` (filtros `source`, `status`, `q`; resumen por sitio en `sources`) y `GET/PATCH /admin/external-products/{id}` (revisar, descartar o volver a nuevo, con auditoría). Solo Administrador.
+- **Revisar a mano:**
+
+  ```bash
+  pnpm --filter @totalkids/api catalog:sync --dry-run              # solo muestra lo que encontraría (sin base de datos)
+  pnpm --filter @totalkids/api catalog:sync                        # revisa y guarda los sitios con adaptador
+  pnpm --filter @totalkids/api catalog:sync --source clic_innova   # uno solo
+  ```
+
 ## Panel admin (LN-16)
 
 Configuración, solicitudes, suscriptores, reportes, exportaciones CSV, usuarios y roles, y las lecturas que necesitan las demás pantallas del panel (RF-21, RF-28 a RF-31, RF-34; RN-02; RNF-01). Todo va bajo `/admin`, detrás de `requirePanel`, con `requireRole` por ruta, CSRF en las escrituras y `validated()`. Cada escritura deja su fila en `audit_log` con actor, antes/después y `requestId`. Las reglas y los textos son los de los dominios del panel en `apps/web/src/features/*/domain` (UI-13 y UI-14), así la parte 2 muestra lo que devuelve la API.
