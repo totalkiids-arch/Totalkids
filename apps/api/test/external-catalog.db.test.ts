@@ -175,3 +175,70 @@ describe.skipIf(!url)("revisión de un sitio con su adaptador (PostgreSQL real)"
     });
   });
 });
+
+describe.skipIf(!url)("pasar un mueble externo a tu catálogo (PostgreSQL real)", () => {
+  const prisma = createPrismaClient(url ?? "");
+  let admin = "";
+  beforeAll(async () => {
+    admin = (await panelSession(prisma, "admin")).token;
+  });
+  afterAll(() => prisma.$disconnect());
+
+  it("crea un borrador en Línea JUNJI sin fotos ni texto ajenos, una sola vez", async () => {
+    await inRollback(prisma, async (db) => {
+      await db.category.upsert({
+        where: { slug: "junji" },
+        create: { slug: "junji", name: "Línea JUNJI" },
+        update: { active: true },
+      });
+      await syncSource(
+        db,
+        "clic_innova",
+        [
+          {
+            externalId: "mesa-borrador",
+            url: "https://www.clicinnova.cl/mesa-borrador",
+            name: "Mesa borrador JUNJI",
+            price: 45000,
+            dimensions: "Alto 46 cm",
+            imageUrl: "https://cdnx.jumpseller.com/foto.png",
+          },
+        ],
+        { startedAt: new Date() },
+      );
+      const external = await db.externalProduct.findFirstOrThrow({
+        where: { externalId: "mesa-borrador" },
+      });
+      const app = buildTestApp({ prisma: db });
+      const post = () =>
+        request(app)
+          .post(`/api/v1/admin/external-products/${external.id}/draft`)
+          .set(panelHeaders(admin))
+          .send();
+
+      const res = await post();
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const product = await db.product.findUniqueOrThrow({
+        where: { id: res.body.productId as string },
+        include: { variants: true, images: true, category: true },
+      });
+      expect(product).toMatchObject({
+        name: "Mesa borrador JUNJI",
+        status: "draft",
+        dimensions: "Alto 46 cm",
+        category: { slug: "junji" },
+      });
+      expect(product.images).toHaveLength(0);
+      expect(product.description).not.toContain("clicinnova");
+      expect(product.variants[0]).toMatchObject({ price: 45000, stockPhysical: 0 });
+      expect(product.variants[0]?.sku).toMatch(/^EXT-CI-[0-9A-F]{6}$/);
+      expect(res.body.externalProduct).toMatchObject({
+        status: "imported",
+        importedProductId: product.id,
+      });
+
+      expect((await post()).status).toBe(409);
+      expect(await db.product.count({ where: { name: "Mesa borrador JUNJI" } })).toBe(1);
+    });
+  });
+});

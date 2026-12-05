@@ -15,6 +15,8 @@ import { ProductEditorForm } from "./admin/product-editor-form";
 
 /** Avisos al volver a la ficha cuando el producto se guardó pero faltó un paso. */
 const NOTICES: Record<string, string> = {
+  "desde-catalogo-externo":
+    "Borrador creado desde el catálogo externo JUNJI. Antes de publicarlo, cambia el SKU provisional, escribe una descripción propia y agrega fotos de Total Kids: las del otro fabricante no se pueden usar.",
   "imagen-pendiente":
     "El producto se guardó, pero la imagen no se subió. Revisa el archivo y su descripción, y vuelve a intentarlo.",
   "sin-publicar":

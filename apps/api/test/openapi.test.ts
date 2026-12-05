@@ -74,7 +74,11 @@ const LN16_PATHS = Object.keys(LN16_ROLES);
 const LN16_PUBLIC_PATHS = ["/store-theme", "/banners", "/works"];
 /** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
 /** Catálogo externo Línea JUNJI: solo Administrador. */
-const EXTERNAL_CATALOG_PATHS = ["/admin/external-products", "/admin/external-products/{id}"];
+const EXTERNAL_CATALOG_PATHS = [
+  "/admin/external-products",
+  "/admin/external-products/{id}",
+  "/admin/external-products/{id}/draft",
+];
 const MONITORING_PATHS = [
   "/page-views",
   "/admin/monitoring/page-views",
@@ -253,7 +257,8 @@ describe("contrato OpenAPI", () => {
         expect(op.security, where).toEqual(
           MUTATING.has(method) ? [{ panelSession: [], csrfCookie: [] }] : [{ panelSession: [] }],
         );
-        const ok = (op.responses as Json)["200"] as Json | undefined;
+        const responses = op.responses as Json;
+        const ok = (responses["200"] ?? responses["201"]) as Json | undefined;
         expect(JSON.stringify(ok?.content ?? null), where).toContain("#/components/schemas/");
       }
     }

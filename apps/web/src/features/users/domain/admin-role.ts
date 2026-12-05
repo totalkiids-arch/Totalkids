@@ -26,6 +26,7 @@ export const ADMIN_SECTIONS = [
   "productos",
   "categorias",
   "inventario",
+  "catalogo-externo",
   "cupones",
   "despacho",
   "banners",

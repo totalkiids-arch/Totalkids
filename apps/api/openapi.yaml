@@ -1526,6 +1526,40 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products/{id}/draft:
+    post:
+      operationId: adminDraftFromExternalProduct
+      summary: Pasar un mueble externo a tu catálogo (borrador)
+      description: |
+        Crea un producto en BORRADOR en la categoría Línea JUNJI con el nombre,
+        las medidas y el precio sugerido del mueble externo, un SKU provisional
+        (`EXT-…`) y una descripción provisional. No copia las fotos ni el texto
+        del otro fabricante. Usa las mismas reglas que crear un producto en el
+        panel (auditoría `product.created`) y marca el mueble como
+        `imported` (auditoría `external_product.imported`). Ya pasado: 409.
+        Categoría Línea JUNJI inactiva o inexistente: 409. Sin cuerpo.
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      responses:
+        "201":
+          description: Borrador creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productId, externalProduct]
+                properties:
+                  productId: { type: string, format: uuid }
+                  externalProduct: { $ref: "#/components/schemas/ExternalProduct" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/categories:
     get:
       operationId: adminListCategories

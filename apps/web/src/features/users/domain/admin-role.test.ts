@@ -29,8 +29,8 @@ describe("AdminRole", () => {
 });
 
 describe("canAccessSection", () => {
-  it("el administrador ve todas las 18 secciones (con Monitoreo y Trabajos realizados)", () => {
-    expect(ADMIN_SECTIONS).toHaveLength(18);
+  it("el administrador ve todas las 19 secciones (con Monitoreo, Trabajos realizados y Catálogo externo JUNJI)", () => {
+    expect(ADMIN_SECTIONS).toHaveLength(19);
     expect(visibleFor("admin")).toEqual([...ADMIN_SECTIONS]);
   });
 

@@ -191,6 +191,7 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   },
   "product.created": "Producto creado",
   "external_product.status_changed": "Catálogo externo JUNJI",
+  "external_product.imported": "Catálogo externo JUNJI: pasado a tu catálogo",
   "product.updated": "Producto editado",
   "product.deactivated": "Producto desactivado",
   "product_image.created": "Imagen agregada",

@@ -13,6 +13,7 @@ import {
   listExternalProducts,
   setExternalStatus,
 } from "../services/external-catalog/admin.js";
+import { createDraftFromExternal } from "../services/external-catalog/draft.js";
 
 /**
  * Catálogo externo Línea JUNJI (muebles de otros fabricantes como referencia).
@@ -58,6 +59,20 @@ export function adminExternalCatalogRouter(prisma: PrismaClient): Router {
       ),
     )
     .all(methodNotAllowed("GET", "PATCH"));
+
+  router
+    .route("/admin/external-products/:id/draft")
+    .post(
+      admin,
+      validated({ params: externalParams }, async ({ params }, req, res) => {
+        res
+          .status(201)
+          .json(
+            await createDraftFromExternal(prisma, params.id, actorOf(req.panel), String(req.id)),
+          );
+      }),
+    )
+    .all(methodNotAllowed("POST"));
 
   return router;
 }
