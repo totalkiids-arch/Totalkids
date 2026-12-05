@@ -1,17 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { mapBracaceListing } from "../src/services/external-catalog/adapters/bracace.js";
 import { mapMobilandListing } from "../src/services/external-catalog/adapters/mobiland.js";
-import {
-  createExternalCatalogJob,
-  dueSources,
-  isQuietHour,
-} from "../src/services/external-catalog/schedule.js";
-import { createLogger } from "../src/lib/logger.js";
-import type { PrismaClient } from "../src/lib/prisma.js";
 
-// Adaptadores de Mobiland y Bracace (con listados de ejemplo inventados) y la
-// revisión semanal del worker, sin red ni base de datos.
+// Adaptadores de Mobiland y Bracace con listados de ejemplo inventados, sin red.
 
 describe("Mobiland", () => {
   it("lee nombre, precio, foto y enlace de cada producto del listado", () => {
@@ -59,68 +51,5 @@ describe("Bracace", () => {
       ["silla-ejemplo", "Silla ejemplo", null, "A cotizar"],
     ]);
     expect(page.pages).toEqual(["https://bracace.cl/products-category/mobiliario-junji/page/2/"]);
-  });
-});
-
-describe("revisión semanal", () => {
-  // 3:00 y 15:00 en Chile (diciembre, UTC−3).
-  const night = new Date("2026-12-05T06:00:00Z");
-  const day = new Date("2026-12-05T18:00:00Z");
-
-  it("solo de noche en Chile", () => {
-    expect(isQuietHour(night)).toBe(true);
-    expect(isQuietHour(day)).toBe(false);
-  });
-
-  it("le toca a un sitio nunca revisado o revisado hace una semana", () => {
-    const last = new Map([
-      ["clic_innova", new Date("2026-12-04T06:00:00Z")],
-      ["mobiland", new Date("2026-11-28T06:30:00Z")],
-    ] as const);
-    expect(dueSources(["clic_innova", "mobiland", "bracace"], last, night, 7)).toEqual([
-      "mobiland",
-      "bracace",
-    ]);
-  });
-
-  it("de día no revisa nada; de noche, solo lo que toca", async () => {
-    const groupBy = vi
-      .fn()
-      .mockResolvedValue([
-        { source: "clic_innova", _max: { startedAt: new Date("2026-12-04T06:00:00Z") } },
-      ]);
-    const prisma = {
-      externalSyncRun: { groupBy, create: vi.fn() },
-      $transaction: vi.fn().mockRejectedValue(new Error("sin base de datos")),
-    } as unknown as PrismaClient;
-    const collect = vi.fn().mockResolvedValue([]);
-    const adapters = [
-      { source: "clic_innova" as const, collect },
-      { source: "mobiland" as const, collect },
-    ];
-    const fetcher = () => ({ text: vi.fn(), json: vi.fn() });
-    const logger = createLogger("silent", false);
-
-    const atDay = createExternalCatalogJob({
-      prisma,
-      logger,
-      adapters,
-      intervalDays: 7,
-      now: () => day,
-      fetcher,
-    });
-    expect(await atDay.runDue()).toEqual([]);
-    expect(groupBy).not.toHaveBeenCalled();
-
-    const atNight = createExternalCatalogJob({
-      prisma,
-      logger,
-      adapters,
-      intervalDays: 7,
-      now: () => night,
-      fetcher,
-    });
-    expect(await atNight.runDue()).toEqual(["mobiland"]);
-    expect(collect).toHaveBeenCalledTimes(1);
   });
 });

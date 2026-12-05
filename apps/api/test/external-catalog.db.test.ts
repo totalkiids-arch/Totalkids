@@ -1,10 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createLogger } from "../src/lib/logger.js";
 import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
-import { SourceBlockedError, type Fetcher } from "../src/services/external-catalog/fetcher.js";
-import { runAdapter } from "../src/services/external-catalog/runner.js";
+import { importSnapshot, parseSnapshot } from "../src/services/external-catalog/snapshot.js";
 import { recordSyncFailure, syncSource } from "../src/services/external-catalog/sync.js";
 import { buildTestApp } from "./helpers.js";
 import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
@@ -129,49 +127,48 @@ describe.skipIf(!url)("catálogo externo JUNJI (PostgreSQL real)", () => {
   });
 });
 
-describe.skipIf(!url)("revisión de un sitio con su adaptador (PostgreSQL real)", () => {
+describe.skipIf(!url)("carga del catálogo entregado como archivo (PostgreSQL real)", () => {
   const prisma = createPrismaClient(url ?? "");
   afterAll(() => prisma.$disconnect());
-  const logger = createLogger("silent", false);
-  const fetcher: Fetcher = {
-    text: async () => Promise.resolve(""),
-    json: async () => Promise.resolve({}),
-  };
 
-  it("guarda lo que trae el adaptador y registra un sitio bloqueado sin tocar sus muebles", async () => {
+  it("carga los muebles con la fecha de la revisión, registra el sitio bloqueado y no duplica", async () => {
     await inRollback(prisma, async (db) => {
-      const ok = await runAdapter(
-        db,
-        {
-          source: "clic_innova",
-          collect: async () =>
-            Promise.resolve([
+      const snapshot = parseSnapshot({
+        version: 1,
+        scrapedAt: "2026-12-05T18:00:00.000Z",
+        sources: {
+          clic_innova: {
+            status: "ok",
+            scrapedAt: "2026-12-05T18:00:00.000Z",
+            products: [
               {
                 externalId: "x",
                 url: "https://www.clicinnova.cl/x",
                 name: "Mesa x JUNJI",
                 price: 1000,
               },
-            ]),
+            ],
+          },
+          mobiland: {
+            status: "blocked",
+            scrapedAt: "2026-12-05T18:00:00.000Z",
+            error: "pide verificación anti-bots",
+          },
         },
-        fetcher,
-        logger,
-      );
-      expect(ok).toMatchObject({ status: "ok", result: { created: 1 } });
-
-      const blocked = await runAdapter(
-        db,
-        {
-          source: "clic_innova",
-          collect: async () =>
-            Promise.reject(new SourceBlockedError("pide verificación anti-bots")),
-        },
-        fetcher,
-        logger,
-      );
-      expect(blocked).toMatchObject({ status: "blocked", error: "pide verificación anti-bots" });
-      const product = await db.externalProduct.findFirstOrThrow({ where: { externalId: "x" } });
-      expect(product.status).toBe("new");
+      });
+      expect(await importSnapshot(db, snapshot)).toMatchObject({
+        clic_innova: { created: 1 },
+        mobiland: { status: "blocked" },
+      });
+      await importSnapshot(db, snapshot);
+      const products = await db.externalProduct.findMany({ where: { externalId: "x" } });
+      expect(products).toHaveLength(1);
+      expect(products[0]?.firstSeenAt.toISOString()).toBe("2026-12-05T18:00:00.000Z");
+      const blocked = await db.externalSyncRun.findFirstOrThrow({
+        where: { source: "mobiland" },
+        orderBy: { finishedAt: "desc" },
+      });
+      expect(blocked.status).toBe("blocked");
     });
   });
 });

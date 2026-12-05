@@ -460,29 +460,31 @@ Fotos de trabajos hechos (salas, jardines, dormitorios) que el Administrador sub
 
 Muebles JUNJI publicados por otros fabricantes, como **referencia interna** del panel (sección «Catálogo externo JUNJI», solo Administrador): nada de esto se muestra en la tienda y la foto solo se enlaza. La lógica está en [`services/external-catalog/`](src/services/external-catalog/).
 
-- **Sitios** (un adaptador por sitio en [`adapters/`](src/services/external-catalog/adapters/)):
+**Se entrega listo: los sitios se revisan UNA vez, las hace el equipo, no el cliente.** El resultado queda en [`data/catalogo-externo-junji.json`](data/catalogo-externo-junji.json) (en el repositorio) y en el servidor se carga una vez en la base de datos. La tienda nunca consulta esos sitios.
 
-  | Sitio                 | Cómo se lee                                                                        | Precios         |
-  | --------------------- | ---------------------------------------------------------------------------------- | --------------- |
-  | Montessori Kids Chile | Shopify: `/products.json`, solo lo que dice «JUNJI» en nombre, etiquetas o tipo    | Sí              |
-  | Clic Innova           | Jumpseller: fichas con «junji» en el mapa del sitio, bloque schema.org de cada una | Sí              |
-  | Mobiland              | Una página: la categoría «Muebles educacionales JUNJI»                             | Sí              |
-  | Bracace               | Listado de la categoría «Mobiliario JUNJI» (varias páginas)                        | No: «a cotizar» |
+| Paso                            | Quién                | Comando                                                                                 |
+| ------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| 1. Revisar los sitios           | Equipo (ya hecho)    | `pnpm --filter @totalkids/api catalog:scrape` (no usa la base de datos; unos 3 minutos) |
+| 2. Cargar el archivo en la base | Una vez, al instalar | `pnpm --filter @totalkids/api catalog:import`                                           |
 
-  Algunos sitios etiquetan como JUNJI productos que no son muebles (Pikler, textiles, artículos de enfermería): el Administrador los descarta en el panel.
+- `catalog:scrape --source clic_innova` vuelve a revisar solo ese sitio y conserva los demás en el archivo. Cada sitio guarda su propia fecha de revisión.
+- `catalog:import` usa la misma sincronización que una revisión en vivo: volver a correrlo no duplica nada y respeta lo que el Administrador ya descartó o pasó a su catálogo.
 
-- **Revisión automática** ([`schedule.ts`](src/services/external-catalog/schedule.ts)): con `EXTERNAL_CATALOG_SYNC=enabled`, el worker mira cada hora si a algún sitio le toca (cada `EXTERNAL_CATALOG_INTERVAL_DAYS`, 7 por defecto) y solo lo revisa de noche en Chile (2:00 a 5:59), un sitio tras otro. Apagada por defecto, para que no salga a revisar los sitios desde cada equipo de desarrollo: actívala en producción. Con varias instancias del worker no hay bloqueo entre ellas; en el peor caso un sitio se revisa dos veces esa noche, sin duplicar datos.
-- **Pasar a la tienda:** `POST /admin/external-products/{id}/draft` crea un borrador en Línea JUNJI con nombre, medidas, precio sugerido y un SKU provisional `EXT-…`, usando el mismo `createProduct` del panel. No copia fotos ni texto del otro fabricante. Un mueble se pasa una sola vez.
-- **Lectura responsable** (`fetcher.ts`): respeta `robots.txt`, espera 3 s entre páginas del mismo sitio, se presenta como `TotalKidsCatalogo/1.0`, solo https y sin seguir redirecciones a otro sitio. Ante un 429 espera lo que pide el sitio (hasta 2 min) y reintenta una vez. Ante 401/403, una verificación anti-bots o un 429 repetido se detiene: la revisión queda `blocked` y no se intenta saltar.
+**Revisión del 5 de diciembre de 2026:**
+
+| Sitio                 | Cómo se lee                                                                        | Muebles | Precios       |
+| --------------------- | ---------------------------------------------------------------------------------- | ------- | ------------- |
+| Clic Innova           | Jumpseller: fichas con «junji» en el mapa del sitio, bloque schema.org de cada una | 12      | Sí            |
+| Mobiland              | Una página: la categoría «Muebles educacionales JUNJI»                             | 5       | Sí            |
+| Bracace               | Listado de la categoría «Mobiliario JUNJI» (varias páginas)                        | 41      | No: a cotizar |
+| Montessori Kids Chile | Shopify: `/products.json`, lo que dice «JUNJI» en nombre, etiquetas o tipo         | 0       | —             |
+
+Montessori Kids respondió «demasiadas solicitudes» (429) a nuestro lector en cada intento, incluso esperando lo que pide: queda como «el sitio no permitió la lectura» y no se insiste ni se disfraza el lector de navegador. Algunos sitios etiquetan como JUNJI productos que no son muebles (textiles, artículos de enfermería): el Administrador los descarta en el panel.
+
+- **Lectura responsable** (`fetcher.ts`): respeta `robots.txt`, espera 3 s entre páginas del mismo sitio, se presenta como `TotalKidsCatalogo/1.0`, solo https y sin seguir redirecciones a otro sitio. Ante un 429 espera lo que pide el sitio (hasta 2 min) y reintenta una vez. Ante 401/403, una verificación anti-bots o un 429 repetido se detiene y no se intenta saltar.
 - **Sincronización** (`sync.ts`): nuevos, cambios de precio (con historial y precio anterior), retirados (`gone`) y los que vuelven. Lo descartado sigue descartado. Un sitio que de pronto no trae nada queda como error, sin marcar todo como retirado.
 - **Panel:** `GET /admin/external-products` (filtros `source`, `status`, `q`; resumen por sitio en `sources`) y `GET/PATCH /admin/external-products/{id}` (revisar, descartar o volver a nuevo, con auditoría). Solo Administrador.
-- **Revisar a mano:**
-
-  ```bash
-  pnpm --filter @totalkids/api catalog:sync --dry-run              # solo muestra lo que encontraría (sin base de datos)
-  pnpm --filter @totalkids/api catalog:sync                        # revisa y guarda los sitios con adaptador
-  pnpm --filter @totalkids/api catalog:sync --source clic_innova   # uno solo
-  ```
+- **Pasar a la tienda:** `POST /admin/external-products/{id}/draft` crea un borrador en Línea JUNJI con nombre, medidas, precio sugerido y un SKU provisional `EXT-…`, usando el mismo `createProduct` del panel. No copia fotos ni texto del otro fabricante. Un mueble se pasa una sola vez.
 
 ## Panel admin (LN-16)
 
@@ -831,13 +833,6 @@ Las de LN-14 (correos y worker):
 | `EMAIL_WORKER_POLL_MS`         | `5000`                                | pausa entre vueltas sin trabajo                                       |
 | `EMAIL_WORKER_BATCH`           | `10`                                  | trabajos por vuelta                                                   |
 | `EMAIL_WORKER_LOCK_TIMEOUT_MS` | `300000`                              | bloqueo vencido; debe ser mayor que `EMAIL_SEND_TIMEOUT_MS`           |
-
-Las del catálogo externo Línea JUNJI (worker):
-
-| Variable                         | Por defecto | Notas                                                                              |
-| -------------------------------- | ----------- | ---------------------------------------------------------------------------------- |
-| `EXTERNAL_CATALOG_SYNC`          | `disabled`  | `enabled` activa la revisión automática de los sitios; actívala solo en producción |
-| `EXTERNAL_CATALOG_INTERVAL_DAYS` | `7`         | cada cuántos días se revisa cada sitio (1 a 30), siempre de noche en Chile         |
 
 Las de LN-12 (imágenes del catálogo):
 

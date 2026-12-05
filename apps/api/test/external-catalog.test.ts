@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
+import { parseSnapshot } from "../src/services/external-catalog/snapshot.js";
 import { cleanScraped, isFromSource } from "../src/services/external-catalog/sources.js";
 import { buildTestApp } from "./helpers.js";
 
@@ -50,5 +51,35 @@ describe("rutas del catálogo externo", () => {
     expect((await request(app).get("/api/v1/admin/external-products")).status).toBe(401);
     const id = "0195f3a0-0000-7000-8000-000000000001";
     expect((await request(app).get(`/api/v1/admin/external-products/${id}`)).status).toBe(401);
+  });
+});
+
+describe("archivo del catálogo entregado", () => {
+  it("acepta el formato de catalog:scrape y rechaza lo demás", () => {
+    const ok = parseSnapshot({
+      version: 1,
+      scrapedAt: "2026-12-05T18:00:00.000Z",
+      sources: {
+        clic_innova: { status: "ok", scrapedAt: "2026-12-05T18:00:00.000Z", products: [item()] },
+        mobiland: {
+          status: "blocked",
+          scrapedAt: "2026-12-05T18:00:00.000Z",
+          error: "pide verificación anti-bots",
+        },
+      },
+    });
+    expect(Object.keys(ok.sources)).toEqual(["clic_innova", "mobiland"]);
+    for (const bad of [
+      {},
+      { version: 2, scrapedAt: "2026-12-05T18:00:00.000Z", sources: {} },
+      { version: 1, scrapedAt: "ayer", sources: {} },
+      {
+        version: 1,
+        scrapedAt: "2026-12-05T18:00:00.000Z",
+        sources: { otra: { status: "ok", scrapedAt: "2026-12-05T18:00:00.000Z", products: [] } },
+      },
+    ]) {
+      expect(() => parseSnapshot(bad), JSON.stringify(bad)).toThrow();
+    }
   });
 });

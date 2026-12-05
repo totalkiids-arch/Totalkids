@@ -245,7 +245,7 @@ function SourcesPanel({ sources }: { sources: readonly SourceSummary[] }) {
   return (
     <AdminPanel
       title="Sitios revisados"
-      description="Se revisan una vez por semana, respetando lo que cada sitio permite."
+      description="Revisados una vez por el equipo de desarrollo, respetando lo que cada sitio permite. La tienda no vuelve a consultarlos."
     >
       <ul className="grid gap-3 sm:grid-cols-2">
         {sources.map((s) => (

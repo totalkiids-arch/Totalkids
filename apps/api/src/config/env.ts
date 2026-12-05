@@ -78,19 +78,6 @@ const envSchema = z
       z.coerce.number().int().min(1000).default(120_000),
     ),
     /** Intentos que se concilian y pedidos que se vencen por vuelta. */
-    /**
-     * Revisión automática del catálogo externo JUNJI en el worker. Apagada por
-     * defecto: así no sale a revisar los sitios desde cada equipo de desarrollo.
-     */
-    EXTERNAL_CATALOG_SYNC: z.preprocess(
-      blankAsUndefined,
-      z.enum(["enabled", "disabled"]).default("disabled"),
-    ),
-    /** Cada cuántos días se revisa cada sitio (de noche en Chile). */
-    EXTERNAL_CATALOG_INTERVAL_DAYS: z.preprocess(
-      blankAsUndefined,
-      z.coerce.number().int().min(1).max(30).default(7),
-    ),
     PAYMENT_JOB_BATCH: z.preprocess(
       blankAsUndefined,
       z.coerce.number().int().min(1).max(200).default(20),
