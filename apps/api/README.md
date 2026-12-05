@@ -458,9 +458,21 @@ Fotos de trabajos hechos (salas, jardines, dormitorios) que el Administrador sub
 
 ## Catálogo externo Línea JUNJI
 
-Muebles JUNJI publicados por otros fabricantes, como **referencia interna** del panel: nada de esto se muestra en la tienda y la foto solo se enlaza. La lógica está en [`services/external-catalog/`](src/services/external-catalog/).
+Muebles JUNJI publicados por otros fabricantes, como **referencia interna** del panel (sección «Catálogo externo JUNJI», solo Administrador): nada de esto se muestra en la tienda y la foto solo se enlaza. La lógica está en [`services/external-catalog/`](src/services/external-catalog/).
 
-- **Sitios:** Montessori Kids Chile (Shopify, `/products.json`) y Clic Innova (Jumpseller, mapa del sitio y bloque schema.org de cada ficha). Mobiland y Bracace están en el plan, todavía sin adaptador.
+- **Sitios** (un adaptador por sitio en [`adapters/`](src/services/external-catalog/adapters/)):
+
+  | Sitio                 | Cómo se lee                                                                        | Precios         |
+  | --------------------- | ---------------------------------------------------------------------------------- | --------------- |
+  | Montessori Kids Chile | Shopify: `/products.json`, solo lo que dice «JUNJI» en nombre, etiquetas o tipo    | Sí              |
+  | Clic Innova           | Jumpseller: fichas con «junji» en el mapa del sitio, bloque schema.org de cada una | Sí              |
+  | Mobiland              | Una página: la categoría «Muebles educacionales JUNJI»                             | Sí              |
+  | Bracace               | Listado de la categoría «Mobiliario JUNJI» (varias páginas)                        | No: «a cotizar» |
+
+  Algunos sitios etiquetan como JUNJI productos que no son muebles (Pikler, textiles, artículos de enfermería): el Administrador los descarta en el panel.
+
+- **Revisión automática** ([`schedule.ts`](src/services/external-catalog/schedule.ts)): con `EXTERNAL_CATALOG_SYNC=enabled`, el worker mira cada hora si a algún sitio le toca (cada `EXTERNAL_CATALOG_INTERVAL_DAYS`, 7 por defecto) y solo lo revisa de noche en Chile (2:00 a 5:59), un sitio tras otro. Apagada por defecto, para que no salga a revisar los sitios desde cada equipo de desarrollo: actívala en producción. Con varias instancias del worker no hay bloqueo entre ellas; en el peor caso un sitio se revisa dos veces esa noche, sin duplicar datos.
+- **Pasar a la tienda:** `POST /admin/external-products/{id}/draft` crea un borrador en Línea JUNJI con nombre, medidas, precio sugerido y un SKU provisional `EXT-…`, usando el mismo `createProduct` del panel. No copia fotos ni texto del otro fabricante. Un mueble se pasa una sola vez.
 - **Lectura responsable** (`fetcher.ts`): respeta `robots.txt`, espera 3 s entre páginas del mismo sitio, se presenta como `TotalKidsCatalogo/1.0`, solo https y sin seguir redirecciones a otro sitio. Ante un 429 espera lo que pide el sitio (hasta 2 min) y reintenta una vez. Ante 401/403, una verificación anti-bots o un 429 repetido se detiene: la revisión queda `blocked` y no se intenta saltar.
 - **Sincronización** (`sync.ts`): nuevos, cambios de precio (con historial y precio anterior), retirados (`gone`) y los que vuelven. Lo descartado sigue descartado. Un sitio que de pronto no trae nada queda como error, sin marcar todo como retirado.
 - **Panel:** `GET /admin/external-products` (filtros `source`, `status`, `q`; resumen por sitio en `sources`) y `GET/PATCH /admin/external-products/{id}` (revisar, descartar o volver a nuevo, con auditoría). Solo Administrador.
@@ -819,6 +831,13 @@ Las de LN-14 (correos y worker):
 | `EMAIL_WORKER_POLL_MS`         | `5000`                                | pausa entre vueltas sin trabajo                                       |
 | `EMAIL_WORKER_BATCH`           | `10`                                  | trabajos por vuelta                                                   |
 | `EMAIL_WORKER_LOCK_TIMEOUT_MS` | `300000`                              | bloqueo vencido; debe ser mayor que `EMAIL_SEND_TIMEOUT_MS`           |
+
+Las del catálogo externo Línea JUNJI (worker):
+
+| Variable                         | Por defecto | Notas                                                                              |
+| -------------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `EXTERNAL_CATALOG_SYNC`          | `disabled`  | `enabled` activa la revisión automática de los sitios; actívala solo en producción |
+| `EXTERNAL_CATALOG_INTERVAL_DAYS` | `7`         | cada cuántos días se revisa cada sitio (1 a 30), siempre de noche en Chile         |
 
 Las de LN-12 (imágenes del catálogo):
 

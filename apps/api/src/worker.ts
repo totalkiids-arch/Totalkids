@@ -4,13 +4,16 @@ import { createPrismaClient } from "./lib/prisma.js";
 import { purgeExpiredCarts } from "./services/cart/session.js";
 import { createEmailSender } from "./services/email/create-sender.js";
 import { createEmailWorker } from "./services/email/worker.js";
+import { ADAPTERS } from "./services/external-catalog/adapters/index.js";
+import { createExternalCatalogJob } from "./services/external-catalog/schedule.js";
 import { createFlowClient } from "./services/flow/client.js";
 import { parseFlowConfig } from "./services/flow/config.js";
 import { createPaymentJobs } from "./services/reconciliation/job.js";
 
 /**
  * Proceso del worker (LN-14, LN-15), separado de la API: correos, conciliación
- * de pagos con Flow, vencimiento de pedidos y limpieza de carritos.
+ * de pagos con Flow, vencimiento de pedidos, limpieza de carritos y la revisión
+ * semanal del catálogo externo JUNJI (si EXTERNAL_CATALOG_SYNC=enabled).
  *
  *   pnpm --filter @totalkids/api worker:dev   # desarrollo (EMAIL_PROVIDER=fake por defecto)
  *   pnpm --filter @totalkids/api worker       # producción (tras build)
@@ -65,6 +68,18 @@ const paymentJobs = createPaymentJobs({
 });
 paymentJobs.start();
 
+// Catálogo externo Línea JUNJI: revisión semanal de los sitios, de noche en Chile.
+const externalCatalog =
+  env.EXTERNAL_CATALOG_SYNC === "enabled"
+    ? createExternalCatalogJob({
+        prisma,
+        logger,
+        adapters: Object.values(ADAPTERS),
+        intervalDays: env.EXTERNAL_CATALOG_INTERVAL_DAYS,
+      })
+    : null;
+externalCatalog?.start();
+
 // Limpieza de carritos vencidos (LN-06), aparte del bucle de correos. Si hay
 // varias instancias, todas pueden borrar: el DELETE es idempotente.
 const CART_PURGE_INTERVAL_MS = 60 * 60 * 1000;
@@ -88,7 +103,7 @@ async function shutdown(signal: string) {
   clearInterval(cartPurgeTimer);
   logger.info(`${signal} recibido, deteniendo el worker`);
   // Termina el lote en curso (no deja envíos ni conciliaciones a medias) y no toma más.
-  await Promise.all([worker.stop(), paymentJobs.stop()]);
+  await Promise.all([worker.stop(), paymentJobs.stop(), externalCatalog?.stop()]);
   await prisma.$disconnect();
   process.exit(0);
 }
