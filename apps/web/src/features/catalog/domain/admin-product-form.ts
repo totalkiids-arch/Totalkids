@@ -57,7 +57,15 @@ export interface ProductFormValues {
   publish: boolean;
   /** Estado guardado (null al crear), para explicar borrador o inactivo. */
   status: ProductStatus | null;
-  images: { id: string; src: string; width: number | null; height: number | null; alt: string }[];
+  images: {
+    id: string;
+    src: string;
+    width: number | null;
+    height: number | null;
+    alt: string;
+    /** Zona de color marcada; null = no se pinta. */
+    maskSrc: string | null;
+  }[];
   /** Texto alternativo de la imagen nueva (el archivo hay que volver a elegirlo si hubo errores). */
   newImageAlt: string;
 }

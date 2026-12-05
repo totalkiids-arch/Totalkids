@@ -24,6 +24,7 @@ const toDto = (image: {
   height: number | null;
   sortOrder: number;
   variantId: string | null;
+  maskUrl: string | null;
 }): AdminImageDto => ({
   id: image.id,
   url: image.url,
@@ -32,6 +33,7 @@ const toDto = (image: {
   height: image.height,
   sortOrder: image.sortOrder,
   variantId: image.variantId,
+  maskUrl: image.maskUrl,
 });
 
 async function assertVariantOf(
@@ -240,7 +242,7 @@ export async function deleteImage(
   actor: Actor,
   requestId?: string,
 ): Promise<void> {
-  const url = await prisma.$transaction(async (tx) => {
+  const urls = await prisma.$transaction(async (tx) => {
     await lockProduct(tx, productId);
     const image = await findImage(tx, productId, imageId);
     const product = await tx.product.findUniqueOrThrow({
@@ -264,13 +266,82 @@ export async function deleteImage(
       },
       requestId,
     );
-    return image.url;
+    return [image.url, image.maskUrl];
   });
 
-  const key = storage.keyFromUrl(url);
-  if (key) {
-    await storage.delete(key).catch((err: unknown) => {
-      logger.warn({ err, key }, "No se pudo borrar el archivo de la imagen");
+  for (const fileUrl of urls) await removeStoredFile(storage, logger, fileUrl);
+}
+
+/** Borra un archivo propio del almacenamiento; los externos (o null) se dejan. */
+async function removeStoredFile(
+  storage: ImageStorage,
+  logger: UploadDeps["logger"],
+  url: string | null,
+): Promise<void> {
+  const key = url ? storage.keyFromUrl(url) : null;
+  if (!key) return;
+  await storage.delete(key).catch((err: unknown) => {
+    logger.warn({ err, key }, "No se pudo borrar el archivo de la imagen");
+  });
+}
+
+/**
+ * Guarda (o quita, con `file` null) la máscara de color de una foto: un PNG del
+ * tamaño de la foto, opaco en la zona que la tienda pinta con el color de la
+ * variante elegida. La marca el panel con la varita y el pincel. Reemplazarla
+ * borra el archivo anterior.
+ */
+export async function setImageMask(
+  {
+    prisma,
+    storage,
+    logger,
+  }: Pick<UploadDeps, "storage" | "logger"> & {
+    prisma: Pick<PrismaClient, "$transaction">;
+  },
+  productId: string,
+  imageId: string,
+  file: { bytes: Uint8Array; detected: DetectedImage } | null,
+  actor: Actor,
+  requestId?: string,
+): Promise<AdminImageDto> {
+  if (file && file.detected.format !== "png") {
+    throw errors.validation("Los datos enviados no son válidos", {
+      issues: [
+        {
+          location: "body",
+          path: "file",
+          message: "La máscara debe ser un PNG con transparencia.",
+        },
+      ],
     });
+  }
+  const stored = file ? await storage.save(file) : null;
+  try {
+    const { image, previous } = await prisma.$transaction(async (tx) => {
+      await lockProduct(tx, productId);
+      const before = await findImage(tx, productId, imageId);
+      const updated = await tx.productImage.update({
+        where: { id: imageId },
+        data: { maskUrl: stored?.url ?? null },
+      });
+      await writeAudit(
+        tx,
+        actor,
+        {
+          action: stored ? "product_image.mask_saved" : "product_image.mask_removed",
+          resourceType: "product",
+          resourceId: productId,
+          details: { imageId, url: stored?.url ?? null },
+        },
+        requestId,
+      );
+      return { image: updated, previous: before.maskUrl };
+    });
+    await removeStoredFile(storage, logger, previous);
+    return toDto(image);
+  } catch (err) {
+    if (stored) await removeStoredFile(storage, logger, stored.url);
+    throw err;
   }
 }

@@ -16,6 +16,7 @@ import {
   type MaterialSlug,
   type ProductImage,
   type ProductSummary,
+  type StoreCategory,
 } from "../domain/product";
 import { discountPercent, type ProductDetail, type ProductMeasure } from "../domain/product-detail";
 import { isColorOption, swatchFor } from "../domain/color-swatch";
@@ -64,6 +65,16 @@ export const ApiProductPage = z.object({
 });
 export type ApiProductPage = z.infer<typeof ApiProductPage>;
 
+/** GET /categories: categorías activas en el orden del panel. */
+export const ApiCategories = z.object({
+  items: z.array(z.object({ slug: z.string(), name: z.string() })),
+});
+
+/** Categorías de la API como las muestra la tienda. */
+export function toStoreCategories(body: z.infer<typeof ApiCategories>): StoreCategory[] {
+  return body.items.map((c) => ({ slug: c.slug, label: c.name }));
+}
+
 export const ApiSuggestions = z.object({
   categories: z.array(z.object({ slug: z.string(), name: z.string() })),
   products: z.array(ApiSummary),
@@ -77,7 +88,7 @@ export const ApiProductDetail = ApiSummary.extend({
   leadTime: z.string().nullable(),
   beeswaxFinish: z.boolean(),
   specs: z.unknown(),
-  images: z.array(ApiImage),
+  images: z.array(ApiImage.extend({ maskUrl: z.string().nullable().optional() })),
   variants: z
     .array(
       z.object({
@@ -237,7 +248,10 @@ export function toDetail(body: z.infer<typeof ApiProductDetail>, apiUrl = ""): P
   const specs = Specs.safeParse(body.specs).data ?? [];
   const primary = CATEGORY_SLUGS.find((slug) => slug === body.category.slug);
   const story = primary ? CATEGORY_STORY[primary] : null;
-  const images = body.images.map((image) => toImage(image, apiUrl));
+  const images = body.images.map((image) => ({
+    ...toImage(image, apiUrl),
+    maskSrc: image.maskUrl ? panelImageSrc(image.maskUrl, apiUrl) : null,
+  }));
   const colorOption = isColorOption(body.optionName);
   return {
     ...summary,

@@ -112,7 +112,7 @@ function listWhere(query: AdminOrdersQuery): Prisma.Sql {
     conditions.push(Prisma.sql`o."delivery_method"::text = ${query.deliveryMethod}`);
   }
   if (query.invoicePending !== undefined) {
-    const pending = Prisma.sql`(o."tax_document" = 'factura' AND o."invoice_folio" IS NULL
+    const pending = Prisma.sql`(o."invoice_folio" IS NULL
       AND o."status" IN (${paidStatusesSql}))`;
     conditions.push(query.invoicePending ? pending : Prisma.sql`NOT ${pending}`);
   }

@@ -114,9 +114,9 @@ function ReviewDetails({ details }: { details: CheckoutDetails }) {
         <Item term="Documento">
           {billing.document === "boleta" ? (
             <>
-              Boleta: tu comprobante de pago de Flow
+              Boleta
               <span className="block text-sm text-text-secondary">
-                Te llega al correo apenas se confirme el pago.
+                Totalmuebles la emite y la envía a tu correo dentro de {site.invoiceLeadTime}.
               </span>
             </>
           ) : (
@@ -132,7 +132,7 @@ function ReviewDetails({ details }: { details: CheckoutDetails }) {
                 </span>
               ) : null}
               <span className="block text-sm text-text-secondary">
-                Total Kids la emite y la envía a ese correo dentro de {site.invoiceLeadTime}.
+                Totalmuebles la emite y la envía a ese correo dentro de {site.invoiceLeadTime}.
               </span>
             </>
           )}

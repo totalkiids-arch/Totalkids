@@ -152,7 +152,7 @@ export const EMAIL_DATA_SCHEMAS = {
     items: z.array(orderLine).min(1).max(100),
     ...amounts,
     delivery,
-    /** Documento tributario: la factura la emite Total Kids con folio (UI-12). */
+    /** Documento tributario: Totalmuebles emite la boleta o factura con folio (UI-12). */
     taxDocument: z.enum(["boleta", "factura"]),
     /** Cómo contactar al taller (teléfono o WhatsApp), si se configuró. */
     contact: text(200).nullish(),

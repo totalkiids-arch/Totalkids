@@ -56,22 +56,22 @@ export interface OrderEvent {
 }
 
 export interface IssuedInvoice {
-  /** Folio de la factura electrónica. */
+  /** Folio de la boleta o factura electrónica. */
   number: string;
   /** Fecha y hora ISO del registro. */
   issuedAt: string;
   issuedBy: string;
 }
 
-/** Estados con el pago confirmado: desde aquí corresponde emitir la factura. */
+/** Estados con el pago confirmado: desde aquí corresponde emitir la boleta o factura. */
 const PAID: readonly OrderStatus[] = ["confirmed", "preparing", "shipped", "delivered"];
 
 /**
- * Factura pendiente de emitir: el comprador pidió factura, el pago está
- * confirmado y todavía no se registra el folio. Flow solo cubre la boleta.
+ * Boleta o factura pendiente de emitir: el pago está confirmado y todavía no
+ * se registra el folio. Totalmuebles emite ambos documentos.
  */
-export function invoicePending(order: Pick<Order, "document" | "status" | "invoice">): boolean {
-  return order.document === "factura" && !order.invoice && PAID.includes(order.status);
+export function invoicePending(order: Pick<Order, "status" | "invoice">): boolean {
+  return !order.invoice && PAID.includes(order.status);
 }
 
 /** Estado del último intento de cobro en Flow (GuestOrder.paymentStatus). */
@@ -101,9 +101,9 @@ export interface Order {
   shippingToCoordinate?: boolean;
   discount: number;
   delivery: { method: "domicilio"; address: string } | { method: "retiro"; address: string };
-  /** Boleta = comprobante de pago de Flow. Factura = la emite Total Kids. */
+  /** Documento tributario elegido; Totalmuebles emite la boleta y la factura. */
   document: "boleta" | "factura";
-  /** Factura ya emitida por Total Kids (folio del SII); null o ausente = aún no. */
+  /** Boleta o factura ya emitida por Totalmuebles (folio del SII); null o ausente = aún no. */
   invoice?: IssuedInvoice | null;
   /** Despacho: transportista y código de seguimiento, cuando existen. */
   tracking: { carrier: string; code: string } | null;

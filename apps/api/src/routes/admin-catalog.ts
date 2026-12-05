@@ -17,6 +17,7 @@ import {
   addImage,
   deleteImage,
   reorderImages,
+  setImageMask,
   updateImage,
 } from "../services/admin-catalog/images.js";
 import {
@@ -255,6 +256,48 @@ export function adminCatalogRouter(prisma: PrismaClient, storage: ImageStorage):
       }),
     )
     .all(methodNotAllowed("PATCH", "DELETE"));
+
+  // Máscara de color: la zona de la foto que la tienda pinta con el color elegido.
+  router
+    .route("/admin/products/:id/images/:imageId/mask")
+    .put(
+      admin,
+      validated({ params: imageParams }, async ({ params }, req, res) => {
+        const form = await readMultipart(req, {
+          maxBytes: IMAGE_UPLOAD_MAX_BYTES,
+          tooLargeMessage: IMAGE_TOO_LARGE,
+        });
+        const issues: ValidationIssue[] = [];
+        const file = await readImageFile(form, issues);
+        if (!file) throw errors.validation("Los datos enviados no son válidos", { issues });
+        res.json(
+          await setImageMask(
+            { prisma, storage, logger: req.log },
+            params.id,
+            params.imageId,
+            file,
+            actorOf(req.panel),
+            String(req.id),
+          ),
+        );
+      }),
+    )
+    .delete(
+      admin,
+      validated({ params: imageParams }, async ({ params }, req, res) => {
+        res.json(
+          await setImageMask(
+            { prisma, storage, logger: req.log },
+            params.id,
+            params.imageId,
+            null,
+            actorOf(req.panel),
+            String(req.id),
+          ),
+        );
+      }),
+    )
+    .all(methodNotAllowed("PUT", "DELETE"));
 
   router
     .route("/admin/categories")

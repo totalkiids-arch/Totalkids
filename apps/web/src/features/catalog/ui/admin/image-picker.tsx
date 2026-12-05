@@ -13,6 +13,7 @@ import {
   type FieldErrors,
 } from "../../domain/admin-product";
 import { fieldId } from "../../domain/admin-product-form";
+import { ColorZoneEditor, type ZoneColor } from "./color-zone-editor";
 
 /** Las fotos subidas (servidas por la API vía /uploads) y las externas no pasan por el optimizador. */
 const unoptimized = (src: string) => src.startsWith("/uploads/") || /^https?:\/\//.test(src);
@@ -23,17 +24,24 @@ const unoptimized = (src: string) => src.startsWith("/uploads/") || /^https?:\/\
  * bytes). Con JavaScript se ve una vista previa y se avisa antes de enviar.
  */
 export function ImagePicker({
+  productId,
   images,
+  colors,
   newImageAlt,
   errors,
 }: {
+  /** Vacío al crear: la zona de color se marca después de guardar el producto. */
+  productId: string;
   images: readonly {
     id: string;
     src: string;
     width: number | null;
     height: number | null;
     alt: string;
+    maskSrc: string | null;
   }[];
+  /** Colores para la vista previa de la zona de color. */
+  colors: readonly ZoneColor[];
   /** Alt de la imagen nueva devuelto por el servidor (si hubo errores). */
   newImageAlt: string;
   errors: FieldErrors;
@@ -71,6 +79,9 @@ export function ImagePicker({
                   error={errors[`images.${index}.alt`]}
                 />
               </div>
+              {productId ? (
+                <ColorZoneEditor productId={productId} image={image} colors={colors} />
+              ) : null}
             </li>
           ))}
         </ul>

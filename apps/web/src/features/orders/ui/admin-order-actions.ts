@@ -25,7 +25,7 @@ import { normalizeOrderId } from "../domain/guest-lookup";
 
 const FORBIDDEN = "Tu sesión no puede gestionar pedidos. Vuelve a ingresar al panel.";
 const ADMIN_ONLY_REFUND = "Solo el Administrador registra reembolsos manuales.";
-const ADMIN_ONLY_INVOICE = "Solo el Administrador corrige el folio de una factura registrada.";
+const ADMIN_ONLY_INVOICE = "Solo el Administrador corrige un folio ya registrado.";
 const UNREADABLE = "No pudimos leer el formulario. Recarga la página.";
 
 async function currentRole() {
@@ -160,7 +160,7 @@ export async function resolveRefundAction(formData: FormData) {
   );
 }
 
-// ── Factura emitida por Total Kids ──────────────────────────────────────────
+// ── Boleta o factura emitida por Totalmuebles ───────────────────────────────
 
 export interface InvoiceFormState {
   values: { number: string; reason: string };
@@ -175,8 +175,7 @@ const InvoiceForm = z.object({
 });
 
 /**
- * Registra el folio de la factura que Total Kids emitió (Flow solo cubre la
- * boleta), o lo corrige: corregir es solo del Administrador, con motivo.
+ * Registra el folio de la boleta o factura que Totalmuebles emitió, o lo corrige: corregir es solo del Administrador, con motivo.
  */
 export async function registerInvoiceAction(
   previous: InvoiceFormState,

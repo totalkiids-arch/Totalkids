@@ -2,6 +2,7 @@
 export {
   getProductDetail,
   listFeaturedProducts,
+  listStoreCategories,
   listProductSlugs,
   searchCatalog,
   suggestProducts,
@@ -14,7 +15,7 @@ export {
   type CatalogQuery,
   type SearchSuggestions,
 } from "./domain/catalog-query";
-export type { ProductSummary } from "./domain/product";
+export type { ProductSummary, StoreCategory } from "./domain/product";
 export type { ProductDetail } from "./domain/product-detail";
 export { CatalogScreen } from "./ui/catalog-screen";
 export { ProductDetailScreen } from "./ui/product-detail-screen";

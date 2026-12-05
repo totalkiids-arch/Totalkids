@@ -176,9 +176,9 @@ export const POLICY_SECTIONS = [
     id: "factura",
     title: "Boleta y factura",
     icon: "tag",
-    summary: "Eliges boleta o factura al comprar. La factura llega a tu correo.",
+    summary: "Eliges boleta o factura al comprar. Las emite Totalmuebles y llegan a tu correo.",
     body: [
-      "Si eliges boleta, el comprobante de pago de Flow te sirve como respaldo de la compra.",
+      `Total Kids es parte de Totalmuebles: los documentos tributarios se emiten a nombre de Totalmuebles. Si eliges boleta, te la enviamos al correo dentro de ${site.invoiceLeadTime} desde la confirmación del pago.`,
       `Si necesitas factura, ingresa la razón social, el RUT, el giro y el correo de la empresa en el checkout. La emitimos y enviamos dentro de ${site.invoiceLeadTime} desde la confirmación del pago.`,
       "Revisa bien los datos: una vez emitida, la factura solo se puede corregir anulándola con una nota de crédito.",
     ],

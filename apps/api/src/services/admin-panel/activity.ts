@@ -196,6 +196,8 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   "product.deactivated": "Producto desactivado",
   "product_image.created": "Imagen agregada",
   "product_image.updated": "Imagen editada",
+  "product_image.mask_saved": "Zona de color marcada en una imagen",
+  "product_image.mask_removed": "Zona de color quitada de una imagen",
   "product_image.reordered": "Imágenes reordenadas",
   "product_image.deleted": "Imagen eliminada",
   "category.created": "Categoría creada",

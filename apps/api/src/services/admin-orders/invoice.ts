@@ -8,11 +8,12 @@ import { invoiceAllowed, MESSAGES, REASON_MIN } from "./rules.js";
 import type { InvoiceInput, OrderRef } from "./schemas.js";
 
 /**
- * Factura del pedido (LN-13, UI-12). Total Kids la emite fuera de la tienda (SII
- * o su sistema de facturación) y aquí registra el folio: Flow solo cubre la
- * boleta. Administrador y Operador registran el primer folio; solo el
- * Administrador lo corrige (`replace: true`, con motivo). El folio es único
- * entre pedidos (`orders_invoice_folio_key`).
+ * Documento tributario del pedido (LN-13, UI-12): boleta o factura, según lo
+ * que eligió el comprador. Totalmuebles emite ambas fuera de la tienda (SII o
+ * su sistema de facturación) y aquí se registra el folio. Administrador y
+ * Operador registran el primer folio; solo el Administrador lo corrige
+ * (`replace: true`, con motivo). El folio no se repite dentro de su tipo de
+ * documento (`orders_invoice_folio_key`): el SII numera boletas y facturas aparte.
  */
 
 export interface InvoiceResult {
@@ -52,9 +53,6 @@ export async function registerInvoice(
       });
 
       // 409: el estado del pedido no lo permite (mismo orden que el panel).
-      if (order.taxDocument !== "factura") {
-        throw errors.conflict(MESSAGES.invoiceBoleta, { field: "form" });
-      }
       const previous = order.invoiceFolio;
       if (previous && !input.replace) {
         throw errors.conflict(MESSAGES.invoiceDone, { field: "form" });

@@ -2,7 +2,12 @@ import Form from "next/form";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { categoryNav, type CategoryTone } from "@/shared/config/routes";
+import {
+  buildCategoryNav,
+  DEFAULT_HEADER_CATEGORIES,
+  type CategoryTone,
+  type HeaderCategory,
+} from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
 import { Logo } from "@/shared/ui/brand/logo";
 import { CardIcon, MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
@@ -117,17 +122,17 @@ function HeaderActions({ cartLink }: { cartLink: ReactNode }) {
   );
 }
 
-function CategoryPills() {
+function CategoryPills({ categories }: { categories: readonly HeaderCategory[] }) {
   return (
     <nav aria-label="Categorías" className="mx-auto max-w-7xl">
       <ul className="scrollbar-none flex gap-2 overflow-x-auto px-4 pb-3.5 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-6 sm:pb-4">
-        {categoryNav.map((item) => (
+        {buildCategoryNav(categories).map((item) => (
           <li key={item.href} className="shrink-0">
             <Link
               href={item.href}
               className={`flex min-h-11 items-center gap-1.5 rounded-full px-4.5 text-sm font-extrabold whitespace-nowrap motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 sm:min-h-0 sm:py-2.5 ${PILL_TONE[item.tone]}`}
             >
-              {"icon" in item ? <StarIcon size={16} /> : null}
+              {item.icon === "star" ? <StarIcon size={16} /> : null}
               {item.label}
             </Link>
           </li>
@@ -141,9 +146,18 @@ function CategoryPills() {
 /**
  * `cartLink` lo entrega la feature "cart" desde el layout (shared no depende de
  * features): el botón del carrito con su cantidad. `search`, la feature "catalog":
- * el buscador con sugerencias; sin él queda el formulario simple.
+ * el buscador con sugerencias; sin él queda el formulario simple. `categories`,
+ * las categorías activas del panel; sin ellas, las de partida.
  */
-export function StoreHeader({ cartLink, search }: { cartLink: ReactNode; search?: ReactNode }) {
+export function StoreHeader({
+  cartLink,
+  search,
+  categories = DEFAULT_HEADER_CATEGORIES,
+}: {
+  cartLink: ReactNode;
+  search?: ReactNode;
+  categories?: readonly HeaderCategory[];
+}) {
   return (
     <>
       <RainbowStripe />
@@ -156,7 +170,7 @@ export function StoreHeader({ cartLink, search }: { cartLink: ReactNode; search?
           {search ?? <SearchForm />}
           <HeaderActions cartLink={cartLink} />
         </div>
-        <CategoryPills />
+        <CategoryPills categories={categories} />
       </header>
     </>
   );

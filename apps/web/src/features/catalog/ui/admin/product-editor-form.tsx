@@ -20,6 +20,8 @@ import { fieldId, isNewVariantId, type ProductFormValues } from "../../domain/ad
 import { LEVELS, MATERIALS } from "../../domain/product";
 import { saveProductAction, type ProductFormState } from "./admin-catalog-actions";
 import { BeeswaxSeal } from "../beeswax-seal";
+import { swatchFor } from "../../domain/color-swatch";
+import type { ZoneColor } from "./color-zone-editor";
 import { ImagePicker } from "./image-picker";
 
 const NUMERIC = { inputMode: "numeric", autoComplete: "off" } as const;
@@ -74,6 +76,22 @@ function CheckboxGroup({
       {error ? <p className="text-sm font-bold text-brand-red">{error}</p> : null}
     </fieldset>
   );
+}
+
+/** Colores de prueba del editor de zona: los de las variantes, o unos de ejemplo. */
+function zoneColors(options: readonly string[]): ZoneColor[] {
+  const fromVariants = options
+    .map((label) => ({ label: label.trim(), hex: swatchFor(label) }))
+    .filter((c): c is ZoneColor => c.label !== "" && c.hex !== null);
+  const unique = fromVariants.filter(
+    (c, i) => fromVariants.findIndex((o) => o.hex === c.hex) === i,
+  );
+  return unique.length > 0
+    ? unique
+    : ["Azul", "Verde", "Rojo", "Amarillo", "Rosado"].map((label) => ({
+        label,
+        hex: swatchFor(label) as string,
+      }));
 }
 
 /** Formulario de producto. Funciona sin JavaScript: todo se valida y resuelve en el servidor. */
@@ -427,7 +445,13 @@ export function ProductEditorForm({
           </AdminPanel>
 
           <AdminPanel title="Imágenes">
-            <ImagePicker images={values.images} newImageAlt={values.newImageAlt} errors={errors} />
+            <ImagePicker
+              productId={productId}
+              images={values.images}
+              colors={zoneColors(values.variants.map((v) => v.option))}
+              newImageAlt={values.newImageAlt}
+              errors={errors}
+            />
           </AdminPanel>
         </div>
       </div>

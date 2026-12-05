@@ -226,6 +226,9 @@ model ProductImage {
   alt       String   @db.VarChar(200)
   width     Int?
   height    Int?
+  /// Máscara PNG de la zona que la tienda pinta con el color elegido (p. ej. la
+  /// cubierta): opaca donde se pinta, transparente donde no. null = sin pintar.
+  maskUrl   String?  @map("mask_url") @db.VarChar(500)
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

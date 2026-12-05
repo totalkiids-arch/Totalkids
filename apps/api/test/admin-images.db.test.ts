@@ -219,6 +219,64 @@ describe.skipIf(!url)("/admin/products/{id}/images (PostgreSQL real)", () => {
       ).toBe(404);
     }));
 
+  it("máscara de color: guarda un PNG, lo reemplaza, lo quita y borra sus archivos", () =>
+    scenario(async ({ db, app, productId, upload }) => {
+      const image = (await upload(png(20, 20), "mesa.png")).body as { id: string };
+      const maskPath = `/api/v1/admin/products/${productId}/images/${image.id}/mask`;
+      const h = panelHeaders(admin);
+      const put = (file: Buffer, filename: string) =>
+        request(app).put(maskPath).set(h).attach("file", file, { filename });
+
+      const first = await put(png(20, 20), "mascara.png");
+      expect(first.status).toBe(200);
+      const firstMask = String(first.body.maskUrl);
+      expect(firstMask).toMatch(new RegExp(`^${PUBLIC_URL}/products/[0-9a-f-]{36}\\.png$`));
+      expect(stored()).toContain(path.basename(firstMask));
+
+      expect((await put(webp(20, 20), "mascara.webp")).status).toBe(422);
+
+      const second = await put(png(20, 20), "otra.png");
+      expect(second.body.maskUrl).not.toBe(firstMask);
+      expect(stored()).not.toContain(path.basename(firstMask));
+
+      const detail = await request(app).get(`/api/v1/admin/products/${productId}`).set(h);
+      expect(detail.body.images[0].maskUrl).toBe(second.body.maskUrl);
+
+      const removed = await request(app).delete(maskPath).set(h);
+      expect(removed.status).toBe(200);
+      expect(removed.body.maskUrl).toBeNull();
+      expect(stored()).not.toContain(path.basename(String(second.body.maskUrl)));
+      expect(
+        await db.auditLog.count({
+          where: {
+            resourceId: productId,
+            action: { in: ["product_image.mask_saved", "product_image.mask_removed"] },
+          },
+        }),
+      ).toBe(3);
+
+      const operatorPut = await request(app)
+        .put(maskPath)
+        .set(panelHeaders(operator))
+        .attach("file", png(20, 20), { filename: "m.png" });
+      expect(operatorPut.status).toBe(403);
+    }));
+
+  it("borrar una foto también borra el archivo de su máscara", () =>
+    scenario(async ({ app, productId, upload }) => {
+      const image = (await upload(png(20, 20), "mesa.png")).body as { id: string };
+      const base = `/api/v1/admin/products/${productId}/images/${image.id}`;
+      const h = panelHeaders(admin);
+      const mask = await request(app)
+        .put(`${base}/mask`)
+        .set(h)
+        .attach("file", png(20, 20), { filename: "m.png" });
+      const maskFile = path.basename(String(mask.body.maskUrl));
+      expect(stored()).toContain(maskFile);
+      expect((await request(app).delete(base).set(h)).status).toBe(204);
+      expect(stored()).not.toContain(maskFile);
+    }));
+
   it("un producto publicado no se queda sin imágenes (409)", () =>
     scenario(async ({ db, app, productId, upload }) => {
       const image = await upload(png(10, 10), "a.png");

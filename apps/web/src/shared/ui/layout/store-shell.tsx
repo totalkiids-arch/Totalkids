@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import type { HeaderCategory } from "@/shared/config/routes";
+
 import { StoreFooter } from "./store-footer";
 import { StoreHeader } from "./store-header";
 
@@ -8,6 +10,7 @@ export function StoreShell({
   children,
   cartLink,
   search,
+  categories,
   assistant,
   seasonalBanner,
   seasonalDecor,
@@ -17,6 +20,8 @@ export function StoreShell({
   cartLink: ReactNode;
   /** Buscador con sugerencias (lo entrega la feature "catalog"). */
   search?: ReactNode;
+  /** Categorías activas para la barra del encabezado (las entrega la feature "catalog"). */
+  categories?: readonly HeaderCategory[];
   /** Botones flotantes: Tito y WhatsApp (los entrega la feature "assistant"). */
   assistant?: ReactNode;
   seasonalBanner?: ReactNode;
@@ -37,7 +42,7 @@ export function StoreShell({
       </a>
       {seasonalBanner}
       {seasonalDecor?.overlay}
-      <StoreHeader cartLink={cartLink} search={search} />
+      <StoreHeader cartLink={cartLink} search={search} categories={categories} />
       {seasonalDecor?.afterHeader}
       <main id="contenido" className="flex-1">
         {children}
