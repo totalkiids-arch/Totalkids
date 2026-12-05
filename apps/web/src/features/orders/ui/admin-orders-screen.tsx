@@ -123,7 +123,9 @@ export async function AdminOrdersScreen({
                       {statusOptionLabel(order.status, order.deliveryMethod)}
                     </StatusBadge>
                     {order.invoicePending ? (
-                      <StatusBadge tone="yellow">Factura pendiente</StatusBadge>
+                      <StatusBadge tone="yellow">
+                        {order.document === "factura" ? "Factura" : "Boleta"} pendiente
+                      </StatusBadge>
                     ) : null}
                   </span>
                 ),

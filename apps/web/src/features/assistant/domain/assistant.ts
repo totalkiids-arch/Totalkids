@@ -81,7 +81,7 @@ export function topicAnswer(topic: TopicId, contact: ContactInfo): Answer {
       };
     case "payment":
       return {
-        text: "Se paga en línea con Flow. El comprobante de Flow reemplaza la boleta y también puedes pedir factura.",
+        text: "Se paga en línea con Flow. Puedes pedir boleta o factura: las emite Totalmuebles y te llegan al correo.",
         links: [{ label: "Ver medios de pago", href: "/politicas#compra" }],
       };
     case "services":

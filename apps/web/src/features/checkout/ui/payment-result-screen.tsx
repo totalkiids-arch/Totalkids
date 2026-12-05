@@ -68,8 +68,8 @@ export async function PaymentResultScreen({ orderNumber }: { orderNumber: string
                 <Row term="Entrega">{order.delivery}</Row>
                 <Row term="Documento">
                   {order.document === "boleta"
-                    ? "Boleta: el comprobante de pago de Flow que llega a tu correo"
-                    : `Factura: Total Kids la envía al correo para facturas dentro de ${site.invoiceLeadTime}`}
+                    ? `Boleta: Totalmuebles la envía a tu correo dentro de ${site.invoiceLeadTime}`
+                    : `Factura: Totalmuebles la envía al correo para facturas dentro de ${site.invoiceLeadTime}`}
                 </Row>
                 <Row term="Total CLP" strong>
                   {formatPrice(order.total)}

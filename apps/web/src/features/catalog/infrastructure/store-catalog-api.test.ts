@@ -118,7 +118,17 @@ describe("respuesta de la API", () => {
         leadTime: null,
         beeswaxFinish: true,
         specs: [{ label: "Material", value: "Pino" }],
-        images: [{ url: "/a.webp", alt: "A", width: 800, height: 800 }],
+        images: [
+          { url: "/a.webp", alt: "A", width: 800, height: 800 },
+          {
+            url: "/b.webp",
+            alt: "B",
+            width: 800,
+            height: 800,
+            variantSku: null,
+            maskUrl: "http://api.test/uploads/products/m.png",
+          },
+        ],
         variants: [
           {
             sku: "TK-1",
@@ -151,6 +161,7 @@ describe("respuesta de la API", () => {
           },
         ],
       }),
+      "http://api.test",
     );
     expect(detail.description).toEqual(["Primer párrafo.", "Segundo, con bordes redondeados."]);
     expect(detail.dimensions).toEqual([
@@ -174,6 +185,8 @@ describe("respuesta de la API", () => {
     expect(detail.mascotQuote).toContain("cuna");
     expect(detail.highlight).toBe("Bordes redondeados");
     expect(detail.image?.src).toBe("/a.webp");
+    // La zona de color se pide por /uploads (mismo origen), como las fotos.
+    expect(detail.images.map((i) => i.maskSrc)).toEqual([null, "/uploads/products/m.png"]);
   });
 
   it("con la opción Color cada variante lleva muestra, y la tarjeta dice Desde si varía el precio", () => {

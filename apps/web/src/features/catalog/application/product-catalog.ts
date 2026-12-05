@@ -1,9 +1,11 @@
 import type { CatalogPage, CatalogQuery, SearchSuggestions } from "../domain/catalog-query";
-import type { ProductSummary } from "../domain/product";
+import type { ProductSummary, StoreCategory } from "../domain/product";
 import type { ProductDetail } from "../domain/product-detail";
 
 /** Puerto: origen de los productos del catálogo. La infraestructura lo implementa. */
 export interface ProductCatalog {
+  /** Categorías activas en el orden del panel (encabezado y catálogo). */
+  listCategories(): Promise<StoreCategory[]>;
   listFeatured(): Promise<ProductSummary[]>;
   /** Búsqueda, filtros, orden y paginación (RF-01, RF-02). */
   search(query: CatalogQuery): Promise<CatalogPage>;

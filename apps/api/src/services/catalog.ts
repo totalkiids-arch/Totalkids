@@ -52,6 +52,12 @@ export interface ImageDto {
   height: number | null;
 }
 
+/** Foto de la ficha: su variante y la máscara para pintar el color elegido. */
+export interface DetailImageDto extends ImageDto {
+  variantSku: string | null;
+  maskUrl: string | null;
+}
+
 export interface ProductSummaryDto {
   slug: string;
   name: string;
@@ -106,7 +112,7 @@ export interface ProductDetailDto extends ProductSummaryDto {
   /** Sellado con cera de abeja: la ficha muestra el sello y explica cómo protege. */
   beeswaxFinish: boolean;
   specs: unknown;
-  images: (ImageDto & { variantSku: string | null })[];
+  images: DetailImageDto[];
   variants: VariantDto[];
   extras: ExtraDto[];
 }
@@ -429,6 +435,7 @@ export async function getProduct(db: Db, slug: string): Promise<ProductDetailDto
     images: product.images.map((image) => ({
       ...toImage(image),
       variantSku: image.variant?.sku ?? null,
+      maskUrl: image.maskUrl,
     })),
     variants: product.variants.map((v) => ({
       sku: v.sku,

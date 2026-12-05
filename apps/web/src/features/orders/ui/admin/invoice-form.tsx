@@ -16,10 +16,18 @@ const FIELD_ID: Record<string, string> = {
 };
 
 /**
- * Folio de la factura que emite Total Kids (Flow solo cubre la boleta).
+ * Folio de la boleta o factura que emite Totalmuebles.
  * `replace`: corregir un folio ya registrado (solo Administrador, con motivo).
  */
-export function InvoiceForm({ orderRef, replace }: { orderRef: string; replace: boolean }) {
+export function InvoiceForm({
+  orderRef,
+  replace,
+  document,
+}: {
+  orderRef: string;
+  replace: boolean;
+  document: "boleta" | "factura";
+}) {
   const [state, action, pending] = useActionState<InvoiceFormState, FormData>(
     registerInvoiceAction,
     { values: { number: "", reason: "" }, errors: {} },
@@ -33,7 +41,7 @@ export function InvoiceForm({ orderRef, replace }: { orderRef: string; replace: 
       <FormErrorSummary errors={errorSummary(errors, FIELD_ID)} />
       <div id={FIELD_ID.number} className="max-w-60 scroll-mt-24">
         <TextField
-          label={replace ? "Folio correcto" : "Folio de la factura"}
+          label={replace ? "Folio correcto" : `Folio de la ${document}`}
           name="number"
           inputMode="numeric"
           maxLength={INVOICE_NUMBER_MAX + 10}
@@ -62,7 +70,7 @@ export function InvoiceForm({ orderRef, replace }: { orderRef: string; replace: 
         disabled={pending}
         className="self-start"
       >
-        {pending ? "Guardando…" : replace ? "Corregir folio" : "Registrar factura"}
+        {pending ? "Guardando…" : replace ? "Corregir folio" : `Registrar ${document}`}
       </Button>
     </form>
   );

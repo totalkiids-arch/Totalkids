@@ -19,6 +19,7 @@ const LN12_PATHS = [
   "/admin/products/{id}/images",
   "/admin/products/{id}/images/order",
   "/admin/products/{id}/images/{imageId}",
+  "/admin/products/{id}/images/{imageId}/mask",
   "/admin/products/{id}/stock-adjustments",
   "/admin/products/{id}/stock-movements",
   "/admin/inventory",
@@ -226,6 +227,7 @@ describe("contrato OpenAPI", () => {
     expect(multipart.sort()).toEqual([
       "POST /admin/products/{id}/images",
       "POST /admin/works/{id}/photos",
+      "PUT /admin/products/{id}/images/{imageId}/mask",
     ]);
   });
 

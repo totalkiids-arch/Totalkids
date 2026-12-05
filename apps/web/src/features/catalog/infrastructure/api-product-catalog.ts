@@ -6,8 +6,9 @@ import { serverEnv } from "@/shared/config/server-env";
 import { apiFetch } from "@/shared/infrastructure/api-client";
 
 import type { ProductCatalog } from "../application/product-catalog";
-import type { ProductSummary } from "../domain/product";
+import { CATEGORIES, type ProductSummary } from "../domain/product";
 import {
+  ApiCategories,
   ApiProductDetail,
   ApiProductPage,
   ApiSuggestions,
@@ -16,6 +17,7 @@ import {
   toCatalogPage,
   toDetail,
   toSuggestions,
+  toStoreCategories,
   toSummary,
 } from "./store-catalog-api";
 
@@ -94,6 +96,14 @@ async function orEmpty<T>(run: () => Promise<T[]>): Promise<T[]> {
 }
 
 export const apiProductCatalog: ProductCatalog = {
+  // Sin API (build, caída) quedan las categorías de partida: la barra nunca queda vacía.
+  async listCategories() {
+    const categories = await orEmpty(async () =>
+      toStoreCategories(parse(ApiCategories, await getJson("/categories"))),
+    );
+    return categories.length > 0 ? categories : CATEGORIES.map((c) => ({ ...c }));
+  },
+
   listFeatured: () =>
     orEmpty(async () => {
       const body = parse(

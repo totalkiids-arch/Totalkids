@@ -14,21 +14,65 @@ export interface CategoryNavItem extends NavItem {
   icon?: "star";
 }
 
+/** Categoría de la barra del encabezado: slug del panel y nombre visible. */
+export interface HeaderCategory {
+  slug: string;
+  label: string;
+}
+
+/** Categorías de partida: la barra las usa si la API no responde. */
+export const DEFAULT_HEADER_CATEGORIES: readonly HeaderCategory[] = [
+  { slug: "cunas", label: "Cunas y camas" },
+  { slug: "mesas", label: "Mesas" },
+  { slug: "sillas", label: "Sillas" },
+  { slug: "mudadores", label: "Mudadores" },
+  { slug: "almacenamiento", label: "Almacenamiento" },
+  { slug: "montessori-pikler", label: "Montessori y Pikler" },
+  { slug: "junji", label: "Línea JUNJI" },
+];
+
+/** Color fijo de las categorías de partida, como en la maqueta. */
+const CATEGORY_TONE: Readonly<Record<string, CategoryTone>> = {
+  cunas: "purple",
+  mesas: "blue",
+  sillas: "red",
+  mudadores: "green",
+  almacenamiento: "yellow",
+  "montessori-pikler": "navy",
+  junji: "outline",
+};
+
+/** Colores que se turnan las categorías nuevas agregadas desde el panel. */
+const NEW_CATEGORY_TONES: readonly CategoryTone[] = [
+  "blue",
+  "purple",
+  "green",
+  "yellow",
+  "red",
+  "navy",
+];
+
 /**
- * Categorías del encabezado. Provisional: cuando exista la API, las categorías
- * vendrán del catálogo administrable (RF-26) y estos enlaces apuntarán a sus slugs.
+ * Píldoras del encabezado: las categorías activas del panel (las nuevas
+ * aparecen solas, en su orden) más "Servicios especiales" y "Ofertas".
  */
-export const categoryNav = [
-  { href: "/catalogo?categoria=cunas", label: "Cunas y camas", tone: "purple" },
-  { href: "/catalogo?categoria=mesas", label: "Mesas", tone: "blue" },
-  { href: "/catalogo?categoria=sillas", label: "Sillas", tone: "red" },
-  { href: "/catalogo?categoria=mudadores", label: "Mudadores", tone: "green" },
-  { href: "/catalogo?categoria=almacenamiento", label: "Almacenamiento", tone: "yellow" },
-  { href: "/catalogo?categoria=montessori-pikler", label: "Montessori y Pikler", tone: "navy" },
-  { href: "/catalogo?categoria=junji", label: "Línea JUNJI", tone: "outline" },
-  { href: "/servicios", label: "Servicios especiales", tone: "green", icon: "star" },
-  { href: "/catalogo?ofertas=1", label: "Ofertas", tone: "offer" },
-] as const satisfies readonly CategoryNavItem[];
+export function buildCategoryNav(categories: readonly HeaderCategory[]): CategoryNavItem[] {
+  return [
+    ...categories.map((category, index): CategoryNavItem => ({
+      href: `/catalogo?categoria=${encodeURIComponent(category.slug)}` as Route,
+      label: category.label,
+      tone:
+        CATEGORY_TONE[category.slug] ??
+        NEW_CATEGORY_TONES[index % NEW_CATEGORY_TONES.length] ??
+        "blue",
+    })),
+    { href: "/servicios", label: "Servicios especiales", tone: "green", icon: "star" },
+    { href: "/catalogo?ofertas=1" as Route, label: "Ofertas", tone: "offer" },
+  ];
+}
+
+/** Barra con las categorías de partida (sitemap y respaldo sin API). */
+export const categoryNav = buildCategoryNav(DEFAULT_HEADER_CATEGORIES);
 
 /** Columna "Categorías" del pie de página. */
 export const footerCategoryNav = [

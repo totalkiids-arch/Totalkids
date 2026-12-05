@@ -57,7 +57,7 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = 
   expired: [],
 };
 
-/** Estados con el pago confirmado: desde aquí corresponde emitir la factura. */
+/** Estados con el pago confirmado: desde aquí corresponde emitir la boleta o factura. */
 export const PAID_STATUSES: readonly OrderStatus[] = [
   "confirmed",
   "preparing",
@@ -70,7 +70,7 @@ export const REASON_MAX = 500;
 export const TRACKING_MAX = 80;
 export const REFERENCE_MIN = 3;
 export const REFERENCE_MAX = 120;
-/** Folio de factura electrónica: solo dígitos, hasta 10 (sin ceros a la izquierda). */
+/** Folio de boleta o factura electrónica: solo dígitos, hasta 10 (sin ceros a la izquierda). */
 export const INVOICE_NUMBER = /^\d{1,10}$/;
 
 // ── Mensajes (los mismos del panel) ──────────────────────────────────────────
@@ -102,14 +102,13 @@ export const MESSAGES = {
   refundMissing: "El reembolso ya no existe.",
   refundResolved: "Ese reembolso ya fue resuelto.",
   refundResolution: "Elige Procesado o Fallido.",
-  invoiceBoleta: "Este pedido es con boleta: el comprobante de Flow la reemplaza.",
-  invoiceDone: "La factura de este pedido ya está registrada.",
-  invoiceUnpaid: "La factura se emite cuando el pago está confirmado.",
-  invoiceNumber: "Ingresa el folio de la factura (solo números).",
-  invoiceDuplicate: "Ese folio ya está registrado en otro pedido.",
+  invoiceDone: "El folio del documento de este pedido ya está registrado.",
+  invoiceUnpaid: "La boleta o factura se emite cuando el pago está confirmado.",
+  invoiceNumber: "Ingresa el folio del documento (solo números).",
+  invoiceDuplicate: "Ese folio ya está registrado en otro pedido con el mismo tipo de documento.",
   invoiceSame: "Ese folio ya es el registrado: no hay nada que corregir.",
   invoiceReplaceReason: "Escribe el motivo de la corrección (mínimo 3 caracteres).",
-  invoiceReplaceForbidden: "Solo el Administrador corrige el folio de una factura registrada.",
+  invoiceReplaceForbidden: "Solo el Administrador corrige un folio ya registrado.",
 } as const;
 
 export function money(amount: number): string {
@@ -271,20 +270,16 @@ export function refundState(refunds: readonly WorkflowRefund[]): OrderRefundStat
   return "failed";
 }
 
-// ── Factura ──────────────────────────────────────────────────────────────────
+// ── Boleta o factura ─────────────────────────────────────────────────────────
 
-/** El comprador pidió factura, el pago está confirmado y aún no hay folio. */
+/** Pago confirmado y aún sin folio: falta emitir la boleta o factura. */
 export function invoicePending(
   order: Pick<WorkflowOrder, "taxDocument" | "invoiceFolio" | "status">,
 ): boolean {
-  return (
-    order.taxDocument === "factura" &&
-    order.invoiceFolio === null &&
-    PAID_STATUSES.includes(order.status)
-  );
+  return order.invoiceFolio === null && PAID_STATUSES.includes(order.status);
 }
 
-/** Se puede emitir (o corregir) la factura: pedido con factura y pagado. */
+/** Se puede emitir (o corregir) la boleta o factura: pedido pagado. */
 export function invoiceAllowed(order: Pick<WorkflowOrder, "status">): boolean {
   return PAID_STATUSES.includes(order.status);
 }

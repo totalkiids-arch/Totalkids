@@ -97,7 +97,7 @@ describe.skipIf(!url)("POST /admin/orders/{id}/invoice (PostgreSQL real)", () =>
         const order = await invoiceOrder(db);
         for (const number of ["", "  ", "12a", "12-3", "12345678901", 123]) {
           expect(issues(await post(app, order.id, { number })), String(number)).toEqual({
-            number: "Ingresa el folio de la factura (solo números).",
+            number: "Ingresa el folio del documento (solo números).",
           });
         }
         const saved = await db.order.findUniqueOrThrow({ where: { id: order.id } });
@@ -105,25 +105,40 @@ describe.skipIf(!url)("POST /admin/orders/{id}/invoice (PostgreSQL real)", () =>
       });
     });
 
-    it("409 si es con boleta, si no está pagado o si ya está registrada", async () => {
+    it("registra el folio de una boleta (Totalmuebles emite ambas)", async () => {
       await run(async (db, app) => {
         const boleta = await createOrder(db, { status: "confirmed", payments: ["paid"] });
-        expectConflict(
-          await post(app, boleta.id, { number: folio() }),
-          "Este pedido es con boleta: el comprobante de Flow la reemplaza.",
-        );
+        const number = folio();
+        const res = await post(app, boleta.id, { number });
+        expect(res.status).toBe(201);
+        const saved = await db.order.findUniqueOrThrow({ where: { id: boleta.id } });
+        expect(saved.invoiceFolio).toBe(number);
+      });
+    });
+
+    it("el mismo folio sirve en una boleta y en una factura (series aparte)", async () => {
+      await run(async (db, app) => {
+        const shared = folio();
+        await invoiceOrder(db, { invoiceFolio: shared });
+        const boleta = await createOrder(db, { status: "confirmed", payments: ["paid"] });
+        expect((await post(app, boleta.id, { number: shared })).status).toBe(201);
+      });
+    });
+
+    it("409 si no está pagado o si ya está registrado", async () => {
+      await run(async (db, app) => {
         for (const status of ["pending_payment", "cancelled", "expired"] as const) {
           const unpaid = await createOrder(db, { status, document: "factura" });
           expectConflict(
             await post(app, unpaid.id, { number: folio() }),
-            "La factura se emite cuando el pago está confirmado.",
+            "La boleta o factura se emite cuando el pago está confirmado.",
           );
         }
         const done = await invoiceOrder(db, { invoiceFolio: folio() });
         for (const headers of [panelHeaders(admin), panelHeaders(operator)]) {
           expectConflict(
             await post(app, done.id, { number: folio() }, headers),
-            "La factura de este pedido ya está registrada.",
+            "El folio del documento de este pedido ya está registrado.",
           );
         }
       });
@@ -136,7 +151,7 @@ describe.skipIf(!url)("POST /admin/orders/{id}/invoice (PostgreSQL real)", () =>
         const order = await invoiceOrder(db);
         expectConflict(
           await post(app, order.id, { number: `0${taken}` }),
-          "Ese folio ya está registrado en otro pedido.",
+          "Ese folio ya está registrado en otro pedido con el mismo tipo de documento.",
           "number",
         );
         const saved = await db.order.findUniqueOrThrow({ where: { id: order.id } });
@@ -164,7 +179,7 @@ describe.skipIf(!url)("POST /admin/orders/{id}/invoice (PostgreSQL real)", () =>
         expect(res.status).toBe(403);
         expect(res.body).toMatchObject({
           code: "FORBIDDEN",
-          message: "Solo el Administrador corrige el folio de una factura registrada.",
+          message: "Solo el Administrador corrige un folio ya registrado.",
         });
       });
     });
@@ -214,7 +229,7 @@ describe.skipIf(!url)("POST /admin/orders/{id}/invoice (PostgreSQL real)", () =>
         await invoiceOrder(db, { invoiceFolio: taken });
         expectConflict(
           await post(app, order.id, { number: taken, replace: true, reason: "Folio mal digitado" }),
-          "Ese folio ya está registrado en otro pedido.",
+          "Ese folio ya está registrado en otro pedido con el mismo tipo de documento.",
           "number",
         );
         const saved = await db.order.findUniqueOrThrow({ where: { id: order.id } });

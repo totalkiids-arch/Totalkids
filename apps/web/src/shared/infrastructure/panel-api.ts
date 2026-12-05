@@ -241,7 +241,11 @@ export async function panelSend(
 }
 
 /** POST multipart (subida de imágenes) a /api/v1{path} con CSRF. Solo en Server Actions. */
-export async function panelSendForm(path: `/${string}`, form: FormData): Promise<PanelResponse> {
+export async function panelSendForm(
+  path: `/${string}`,
+  form: FormData,
+  method: "POST" | "PUT" = "POST",
+): Promise<PanelResponse> {
   const context = await requestContext();
   const jar = await cookies();
   const values = browserCookies(jar);
@@ -250,7 +254,7 @@ export async function panelSendForm(path: `/${string}`, form: FormData): Promise
     // Sin content-type: fetch arma el multipart con su boundary.
     const response = await apiFetch(`/api/v1${path}`, {
       ...context,
-      method: "POST",
+      method,
       timeoutMs: 30_000,
       headers: { cookie: cookieHeader(values), "x-csrf-token": token },
       body: form,

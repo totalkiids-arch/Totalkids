@@ -136,10 +136,12 @@ export async function OrderTrackingScreen({ id }: { id: string }) {
             <p className="text-sm text-text-secondary">
               Documento:{" "}
               {order.document === "boleta"
-                ? "boleta (tu comprobante de pago de Flow)."
+                ? order.invoice
+                  ? `boleta N° ${order.invoice.number}, enviada a tu correo.`
+                  : "boleta. Totalmuebles la emite y la envía a tu correo."
                 : order.invoice
                   ? `factura N° ${order.invoice.number}, enviada al correo para facturas.`
-                  : "factura. Total Kids la emite y la envía al correo para facturas."}
+                  : "factura. Totalmuebles la emite y la envía al correo para facturas."}
             </p>
           </section>
         </div>

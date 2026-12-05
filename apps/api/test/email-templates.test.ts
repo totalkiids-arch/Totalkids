@@ -326,7 +326,7 @@ describe("plantillas de correo", () => {
     }).text;
     expect(pickup).toContain("Retiro en taller: Taller, lun a vie 10 a 18 h");
     expect(pickup).toContain("Retiro en taller: Gratis");
-    expect(pickup).toContain("comprobante de pago de Flow es tu boleta");
+    expect(pickup).toContain("Totalmuebles emitirá tu boleta y te la enviaremos con su folio.");
     expect(pickup).not.toContain("costo del despacho");
   });
 

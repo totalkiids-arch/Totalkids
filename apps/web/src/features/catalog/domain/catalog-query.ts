@@ -3,15 +3,7 @@
  * mismo modelo sirve para leer la URL, armar enlaces y traducirse a la consulta
  * de la API (infrastructure/store-catalog-api.ts), que es quien la aplica.
  */
-import {
-  CATEGORIES,
-  LEVELS,
-  MATERIALS,
-  type CategorySlug,
-  type LevelId,
-  type MaterialSlug,
-  type ProductSummary,
-} from "./product";
+import { LEVELS, MATERIALS, type LevelId, type MaterialSlug, type ProductSummary } from "./product";
 
 export const SORT_OPTIONS = [
   { id: "relevancia", label: "Más relevantes" },
@@ -26,7 +18,8 @@ export const PAGE_SIZE = 9;
 
 export interface CatalogQuery {
   q: string;
-  category: CategorySlug | null;
+  /** Slug de una categoría del panel (las nuevas también); null = todas. */
+  category: string | null;
   levels: LevelId[];
   materials: MaterialSlug[];
   priceMin: number | null;
@@ -56,6 +49,9 @@ export interface CatalogPage {
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
+
+/** Forma de un slug de categoría de la API (minúsculas, números y guiones; hasta 80). */
+const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const list = (value: string | string[] | undefined): string[] =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
@@ -96,7 +92,7 @@ export function parseCatalogQuery(params: RawParams): CatalogQuery {
   const q = (first(params.q) ?? "").trim().slice(0, 100);
   return {
     q,
-    category: CATEGORIES.some((c) => c.slug === category) ? (category as CategorySlug) : null,
+    category: category && category.length <= 80 && CATEGORY_SLUG.test(category) ? category : null,
     levels: pick<LevelId>(
       list(params.nivel),
       LEVELS.map((l) => l.id),

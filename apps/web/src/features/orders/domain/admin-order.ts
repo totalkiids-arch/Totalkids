@@ -2,7 +2,7 @@
  * Pedidos tal como los muestra el panel (RF-27, RF-28, RF-32, RF-34), con los
  * datos de la API (LN-13). Dominio puro.
  *
- * Las reglas (transiciones permitidas, tope de reembolsos, factura pendiente…)
+ * Las reglas (transiciones permitidas, tope de reembolsos, boleta o factura pendiente…)
  * las calcula y aplica la API: el detalle ya trae las transiciones disponibles,
  * si se puede registrar la reposición y si un pago sin resolver bloquea. Aquí
  * solo hay tipos y textos.
@@ -35,6 +35,9 @@ export interface AdminOrderListItem {
   paymentStatus: OrderPaymentState;
   paymentLabel: string;
   deliveryMethod: DeliveryMethod;
+  /** Documento que pidió el comprador; Totalmuebles emite ambos. */
+  document: "boleta" | "factura";
+  /** Pagado y sin folio registrado: falta emitir la boleta o factura. */
   invoicePending: boolean;
   total: number;
 }

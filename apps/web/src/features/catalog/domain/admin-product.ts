@@ -46,6 +46,8 @@ export interface AdminImage {
   width: number | null;
   height: number | null;
   alt: string;
+  /** Zona de color marcada (PNG); null = la tienda no pinta esta foto. */
+  maskSrc: string | null;
 }
 
 /** Extra que la tienda puede ofrecer en un producto (armado, personalización…). */

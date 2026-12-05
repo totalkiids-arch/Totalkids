@@ -43,9 +43,13 @@ describe("parseCatalogQuery", () => {
     });
   });
 
+  it("acepta categorías nuevas creadas en el panel", () => {
+    expect(parseCatalogQuery({ categoria: "juegos-de-patio" }).category).toBe("juegos-de-patio");
+  });
+
   it("descarta valores desconocidos o inválidos", () => {
     const q = parseCatalogQuery({
-      categoria: "naves-espaciales",
+      categoria: "Naves Espaciales!",
       nivel: ["universidad", "transicion", "transicion"],
       orden: "aleatorio",
       pagina: "-4",

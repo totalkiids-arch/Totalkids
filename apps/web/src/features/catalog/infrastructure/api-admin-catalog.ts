@@ -190,6 +190,26 @@ export const apiAdminCatalog: AdminCatalog = {
     }
   },
 
+  async saveImageMask(productId, imageId, mask) {
+    const path = `/admin/products/${enc(productId)}/images/${enc(imageId)}/mask` as const;
+    try {
+      if (mask) {
+        const form = new FormData();
+        form.set("file", mask, "mascara.png");
+        await panelSendForm(path, form, "PUT");
+      } else {
+        await panelSend(path, { method: "DELETE" });
+      }
+      return { ok: true, value: null };
+    } catch (error) {
+      if (isPanelApiError(error) && error.status === 413) {
+        return fail({ form: "La zona marcada pesa más de 2 MB. Usa una foto más pequeña." });
+      }
+      const errors = businessErrors(error, "Esa foto ya no existe. Recarga la página.");
+      return fail({ form: errors.file ?? errors.form ?? "No se pudo guardar la zona de color." });
+    }
+  },
+
   async listCategories() {
     return toCategories(await panelGet("/admin/categories"));
   },

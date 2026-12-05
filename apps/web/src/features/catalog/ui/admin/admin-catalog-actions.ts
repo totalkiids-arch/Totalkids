@@ -54,6 +54,40 @@ const list = (max: number, items = 40) => z.array(z.string().max(max)).max(items
 const attempt = attemptPanel;
 const failed = isPanelFailure;
 
+// ── Zona de color de una foto ────────────────────────────────────────────────
+
+/** Resultado del editor de zona de color (lo llama el componente de cliente). */
+export type ImageMaskResult = { ok: true } | { ok: false; error: string };
+
+const ImageMaskForm = z.object({
+  productId: z.uuid(),
+  imageId: z.uuid(),
+});
+
+/**
+ * Guarda la zona de color que se marcó con la varita y el pincel (campo `mask`,
+ * PNG) o la quita (sin `mask`). La tienda pinta esa zona con el color elegido.
+ */
+export async function saveImageMaskAction(formData: FormData): Promise<ImageMaskResult> {
+  if (!(await canEdit("productos"))) return { ok: false, error: FORBIDDEN };
+  const parsed = ImageMaskForm.safeParse({
+    productId: formData.get("productId"),
+    imageId: formData.get("imageId"),
+  });
+  const mask = formData.get("mask");
+  if (!parsed.success || (mask !== null && !(mask instanceof Blob))) {
+    return { ok: false, error: UNREADABLE };
+  }
+  const result = await attempt(() =>
+    adminCatalog.saveImageMask(parsed.data.productId, parsed.data.imageId, mask),
+  );
+  if (failed(result)) return { ok: false, error: result.failed };
+  if (!result.ok) return { ok: false, error: result.errors.form ?? "No se pudo guardar." };
+  revalidatePath(`/admin/productos/${parsed.data.productId}`);
+  refreshStore();
+  return { ok: true };
+}
+
 // ── Productos ────────────────────────────────────────────────────────────────
 
 export interface ProductFormState {
