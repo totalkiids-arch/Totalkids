@@ -1,0 +1,127 @@
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
+import { recordSyncFailure, syncSource } from "../src/services/external-catalog/sync.js";
+import { buildTestApp } from "./helpers.js";
+import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
+
+// Catálogo externo JUNJI contra totalkids_test, en transacciones que se deshacen.
+const url = process.env.TEST_DATABASE_URL;
+
+const day = (n: number) => new Date(Date.UTC(2026, 11, n, 4));
+const scraped = (id: string, price: number | null, extra: Record<string, unknown> = {}) => ({
+  externalId: id,
+  url: `https://www.clicinnova.cl/${id}`,
+  name: `Mueble ${id} JUNJI`,
+  price,
+  ...extra,
+});
+
+describe.skipIf(!url)("catálogo externo JUNJI (PostgreSQL real)", () => {
+  const prisma = createPrismaClient(url ?? "");
+  let admin = "";
+  let operator = "";
+
+  beforeAll(async () => {
+    admin = (await panelSession(prisma, "admin")).token;
+    operator = (await panelSession(prisma, "operator")).token;
+  });
+  afterAll(() => prisma.$disconnect());
+
+  const run = (fn: (db: PrismaClient) => Promise<void>) => inRollback(prisma, fn);
+  const sync = (db: PrismaClient, items: unknown[], n: number) =>
+    syncSource(db, "clic_innova", items, { startedAt: day(n), now: day(n) });
+  const byId = async (db: PrismaClient, id: string) =>
+    db.externalProduct.findUniqueOrThrow({
+      where: { source_externalId: { source: "clic_innova", externalId: id } },
+      include: { priceHistory: { orderBy: { observedAt: "asc" } } },
+    });
+
+  it("detecta nuevos, cambios de precio y retirados, sin tocar lo descartado", async () => {
+    await run(async (db) => {
+      expect(
+        await sync(db, [scraped("a", 10000), scraped("b", 20000), scraped("c", null)], 1),
+      ).toMatchObject({ found: 3, created: 3, updated: 0, gone: 0 });
+      await db.externalProduct.update({
+        where: { source_externalId: { source: "clic_innova", externalId: "c" } },
+        data: { status: "discarded" },
+      });
+
+      // Día 2: a baja de precio, b desaparece, c sigue descartado.
+      expect(await sync(db, [scraped("a", 8000), scraped("c", null)], 2)).toMatchObject({
+        created: 0,
+        updated: 2,
+        gone: 1,
+      });
+      const a = await byId(db, "a");
+      expect(a).toMatchObject({ price: 8000, previousPrice: 10000, status: "new" });
+      expect(a.priceHistory.map((h) => h.price)).toEqual([10000, 8000]);
+      expect((await byId(db, "b")).status).toBe("gone");
+      expect((await byId(db, "c")).status).toBe("discarded");
+
+      // Día 3: b vuelve y queda nuevo otra vez.
+      await sync(db, [scraped("a", 8000), scraped("b", 20000), scraped("c", null)], 3);
+      expect((await byId(db, "b")).status).toBe("new");
+      expect((await byId(db, "a")).priceHistory).toHaveLength(2);
+    });
+  });
+
+  it("un sitio que de pronto no trae nada no marca todo como retirado", async () => {
+    await run(async (db) => {
+      await sync(db, [scraped("a", 10000)], 1);
+      expect(await sync(db, [], 2)).toMatchObject({ found: 0, gone: 0 });
+      expect((await byId(db, "a")).status).toBe("new");
+      const last = await db.externalSyncRun.findFirstOrThrow({
+        where: { source: "clic_innova" },
+        orderBy: { finishedAt: "desc" },
+      });
+      expect(last.status).toBe("error");
+    });
+  });
+
+  it("panel: lista con resumen por sitio, detalle y revisión con auditoría; solo Administrador", async () => {
+    await run(async (db) => {
+      await sync(db, [scraped("a", 10000), scraped("b", 20000)], 1);
+      await sync(db, [scraped("a", 9000), scraped("b", 20000)], 2);
+      await recordSyncFailure(db, "mobiland", "blocked", "robots.txt no permite /productos", {
+        startedAt: day(2),
+      });
+      const app = buildTestApp({ prisma: db });
+      const api = (path: string) => `/api/v1/admin/external-products${path}`;
+
+      const list = await request(app).get(api("?source=clic_innova")).set(panelHeaders(admin));
+      expect(list.status, JSON.stringify(list.body)).toBe(200);
+      expect(list.body.counts).toMatchObject({ new: 2 });
+      const a = (list.body.items as { name: string; priceDropped: boolean; id: string }[]).find(
+        (i) => i.name === "Mueble a JUNJI",
+      );
+      expect(a?.priceDropped).toBe(true);
+      const sources = list.body.sources as { source: string; lastRun: { status: string } | null }[];
+      expect(sources.find((s) => s.source === "mobiland")?.lastRun?.status).toBe("blocked");
+      expect(sources.find((s) => s.source === "clic_innova")?.lastRun?.status).toBe("ok");
+
+      const detail = await request(app)
+        .get(api(`/${a?.id ?? ""}`))
+        .set(panelHeaders(admin));
+      expect(detail.body.priceHistory.map((h: { price: number }) => h.price)).toEqual([
+        9000, 10000,
+      ]);
+
+      const patch = (status: string, token = admin) =>
+        request(app)
+          .patch(api(`/${a?.id ?? ""}`))
+          .set(panelHeaders(token))
+          .send({ status });
+      expect((await patch("discarded")).body.status).toBe("discarded");
+      expect((await patch("discarded")).status).toBe(409);
+      expect((await patch("imported")).status).toBe(422);
+      expect((await patch("reviewed", operator)).status).toBe(403);
+      expect((await request(app).get(api("")).set(panelHeaders(operator))).status).toBe(403);
+      const audit = await db.auditLog.findFirst({
+        where: { action: "external_product.status_changed", resourceId: a?.id ?? "" },
+      });
+      expect(audit).not.toBeNull();
+    });
+  });
+});

@@ -46,6 +46,7 @@ tags:
   - name: Formularios
   - name: Tienda
   - name: Panel - Catálogo
+  - name: Panel - Catálogo externo JUNJI
   - name: Panel - Pedidos
   - name: Panel - Resumen
   - name: Panel - Pagos
@@ -1435,6 +1436,95 @@ paths:
                   meta: { $ref: "#/components/schemas/PageMeta" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products:
+    get:
+      operationId: adminListExternalProducts
+      summary: Catálogo externo Línea JUNJI
+      description: |
+        Muebles JUNJI publicados por otros fabricantes (Montessori Kids Chile,
+        Clic Innova, Mobiland y Bracace), como referencia interna: nada de esto se
+        muestra en la tienda. La foto solo se enlaza. Los nuevos primero, luego
+        por última vez visto. `counts` por estado (con los filtros de empresa y
+        búsqueda) y `sources` con la última revisión de cada sitio.
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: source
+          in: query
+          schema: { $ref: "#/components/schemas/ExternalSource" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ExternalProductStatus" }
+        - {
+            name: q,
+            in: query,
+            description: Parte del nombre o del SKU,
+            schema: { type: string, maxLength: 80 },
+          }
+      responses:
+        "200":
+          description: Página de muebles externos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProductPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: adminGetExternalProduct
+      summary: Mueble externo con su historial de precios
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Mueble externo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProductDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    patch:
+      operationId: adminSetExternalProductStatus
+      summary: Revisar, descartar o volver a «nuevo» un mueble externo
+      description: |
+        `status`: `reviewed`, `discarded` o `new`. Lo descartado no vuelve a
+        aparecer como nuevo en las próximas revisiones. Un mueble ya pasado a la
+        tienda (`imported`) no cambia aquí (409). Auditoría
+        `external_product.status_changed` (área Catálogo).
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [new, reviewed, discarded] }
+      responses:
+        "200":
+          description: Mueble actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProduct" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/categories:
     get:
@@ -4953,6 +5043,118 @@ components:
       properties:
         status: { $ref: "#/components/schemas/ServiceRequestStatus" }
         note: { type: string, maxLength: 1000, description: '"" borra la nota' }
+    ExternalSource:
+      type: string
+      enum: [montessori_kids, clic_innova, mobiland, bracace]
+    ExternalProductStatus:
+      type: string
+      enum: [new, reviewed, imported, discarded, gone]
+    ExternalProduct:
+      type: object
+      required:
+        [
+          id,
+          source,
+          sourceLabel,
+          url,
+          name,
+          originCategory,
+          sku,
+          price,
+          previousPrice,
+          priceDropped,
+          currency,
+          priceNote,
+          dimensions,
+          materials,
+          imageUrl,
+          status,
+          statusLabel,
+          firstSeenAt,
+          lastSeenAt,
+          priceChangedAt,
+          importedProductId,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: "#/components/schemas/ExternalSource" }
+        sourceLabel: { type: string, example: Clic Innova }
+        url: { type: string, format: uri, description: Ficha en el sitio de origen }
+        name: { type: string }
+        originCategory: { type: [string, "null"] }
+        sku: { type: [string, "null"] }
+        price: { type: [integer, "null"], description: CLP; null = a cotizar }
+        previousPrice: { type: [integer, "null"] }
+        priceDropped: { type: boolean, description: Bajó respecto del precio anterior }
+        currency: { type: string, example: CLP }
+        priceNote: { type: [string, "null"], description: Aclaración del precio («Desde», «+ IVA») }
+        dimensions: { type: [string, "null"] }
+        materials: { type: [string, "null"] }
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+          description: Foto en el sitio de origen; solo se enlaza, no se descarga
+        status: { $ref: "#/components/schemas/ExternalProductStatus" }
+        statusLabel: { type: string, example: Nuevo }
+        firstSeenAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        priceChangedAt: { type: [string, "null"], format: date-time }
+        importedProductId:
+          type: [string, "null"]
+          format: uuid
+          description: Producto de la tienda creado a partir de este
+    ExternalProductDetail:
+      allOf:
+        - $ref: "#/components/schemas/ExternalProduct"
+        - type: object
+          required: [priceHistory]
+          properties:
+            priceHistory:
+              type: array
+              description: Del más reciente al más antiguo (hasta 20)
+              items:
+                type: object
+                required: [price, observedAt]
+                properties:
+                  price: { type: [integer, "null"] }
+                  observedAt: { type: string, format: date-time }
+    ExternalProductPage:
+      type: object
+      required: [items, meta, counts, sources]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ExternalProduct" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+        counts:
+          type: object
+          required: [new, reviewed, imported, discarded, gone]
+          properties:
+            new: { type: integer }
+            reviewed: { type: integer }
+            imported: { type: integer }
+            discarded: { type: integer }
+            gone: { type: integer }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source, label, domain, lastRun]
+            properties:
+              source: { $ref: "#/components/schemas/ExternalSource" }
+              label: { type: string }
+              domain: { type: string, example: clicinnova.cl }
+              lastRun:
+                oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [status, statusLabel, finishedAt, found, created, gone, error]
+                    properties:
+                      status: { type: string, enum: [ok, error, blocked] }
+                      statusLabel: { type: string }
+                      finishedAt: { type: string, format: date-time }
+                      found: { type: integer }
+                      created: { type: integer }
+                      gone: { type: integer }
+                      error: { type: [string, "null"] }
     AdminSubscriber:
       type: object
       required:
