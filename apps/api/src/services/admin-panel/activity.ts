@@ -60,7 +60,7 @@ const AREA_WHERE: Record<ActivityArea, Prisma.AuditLogWhereInput> = {
   reembolsos: { resourceType: "order", action: REFUND },
   pagos: { resourceType: "payment" },
   inventario: { resourceType: "product_variant" },
-  catalogo: { resourceType: { in: ["product", "category", "extra"] } },
+  catalogo: { resourceType: { in: ["product", "category", "extra", "external_product"] } },
   configuracion: { resourceType: { in: ["coupon", "banner", "shipping_zone", "settings"] } },
   contenido: { resourceType: "work" },
   solicitudes: { resourceType: "service_request" },
@@ -81,6 +81,7 @@ export function areaOf(row: Pick<AuditLog, "resourceType" | "action">): Activity
     case "product":
     case "category":
     case "extra":
+    case "external_product":
       return "catalogo";
     case "coupon":
     case "banner":
@@ -189,6 +190,8 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
     return `Ajuste de stock ${str(d.sku) ?? ""}: ${String(num(s.before))} → ${String(num(s.after))}`;
   },
   "product.created": "Producto creado",
+  "external_product.status_changed": "Catálogo externo JUNJI",
+  "external_product.imported": "Catálogo externo JUNJI: pasado a tu catálogo",
   "product.updated": "Producto editado",
   "product.deactivated": "Producto desactivado",
   "product_image.created": "Imagen agregada",

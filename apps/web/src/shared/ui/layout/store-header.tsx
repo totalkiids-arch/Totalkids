@@ -140,9 +140,10 @@ function CategoryPills() {
 /** Encabezado completo de la tienda, fiel a la maqueta aprobada. */
 /**
  * `cartLink` lo entrega la feature "cart" desde el layout (shared no depende de
- * features): el botón del carrito con su cantidad.
+ * features): el botón del carrito con su cantidad. `search`, la feature "catalog":
+ * el buscador con sugerencias; sin él queda el formulario simple.
  */
-export function StoreHeader({ cartLink }: { cartLink: ReactNode }) {
+export function StoreHeader({ cartLink, search }: { cartLink: ReactNode; search?: ReactNode }) {
   return (
     <>
       <RainbowStripe />
@@ -152,7 +153,7 @@ export function StoreHeader({ cartLink }: { cartLink: ReactNode }) {
           <Link href="/" aria-label="Total Kids, inicio" className="shrink-0 rounded-full">
             <Logo size="md" preload />
           </Link>
-          <SearchForm />
+          {search ?? <SearchForm />}
           <HeaderActions cartLink={cartLink} />
         </div>
         <CategoryPills />

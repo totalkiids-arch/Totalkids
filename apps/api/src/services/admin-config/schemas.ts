@@ -105,6 +105,7 @@ export const STORE_THEMES = [
   "fiestas-patrias",
   "invierno",
   "primavera",
+  "menta",
 ] as const;
 export type StoreThemeId = (typeof STORE_THEMES)[number];
 export const DEFAULT_STORE_THEME: StoreThemeId = "clasica";

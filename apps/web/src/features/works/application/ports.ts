@@ -22,7 +22,7 @@ export interface WorkAdmin {
   /** false si ya no existía. */
   remove(id: string): Promise<boolean>;
 
-  /** Una foto por llamada (cada una hasta 2 MB). Errores por campo: file, alt o form. */
+  /** Una foto (hasta 2 MB) o un video (hasta 50 MB) por llamada. Errores por campo: file, alt o form. */
   addPhoto(workId: string, photo: { file: File; alt: string }): Promise<WorkResult<WorkPhoto>>;
   updatePhotoAlt(workId: string, photoId: string, alt: string): Promise<WorkResult<WorkPhoto>>;
   movePhoto(workId: string, photoId: string, direction: "up" | "down"): Promise<boolean>;

@@ -57,11 +57,24 @@ describe("fotos", () => {
   it("acepta JPG, PNG y WebP de hasta 2 MB", () => {
     expect(validatePhotoFile({ type: "image/webp", size: 1000 })).toBeNull();
     expect(validatePhotoFile({ type: "image/gif", size: 1000 })).toBe(
-      "Formato no permitido: usa una imagen JPG, PNG o WebP.",
+      "Formato no permitido: usa una foto JPG, PNG o WebP o un video MP4, MOV o WebM.",
     );
     expect(validatePhotoFile({ type: "image/png", size: 0 })).toBe("El archivo está vacío.");
     expect(validatePhotoFile({ type: "image/jpeg", size: 2 * 1024 * 1024 + 1 })).toBe(
       "La imagen pesa más de 2 MB. Usa una más liviana.",
+    );
+  });
+
+  it("acepta videos MP4, MOV y WebM de hasta 50 MB", () => {
+    const MB = 1024 * 1024;
+    expect(validatePhotoFile({ type: "video/mp4", size: 30 * MB })).toBeNull();
+    expect(validatePhotoFile({ type: "video/quicktime", size: 5 * MB })).toBeNull();
+    expect(validatePhotoFile({ type: "video/webm", size: 50 * MB })).toBeNull();
+    expect(validatePhotoFile({ type: "video/mp4", size: 50 * MB + 1 })).toBe(
+      "El video pesa más de 50 MB. Usa uno más corto o más liviano.",
+    );
+    expect(validatePhotoFile({ type: "video/x-msvideo", size: MB })).toMatch(
+      /^Formato no permitido/,
     );
   });
 
@@ -74,7 +87,14 @@ describe("fotos", () => {
   });
 
   it("cupo de 8 fotos", () => {
-    const photo = { id: "1", src: "/a.webp", alt: "a", width: null, height: null };
+    const photo = {
+      id: "1",
+      kind: "image" as const,
+      src: "/a.webp",
+      alt: "a",
+      width: null,
+      height: null,
+    };
     expect(photosLeft({ photos: [] })).toBe(8);
     expect(photosLeft({ photos: Array.from({ length: 8 }, () => photo) })).toBe(0);
   });
@@ -88,7 +108,14 @@ describe("fotos", () => {
 
 describe("workStatus", () => {
   it("visible solo si está activo y tiene fotos", () => {
-    const photo = { id: "1", src: "/a.webp", alt: "a", width: null, height: null };
+    const photo = {
+      id: "1",
+      kind: "image" as const,
+      src: "/a.webp",
+      alt: "a",
+      width: null,
+      height: null,
+    };
     expect(workStatus({ active: true, photos: [photo] })).toBe("visible");
     expect(workStatus({ active: true, photos: [] })).toBe("no-photos");
     expect(workStatus({ active: false, photos: [photo] })).toBe("inactive");

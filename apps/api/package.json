@@ -10,6 +10,8 @@
     "worker": "node dist/worker.js",
     "worker:dev": "tsx watch src/worker.ts",
     "payments:run-once": "tsx src/scripts/run-payment-jobs.ts",
+    "catalog:scrape": "tsx src/scripts/scrape-external-catalog.ts",
+    "catalog:import": "tsx src/scripts/import-external-catalog.ts",
     "email:preview": "tsx src/scripts/email-preview.ts",
     "lint": "eslint .",
     "typecheck": "prisma generate && tsc --noEmit",

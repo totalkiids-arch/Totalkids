@@ -1,4 +1,4 @@
-import type { CatalogQuery } from "../domain/catalog-query";
+import { defaultSort, type CatalogQuery } from "../domain/catalog-query";
 
 type Field = "q" | "category" | "filters" | "sort";
 
@@ -23,7 +23,8 @@ export function QueryHiddenFields({
     if (query.priceMax !== null) fields.push(["precio_max", String(query.priceMax)]);
     if (query.onSale) fields.push(["ofertas", "1"]);
   }
-  if (keep.includes("sort") && query.sort !== "mas-vendidos") fields.push(["orden", query.sort]);
+  if (keep.includes("sort") && query.sort !== defaultSort(query.q))
+    fields.push(["orden", query.sort]);
   return (
     <>
       {fields.map(([name, value], index) => (

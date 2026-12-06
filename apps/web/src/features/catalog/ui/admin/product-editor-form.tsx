@@ -19,6 +19,7 @@ import {
 import { fieldId, isNewVariantId, type ProductFormValues } from "../../domain/admin-product-form";
 import { LEVELS, MATERIALS } from "../../domain/product";
 import { saveProductAction, type ProductFormState } from "./admin-catalog-actions";
+import { BeeswaxSeal } from "../beeswax-seal";
 import { ImagePicker } from "./image-picker";
 
 const NUMERIC = { inputMode: "numeric", autoComplete: "off" } as const;
@@ -171,6 +172,16 @@ export function ProductEditorForm({
                 options={MATERIALS.map((m) => ({ value: m.slug, label: m.label }))}
                 checked={values.materials}
               />
+              <div className="flex items-start gap-3 rounded-2xl bg-soft-yellow p-3.5">
+                <BeeswaxSeal className="w-14 shrink-0" />
+                <Checkbox
+                  name="beeswax"
+                  value="1"
+                  label="Sellado con cera de abeja"
+                  defaultChecked={values.beeswaxFinish}
+                  description="Muestra el sello sobre la foto principal y, en la descripción, cómo protege la cera a la madera. Márcalo solo en muebles de madera terminados con cera."
+                />
+              </div>
               <CheckboxGroup
                 legend="Nivel recomendado"
                 hint="Filtra el catálogo por nivel. Sin nivel, el producto solo aparece sin ese filtro."

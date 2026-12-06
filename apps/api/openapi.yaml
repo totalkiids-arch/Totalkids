@@ -46,6 +46,7 @@ tags:
   - name: Formularios
   - name: Tienda
   - name: Panel - Catálogo
+  - name: Panel - Catálogo externo JUNJI
   - name: Panel - Pedidos
   - name: Panel - Resumen
   - name: Panel - Pagos
@@ -133,9 +134,14 @@ paths:
         tiene unidades cargadas en el inventario, o `a_pedido` (se fabrica a pedido
         y se compra como reserva).
 
-        Búsqueda (`q`): sin tildes ni mayúsculas; todas las palabras (máx. 8) deben
-        aparecer en el nombre, el resumen, la descripción, la categoría o una
-        categoría adicional activa. `color` coincide si alguna variante activa
+        Búsqueda (`q`), por palabras (máx. 8): cada una debe aparecer en el nombre,
+        el resumen, la descripción, la categoría o una categoría adicional activa,
+        sin tildes ni mayúsculas, comparando como suena (z = s, v = b, sin h,
+        ll = y), en singular o plural o como sinónimo ("cama" también busca
+        "cuna"); o parecerse al nombre o la categoría (errores de tipeo, desde 4
+        letras). `relevance` ordena primero lo que tiene la palabra en el nombre,
+        luego en la categoría y luego en el resto; sin `q` equivale a
+        `best_selling`. `color` coincide si alguna variante activa
         tiene ese color (sin tildes ni mayúsculas). Los filtros de lista
         aceptan el parámetro repetido o separado por comas y coinciden con
         cualquiera de los valores. Un filtro de precio excluye los productos sin
@@ -193,7 +199,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [best_selling, price_asc, price_desc, newest]
+            enum: [relevance, best_selling, price_asc, price_desc, newest]
             default: best_selling
       responses:
         "200":
@@ -228,6 +234,45 @@ paths:
                         height: 800,
                       }
                 meta: { page: 1, pageSize: 20, total: 12, totalPages: 1 }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/suggest:
+    get:
+      operationId: suggestProducts
+      summary: Sugerencias del buscador mientras se escribe
+      description: |
+        Hasta 3 categorías activas cuyo nombre coincide con alguna palabra y los 5
+        productos más relevantes, con la misma búsqueda de `GET /products`
+        (`sort=relevance`). `total` es cuántos productos encuentra la búsqueda
+        completa. Con `q` vacío responde todo vacío.
+      tags: [Catálogo]
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+          example: mesas
+      responses:
+        "200":
+          description: Sugerencias
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [categories, products, total]
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      required: [slug, name]
+                      properties:
+                        slug: { type: string }
+                        name: { type: string }
+                  products:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProductSummary" }
+                  total: { type: integer, minimum: 0 }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /products/{slug}:
@@ -1196,7 +1241,10 @@ paths:
               type: object
               required: [file, alt]
               properties:
-                file: { type: string, format: binary, description: JPG, PNG o WebP de hasta 2 MB }
+                file:
+                  type: string
+                  format: binary
+                  description: Foto JPG, PNG o WebP de hasta 2 MB, o video MP4, MOV o WebM de hasta 50 MB
                 alt: { type: string, maxLength: 160, description: Texto alternativo (obligatorio) }
                 sortOrder: { type: integer, minimum: 0 }
                 variantId: { type: string, format: uuid, description: Variante de este producto }
@@ -1388,6 +1436,129 @@ paths:
                   meta: { $ref: "#/components/schemas/PageMeta" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products:
+    get:
+      operationId: adminListExternalProducts
+      summary: Catálogo externo Línea JUNJI
+      description: |
+        Muebles JUNJI publicados por otros fabricantes (Montessori Kids Chile,
+        Clic Innova, Mobiland y Bracace), como referencia interna: nada de esto se
+        muestra en la tienda. La foto solo se enlaza. Los nuevos primero, luego
+        por última vez visto. `counts` por estado (con los filtros de empresa y
+        búsqueda) y `sources` con la última revisión de cada sitio.
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: source
+          in: query
+          schema: { $ref: "#/components/schemas/ExternalSource" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ExternalProductStatus" }
+        - {
+            name: q,
+            in: query,
+            description: Parte del nombre o del SKU,
+            schema: { type: string, maxLength: 80 },
+          }
+      responses:
+        "200":
+          description: Página de muebles externos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProductPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: adminGetExternalProduct
+      summary: Mueble externo con su historial de precios
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Mueble externo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProductDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    patch:
+      operationId: adminSetExternalProductStatus
+      summary: Revisar, descartar o volver a «nuevo» un mueble externo
+      description: |
+        `status`: `reviewed`, `discarded` o `new`. Lo descartado no vuelve a
+        aparecer como nuevo en las próximas revisiones. Un mueble ya pasado a la
+        tienda (`imported`) no cambia aquí (409). Auditoría
+        `external_product.status_changed` (área Catálogo).
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [new, reviewed, discarded] }
+      responses:
+        "200":
+          description: Mueble actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalProduct" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products/{id}/draft:
+    post:
+      operationId: adminDraftFromExternalProduct
+      summary: Pasar un mueble externo a tu catálogo (borrador)
+      description: |
+        Crea un producto en BORRADOR en la categoría Línea JUNJI con el nombre,
+        las medidas y el precio sugerido del mueble externo, un SKU provisional
+        (`EXT-…`) y una descripción provisional. No copia las fotos ni el texto
+        del otro fabricante. Usa las mismas reglas que crear un producto en el
+        panel (auditoría `product.created`) y marca el mueble como
+        `imported` (auditoría `external_product.imported`). Ya pasado: 409.
+        Categoría Línea JUNJI inactiva o inexistente: 409. Sin cuerpo.
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      responses:
+        "201":
+          description: Borrador creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productId, externalProduct]
+                properties:
+                  productId: { type: string, format: uuid }
+                  externalProduct: { $ref: "#/components/schemas/ExternalProduct" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/categories:
     get:
@@ -2120,12 +2291,13 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: adminUploadWorkPhoto
-      summary: Subir una foto del trabajo (multipart)
+      summary: Subir una foto o un video del trabajo (multipart)
       description: |
-        Igual que las imágenes de producto: JPG, PNG o WebP verificados por sus
-        bytes iniciales, máximo 2 MB (413), nombre generado por el servidor.
-        Queda al final. Un trabajo admite hasta 8 fotos: la 9.ª responde 422
-        en `file`. Auditoría `work_photo.created`.
+        Foto: JPG, PNG o WebP verificados por sus bytes iniciales, máximo 2 MB
+        (413). Video: MP4/MOV (caja `ftyp`, se guarda como .mp4) o WebM, máximo
+        50 MB (413), sin medidas. Nombre generado por el servidor; queda al
+        final. Un trabajo admite hasta 8 fotos y videos: el 9.º responde 422 en
+        `file`. Auditoría `work_photo.created`.
       x-roles: [admin]
       tags: [Panel - Contenido]
       security: [{ panelSession: [], csrfCookie: [] }]
@@ -3195,6 +3367,7 @@ components:
           colors,
           price,
           compareAtPrice,
+          priceVaries,
           onSale,
           featured,
           availability,
@@ -3227,6 +3400,9 @@ components:
         compareAtPrice:
           type: [integer, "null"]
           description: Precio anterior de la variante más barata, si está en oferta.
+        priceVaries:
+          type: boolean
+          description: Las variantes tienen precios distintos; price es el precio "desde".
         onSale: { type: boolean }
         featured: { type: boolean }
         availability: { type: string, enum: [en_stock, a_pedido] }
@@ -3237,7 +3413,18 @@ components:
       allOf:
         - $ref: "#/components/schemas/ProductSummary"
         - type: object
-          required: [description, dimensions, optionName, leadTime, specs, images, variants, extras]
+          required:
+            [
+              description,
+              dimensions,
+              optionName,
+              leadTime,
+              beeswaxFinish,
+              specs,
+              images,
+              variants,
+              extras,
+            ]
           properties:
             description: { type: string }
             dimensions: { type: [string, "null"] }
@@ -3247,6 +3434,9 @@ components:
             leadTime:
               type: [string, "null"]
               description: Plazo de fabricación a pedido; null = plazo general de la tienda.
+            beeswaxFinish:
+              type: boolean
+              description: Sellado con cera de abeja; la ficha muestra el sello y explica cómo protege.
             specs:
               type: array
               items:
@@ -3438,6 +3628,7 @@ components:
           leadTime,
           status,
           featured,
+          beeswaxFinish,
           publishedAt,
           createdAt,
           updatedAt,
@@ -3465,6 +3656,7 @@ components:
         leadTime: { type: [string, "null"] }
         status: { type: string, enum: [draft, active, inactive] }
         featured: { type: boolean }
+        beeswaxFinish: { type: boolean }
         publishedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -3565,6 +3757,9 @@ components:
           description: Obligatorio con más de una variante activa.
         leadTime: { type: [string, "null"], maxLength: 60 }
         featured: { type: boolean }
+        beeswaxFinish:
+          type: boolean
+          description: Sellado con cera de abeja (por defecto false al crear).
         status: { type: string, enum: [draft, active, inactive] }
         categoryId: { type: string, format: uuid }
         additionalCategoryIds: { type: array, maxItems: 10, items: { type: string, format: uuid } }
@@ -4634,9 +4829,13 @@ components:
         sortOrder: { type: integer }
     WorkPhoto:
       type: object
-      required: [id, url, alt, width, height, sortOrder]
+      required: [id, kind, url, alt, width, height, sortOrder]
       properties:
         id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [image, video]
+          description: Foto o video; un video no trae medidas.
         url: { type: string, example: "http://localhost:4000/uploads/works/0193….webp" }
         alt: { type: string, maxLength: 160 }
         width: { type: [integer, "null"] }
@@ -4705,8 +4904,9 @@ components:
           maxItems: 8
           items:
             type: object
-            required: [url, alt, width, height]
+            required: [kind, url, alt, width, height]
             properties:
+              kind: { type: string, enum: [image, video] }
               url: { type: string }
               alt: { type: string }
               width: { type: [integer, "null"] }
@@ -4775,7 +4975,7 @@ components:
         reservationMinutes: { type: integer, minimum: 1, maximum: 120 }
     StoreThemeId:
       type: string
-      enum: [clasica, navidad, pascua, ano-nuevo, fiestas-patrias, invierno, primavera]
+      enum: [clasica, navidad, pascua, ano-nuevo, fiestas-patrias, invierno, primavera, menta]
     AdminStoreTheme:
       type: object
       required: [theme, themes, updatedAt]
@@ -4877,6 +5077,118 @@ components:
       properties:
         status: { $ref: "#/components/schemas/ServiceRequestStatus" }
         note: { type: string, maxLength: 1000, description: '"" borra la nota' }
+    ExternalSource:
+      type: string
+      enum: [montessori_kids, clic_innova, mobiland, bracace]
+    ExternalProductStatus:
+      type: string
+      enum: [new, reviewed, imported, discarded, gone]
+    ExternalProduct:
+      type: object
+      required:
+        [
+          id,
+          source,
+          sourceLabel,
+          url,
+          name,
+          originCategory,
+          sku,
+          price,
+          previousPrice,
+          priceDropped,
+          currency,
+          priceNote,
+          dimensions,
+          materials,
+          imageUrl,
+          status,
+          statusLabel,
+          firstSeenAt,
+          lastSeenAt,
+          priceChangedAt,
+          importedProductId,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: "#/components/schemas/ExternalSource" }
+        sourceLabel: { type: string, example: Clic Innova }
+        url: { type: string, format: uri, description: Ficha en el sitio de origen }
+        name: { type: string }
+        originCategory: { type: [string, "null"] }
+        sku: { type: [string, "null"] }
+        price: { type: [integer, "null"], description: CLP; null = a cotizar }
+        previousPrice: { type: [integer, "null"] }
+        priceDropped: { type: boolean, description: Bajó respecto del precio anterior }
+        currency: { type: string, example: CLP }
+        priceNote: { type: [string, "null"], description: Aclaración del precio («Desde», «+ IVA») }
+        dimensions: { type: [string, "null"] }
+        materials: { type: [string, "null"] }
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+          description: Foto en el sitio de origen; solo se enlaza, no se descarga
+        status: { $ref: "#/components/schemas/ExternalProductStatus" }
+        statusLabel: { type: string, example: Nuevo }
+        firstSeenAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        priceChangedAt: { type: [string, "null"], format: date-time }
+        importedProductId:
+          type: [string, "null"]
+          format: uuid
+          description: Producto de la tienda creado a partir de este
+    ExternalProductDetail:
+      allOf:
+        - $ref: "#/components/schemas/ExternalProduct"
+        - type: object
+          required: [priceHistory]
+          properties:
+            priceHistory:
+              type: array
+              description: Del más reciente al más antiguo (hasta 20)
+              items:
+                type: object
+                required: [price, observedAt]
+                properties:
+                  price: { type: [integer, "null"] }
+                  observedAt: { type: string, format: date-time }
+    ExternalProductPage:
+      type: object
+      required: [items, meta, counts, sources]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ExternalProduct" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+        counts:
+          type: object
+          required: [new, reviewed, imported, discarded, gone]
+          properties:
+            new: { type: integer }
+            reviewed: { type: integer }
+            imported: { type: integer }
+            discarded: { type: integer }
+            gone: { type: integer }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source, label, domain, lastRun]
+            properties:
+              source: { $ref: "#/components/schemas/ExternalSource" }
+              label: { type: string }
+              domain: { type: string, example: clicinnova.cl }
+              lastRun:
+                oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [status, statusLabel, finishedAt, found, created, gone, error]
+                    properties:
+                      status: { type: string, enum: [ok, error, blocked] }
+                      statusLabel: { type: string }
+                      finishedAt: { type: string, format: date-time }
+                      found: { type: integer }
+                      created: { type: integer }
+                      gone: { type: integer }
+                      error: { type: [string, "null"] }
     AdminSubscriber:
       type: object
       required:

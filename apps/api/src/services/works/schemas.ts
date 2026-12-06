@@ -13,8 +13,15 @@ export const WORK_DESCRIPTION_MAX = 300;
 export const WORK_COMMUNE_MAX = 60;
 export const WORK_ORDER_MIN = 1;
 export const WORK_ORDER_MAX = 99;
-/** Fotos por trabajo: la tienda muestra los que tienen al menos una. */
+/** Fotos y videos por trabajo: la tienda muestra los que tienen al menos uno. */
 export const WORK_PHOTOS_MAX = 8;
+/** Un video pesa más que una foto (2 MB): hasta 50 MB, unos 30 s en 1080p. */
+export const WORK_VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+/** Cuerpo multipart completo de la subida: el video más los campos de texto. */
+export const WORK_MEDIA_UPLOAD_MAX_BYTES = WORK_VIDEO_MAX_BYTES + 64 * 1024;
+export const WORK_VIDEO_TOO_LARGE = "El video pesa más de 50 MB. Usa uno más corto o más liviano.";
+export const WORK_MEDIA_FORMAT_NOT_ALLOWED =
+  "Formato no permitido: usa una foto JPG, PNG o WebP o un video MP4, MOV o WebM.";
 export const WORK_PHOTO_ALT_MAX = IMAGE_ALT_MAX;
 
 export const workParams = z.object({ id: z.uuid("Identificador inválido") });

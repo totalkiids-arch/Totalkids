@@ -6,3 +6,4 @@ export { WorkEditorScreen } from "./ui/work-editor-screen";
 export { WorkPhotosDialog } from "./ui/work-photos-dialog";
 export { WorkSlide } from "./ui/work-slide";
 export { WorksScreen } from "./ui/works-screen";
+export { uploadWorkMedia } from "./ui/work-media-upload";

@@ -8,13 +8,18 @@ import { Button } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/form";
 
 import {
+  isVideoFile,
+  MEDIA_ACCEPT,
   PHOTO_ALT_MAX,
-  PHOTO_TYPES,
   PUBLISH_NOTICE,
   validatePhotoAlt,
   validatePhotoFile,
 } from "../domain/work";
-import { uploadWorkPhotoAction, uploadWorkPhotosFormAction } from "./work-actions";
+import {
+  uploadWorkPhotoAction,
+  uploadWorkPhotosFormAction,
+  type PhotoUploadResult,
+} from "./work-actions";
 
 interface Pending {
   key: string;
@@ -27,10 +32,37 @@ interface Pending {
 }
 
 /**
- * Subida de varias fotos con su texto alternativo. Con JavaScript, cada foto
- * se envía por separado (una Server Action por archivo, como máximo 2 MB cada
- * una) y se ve el avance; sin JavaScript, el formulario envía todo junto con
- * un solo texto alternativo (conviene subir de a una).
+ * Envía un video a la ruta de subida (las Server Actions admiten hasta 3 MB) e
+ * informa el porcentaje enviado. Responde como uploadWorkPhotoAction.
+ */
+function uploadVideo(
+  workId: string,
+  form: FormData,
+  onProgress: (percent: number) => void,
+): Promise<PhotoUploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/panel/trabajos/${encodeURIComponent(workId)}/medios`);
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      const body = xhr.response as PhotoUploadResult | null;
+      if (body && typeof body === "object" && "ok" in body) resolve(body);
+      else reject(new Error(`HTTP ${String(xhr.status)}`));
+    };
+    xhr.onerror = () => reject(new Error("Sin conexión"));
+    xhr.send(form);
+  });
+}
+
+/**
+ * Subida de varias fotos y videos con su texto alternativo. Con JavaScript,
+ * cada archivo se envía por separado y se ve el avance: las fotos (hasta 2 MB)
+ * por una Server Action, los videos (hasta 50 MB) por la ruta de subida. Sin
+ * JavaScript, el formulario envía las fotos juntas con un solo texto
+ * alternativo (conviene subir de a una); los videos necesitan JavaScript.
  */
 export function PhotoUploader({ workId, left }: { workId: string; left: number }) {
   const router = useRouter();
@@ -48,7 +80,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
   if (left === 0) {
     return (
       <p className="font-bold text-text-secondary">
-        Este trabajo ya tiene 8 fotos, el máximo. Elimina una para subir otra.
+        Este trabajo ya tiene 8 fotos o videos, el máximo. Elimina uno para subir otro.
       </p>
     );
   }
@@ -59,7 +91,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
     const list = [...(files ?? [])];
     if (list.length > left) {
       setFormError(
-        `Puedes agregar ${left} foto${left === 1 ? "" : "s"} más (máximo 8 por trabajo). Elige menos.`,
+        `Puedes agregar ${left} archivo${left === 1 ? "" : "s"} más (máximo 8 fotos o videos por trabajo). Elige menos.`,
       );
       if (inputRef.current) inputRef.current.value = "";
       setPending([]);
@@ -97,7 +129,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
     }));
     setPending(checked);
     if (checked.some((p) => p.fileError || p.altError)) {
-      setFormError("Revisa las fotos marcadas: cada una necesita una descripción.");
+      setFormError("Revisa los archivos marcados: cada uno necesita una descripción.");
       return;
     }
 
@@ -105,14 +137,20 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
     const failed: Pending[] = [];
     let uploaded = 0;
     for (const [index, photo] of checked.entries()) {
-      setMessage(`Subiendo foto ${String(index + 1)} de ${String(checked.length)}…`);
+      const video = isVideoFile(photo.file);
+      const label = `Subiendo ${video ? "video" : "foto"} ${String(index + 1)} de ${String(checked.length)}`;
+      setMessage(`${label}…`);
       update(photo.key, { status: "uploading" });
       const form = new FormData();
       form.set("workId", workId);
       form.set("file", photo.file, photo.file.name);
       form.set("alt", photo.alt);
       try {
-        const result = await uploadWorkPhotoAction(form);
+        const result = video
+          ? await uploadVideo(workId, form, (percent) =>
+              setMessage(`${label}… ${String(percent)} %`),
+            )
+          : await uploadWorkPhotoAction(form);
         if (result.ok) {
           uploaded += 1;
           continue;
@@ -127,7 +165,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
         failed.push({
           ...photo,
           status: "error",
-          fileError: "No pudimos subir esta foto. Revisa tu conexión e intenta de nuevo.",
+          fileError: "No pudimos subir este archivo. Revisa tu conexión e intenta de nuevo.",
         });
       }
     }
@@ -136,8 +174,8 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
     if (inputRef.current) inputRef.current.value = "";
     setMessage(
       failed.length === 0
-        ? `${String(uploaded)} foto${uploaded === 1 ? " subida" : "s subidas"}.`
-        : `${String(uploaded)} de ${String(checked.length)} fotos subidas. Revisa las que quedaron abajo.`,
+        ? `${String(uploaded)} archivo${uploaded === 1 ? " subido" : "s subidos"}.`
+        : `${String(uploaded)} de ${String(checked.length)} archivos subidos. Revisa los que quedaron abajo.`,
     );
     router.refresh();
   }
@@ -157,7 +195,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={inputId} className="text-sm font-extrabold">
-          Agregar fotos
+          Agregar fotos o videos
         </label>
         <input
           ref={inputRef}
@@ -165,7 +203,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
           type="file"
           name="file"
           multiple
-          accept={PHOTO_TYPES.join(",")}
+          accept={MEDIA_ACCEPT}
           disabled={busy}
           aria-describedby={`${inputId}-ayuda${formError ? ` ${inputId}-error` : ""}`}
           aria-invalid={formError ? true : undefined}
@@ -178,7 +216,8 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
           </p>
         ) : null}
         <p id={`${inputId}-ayuda`} className="text-[13px] text-text-secondary">
-          JPG, PNG o WebP de hasta 2 MB cada una. Puedes agregar {left} más (máximo 8 por trabajo).
+          Fotos JPG, PNG o WebP de hasta 2 MB y videos MP4, MOV o WebM de hasta 50 MB (unos 30
+          segundos). Puedes agregar {left} más (máximo 8 por trabajo).
         </p>
       </div>
 
@@ -189,12 +228,24 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
               key={photo.key}
               className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[8rem_1fr]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:), no optimizable */}
-              <img
-                src={photo.preview}
-                alt=""
-                className="aspect-[4/3] w-full rounded-md object-cover sm:w-32"
-              />
+              {isVideoFile(photo.file) ? (
+                <video
+                  src={photo.preview}
+                  muted
+                  playsInline
+                  controls
+                  preload="metadata"
+                  aria-label="Vista previa del video"
+                  className="aspect-[4/3] w-full rounded-md bg-brand-navy object-cover sm:w-32"
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:), no optimizable */
+                <img
+                  src={photo.preview}
+                  alt=""
+                  className="aspect-[4/3] w-full rounded-md object-cover sm:w-32"
+                />
+              )}
               <div className="flex min-w-0 flex-col gap-2">
                 <p className="truncate text-sm font-bold">
                   {photo.file.name}
@@ -204,7 +255,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
                   <p className="text-sm font-bold text-brand-red">{photo.fileError}</p>
                 ) : null}
                 <TextField
-                  label={`Descripción de la foto ${String(index + 1)}`}
+                  label={`Descripción ${isVideoFile(photo.file) ? "del video" : "de la foto"} ${String(index + 1)}`}
                   name="alt"
                   value={photo.alt}
                   onChange={(event) =>
@@ -212,7 +263,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
                   }
                   maxLength={PHOTO_ALT_MAX}
                   error={photo.altError ?? undefined}
-                  hint="Describe lo que se ve para quien no puede ver la foto. Ej.: «Sala con cunas de madera y alfombra»."
+                  hint="Describe lo que se ve para quien no puede verlo. Ej.: «Sala con cunas de madera y alfombra»."
                   disabled={busy}
                   required
                 />
@@ -235,7 +286,7 @@ export function PhotoUploader({ workId, left }: { workId: string; left: number }
       </p>
       <div>
         <Button type="submit" disabled={busy}>
-          {busy ? "Subiendo…" : "Subir fotos"}
+          {busy ? "Subiendo…" : "Subir"}
         </Button>
       </div>
     </form>

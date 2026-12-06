@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { ProductBadgeTone } from "../domain/product";
 import type { ProductDetail } from "../domain/product-detail";
+import { BeeswaxSeal } from "./beeswax-seal";
 import { ProductPhoto } from "./product-photo";
 
 const BADGE_TONE: Record<ProductBadgeTone, string> = {
@@ -14,7 +15,7 @@ const BADGE_TONE: Record<ProductBadgeTone, string> = {
 };
 
 type ProductGalleryProps = {
-  product: Pick<ProductDetail, "badge" | "categories" | "images">;
+  product: Pick<ProductDetail, "badge" | "beeswaxFinish" | "categories" | "images">;
 };
 
 /** Foto principal y miniaturas para cambiarla. Con una sola foto no hay miniaturas. */
@@ -22,6 +23,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
   const [index, setIndex] = useState(0);
   const image = product.images[index] ?? null;
   const showJunji = product.categories.includes("junji");
+  const showBeeswax = product.beeswaxFinish;
 
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
@@ -39,6 +41,9 @@ export function ProductGallery({ product }: ProductGalleryProps) {
           </span>
         ) : null}
         <ProductPhoto image={image} sizes="(min-width: 1024px) 640px, 92vw" preload />
+        {showBeeswax ? (
+          <BeeswaxSeal className="absolute right-4 bottom-4 z-10 size-28 -rotate-8 sm:right-5 sm:bottom-5 sm:size-36" />
+        ) : null}
       </div>
 
       {product.images.length > 1 ? (

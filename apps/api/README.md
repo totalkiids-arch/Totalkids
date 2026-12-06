@@ -456,6 +456,36 @@ Fotos de trabajos hechos (salas, jardines, dormitorios) que el Administrador sub
 - **Historial:** todo queda en `audit_log` con `resourceType: "work"` (`work.created|updated|activated|deactivated|reordered|deleted`, `work_photo.created|updated|reordered|deleted`) y se ve en Actividad con el área **«contenido»**, nueva, porque un trabajo realizado no es configuración de la tienda sino material que se publica. Los banners siguen en «configuracion».
 - **Rutas** en [`routes/admin-works.ts`](src/routes/admin-works.ts) y `GET /works` en [`routes/store.ts`](src/routes/store.ts). Tests en `test/admin-works.db.test.ts`; los permisos de cada operación los recorre `test/rbac-contract.db.test.ts` desde el contrato.
 
+## Catálogo externo Línea JUNJI
+
+Muebles JUNJI publicados por otros fabricantes, como **referencia interna** del panel (sección «Catálogo externo JUNJI», solo Administrador): nada de esto se muestra en la tienda y la foto solo se enlaza. La lógica está en [`services/external-catalog/`](src/services/external-catalog/).
+
+**Se entrega listo: los sitios se revisan UNA vez, las hace el equipo, no el cliente.** El resultado queda en [`data/catalogo-externo-junji.json`](data/catalogo-externo-junji.json) (en el repositorio) y en el servidor se carga una vez en la base de datos. La tienda nunca consulta esos sitios.
+
+| Paso                            | Quién                | Comando                                                                                 |
+| ------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| 1. Revisar los sitios           | Equipo (ya hecho)    | `pnpm --filter @totalkids/api catalog:scrape` (no usa la base de datos; unos 3 minutos) |
+| 2. Cargar el archivo en la base | Una vez, al instalar | `pnpm --filter @totalkids/api catalog:import`                                           |
+
+- `catalog:scrape --source clic_innova` vuelve a revisar solo ese sitio y conserva los demás en el archivo. Cada sitio guarda su propia fecha de revisión.
+- `catalog:import` usa la misma sincronización que una revisión en vivo: volver a correrlo no duplica nada y respeta lo que el Administrador ya descartó o pasó a su catálogo.
+
+**Revisión del 5 de diciembre de 2026:**
+
+| Sitio                 | Cómo se lee                                                                        | Muebles | Precios       |
+| --------------------- | ---------------------------------------------------------------------------------- | ------- | ------------- |
+| Clic Innova           | Jumpseller: fichas con «junji» en el mapa del sitio, bloque schema.org de cada una | 12      | Sí            |
+| Mobiland              | Una página: la categoría «Muebles educacionales JUNJI»                             | 5       | Sí            |
+| Bracace               | Listado de la categoría «Mobiliario JUNJI» (varias páginas)                        | 41      | No: a cotizar |
+| Montessori Kids Chile | Shopify: `/products.json`, lo que dice «JUNJI» en nombre, etiquetas o tipo         | 0       | —             |
+
+Montessori Kids respondió «demasiadas solicitudes» (429) a nuestro lector en cada intento, incluso esperando lo que pide: queda como «el sitio no permitió la lectura» y no se insiste ni se disfraza el lector de navegador. Algunos sitios etiquetan como JUNJI productos que no son muebles (textiles, artículos de enfermería): el Administrador los descarta en el panel.
+
+- **Lectura responsable** (`fetcher.ts`): respeta `robots.txt`, espera 3 s entre páginas del mismo sitio, se presenta como `TotalKidsCatalogo/1.0`, solo https y sin seguir redirecciones a otro sitio. Ante un 429 espera lo que pide el sitio (hasta 2 min) y reintenta una vez. Ante 401/403, una verificación anti-bots o un 429 repetido se detiene y no se intenta saltar.
+- **Sincronización** (`sync.ts`): nuevos, cambios de precio (con historial y precio anterior), retirados (`gone`) y los que vuelven. Lo descartado sigue descartado. Un sitio que de pronto no trae nada queda como error, sin marcar todo como retirado.
+- **Panel:** `GET /admin/external-products` (filtros `source`, `status`, `q`; resumen por sitio en `sources`) y `GET/PATCH /admin/external-products/{id}` (revisar, descartar o volver a nuevo, con auditoría). Solo Administrador.
+- **Pasar a la tienda:** `POST /admin/external-products/{id}/draft` crea un borrador en Línea JUNJI con nombre, medidas, precio sugerido y un SKU provisional `EXT-…`, usando el mismo `createProduct` del panel. No copia fotos ni texto del otro fabricante. Un mueble se pasa una sola vez.
+
 ## Panel admin (LN-16)
 
 Configuración, solicitudes, suscriptores, reportes, exportaciones CSV, usuarios y roles, y las lecturas que necesitan las demás pantallas del panel (RF-21, RF-28 a RF-31, RF-34; RN-02; RNF-01). Todo va bajo `/admin`, detrás de `requirePanel`, con `requireRole` por ruta, CSRF en las escrituras y `validated()`. Cada escritura deja su fila en `audit_log` con actor, antes/después y `requestId`. Las reglas y los textos son los de los dominios del panel en `apps/web/src/features/*/domain` (UI-13 y UI-14), así la parte 2 muestra lo que devuelve la API.

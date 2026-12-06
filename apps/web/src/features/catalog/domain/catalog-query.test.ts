@@ -64,11 +64,29 @@ describe("parseCatalogQuery", () => {
 
 describe("toQueryString", () => {
   it("es el inverso de parseCatalogQuery y omite valores por defecto", () => {
-    const original = query({ q: "baúl", levels: ["sala-cuna", "nivel-medio"], page: 3 });
+    const original = query({
+      q: "baúl",
+      levels: ["sala-cuna", "nivel-medio"],
+      sort: "relevancia",
+      page: 3,
+    });
     const qs = toQueryString(original);
     expect(qs).toBe("?q=ba%C3%BAl&nivel=sala-cuna&nivel=nivel-medio&pagina=3");
     expect(parseCatalogQuery(Object.fromEntries(groupParams(qs)))).toEqual(original);
     expect(toQueryString(EMPTY_QUERY)).toBe("");
+  });
+});
+
+describe("orden por defecto", () => {
+  it("con búsqueda ordena por relevancia; sin búsqueda, por más vendidos", () => {
+    expect(parseCatalogQuery({ q: "mesa" }).sort).toBe("relevancia");
+    expect(parseCatalogQuery({}).sort).toBe("mas-vendidos");
+    // Sin búsqueda, "relevancia" no aplica.
+    expect(parseCatalogQuery({ orden: "relevancia" }).sort).toBe("mas-vendidos");
+    // Un orden elegido se respeta y se conserva en la URL.
+    const cheap = parseCatalogQuery({ q: "mesa", orden: "menor-precio" });
+    expect(cheap.sort).toBe("menor-precio");
+    expect(toQueryString(cheap)).toBe("?q=mesa&orden=menor-precio");
   });
 });
 

@@ -1,4 +1,4 @@
-import type { CatalogPage, CatalogQuery } from "../domain/catalog-query";
+import type { CatalogPage, CatalogQuery, SearchSuggestions } from "../domain/catalog-query";
 import type { ProductSummary } from "../domain/product";
 import type { ProductDetail } from "../domain/product-detail";
 
@@ -7,6 +7,8 @@ export interface ProductCatalog {
   listFeatured(): Promise<ProductSummary[]>;
   /** Búsqueda, filtros, orden y paginación (RF-01, RF-02). */
   search(query: CatalogQuery): Promise<CatalogPage>;
+  /** Sugerencias del buscador mientras se escribe: categorías y productos más relevantes. */
+  suggest(q: string): Promise<SearchSuggestions>;
   /** Ficha de un producto activo (RF-03, RF-04); null si no existe o está inactivo. */
   getBySlug(slug: string): Promise<ProductDetail | null>;
   /** Productos que complementan al indicado, sin incluirlo. */

@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { serverEnv } from "@/shared/config/server-env";
 import { apiFetch } from "@/shared/infrastructure/api-client";
 
 import type { ProductCatalog } from "../application/product-catalog";
@@ -9,10 +10,12 @@ import type { ProductSummary } from "../domain/product";
 import {
   ApiProductDetail,
   ApiProductPage,
+  ApiSuggestions,
   pickRelated,
   toApiSearch,
   toCatalogPage,
   toDetail,
+  toSuggestions,
   toSummary,
 } from "./store-catalog-api";
 
@@ -75,7 +78,7 @@ async function listAll(): Promise<ProductSummary[]> {
       ApiProductPage,
       await getJson(`/products?sort=best_selling&pageSize=100&page=${page}`),
     );
-    items.push(...body.items.map(toSummary));
+    items.push(...body.items.map((item) => toSummary(item, serverEnv.API_URL)));
     if (page >= body.meta.totalPages) break;
   }
   return items;
@@ -97,23 +100,30 @@ export const apiProductCatalog: ProductCatalog = {
         ApiProductPage,
         await getJson("/products?featured=true&sort=best_selling&pageSize=12"),
       );
-      return body.items.map(toSummary);
+      return body.items.map((item) => toSummary(item, serverEnv.API_URL));
     }),
 
   async search(query) {
     const first = toCatalogPage(
       parse(ApiProductPage, await getJson(`/products?${toApiSearch(query)}`)),
+      serverEnv.API_URL,
     );
     // Una página fuera de rango muestra la última, como antes.
     if (first.items.length > 0 || first.total === 0 || query.page <= first.pageCount) return first;
     return toCatalogPage(
       parse(ApiProductPage, await getJson(`/products?${toApiSearch(query, first.pageCount)}`)),
+      serverEnv.API_URL,
     );
+  },
+
+  async suggest(q) {
+    const body = await getJson(`/products/suggest?q=${encodeURIComponent(q)}`);
+    return toSuggestions(parse(ApiSuggestions, body), serverEnv.API_URL);
   },
 
   async getBySlug(slug) {
     const body = await getJson(`/products/${encodeURIComponent(slug)}`);
-    return body === null ? null : toDetail(parse(ApiProductDetail, body));
+    return body === null ? null : toDetail(parse(ApiProductDetail, body), serverEnv.API_URL);
   },
 
   listRelated: (slug, limit) => orEmpty(async () => pickRelated(await listAll(), slug, limit)),

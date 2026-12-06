@@ -284,6 +284,8 @@ describe.skipIf(!url)("catálogo público (PostgreSQL real)", () => {
       colors: ["Blanco", "Azul marino"],
       price: 120_000,
       compareAtPrice: null,
+      // Variantes a 120.000 y 150.000: la tienda muestra "Desde".
+      priceVaries: true,
       onSale: false,
       featured: false,
       availability: "en_stock",
@@ -294,6 +296,7 @@ describe.skipIf(!url)("catálogo público (PostgreSQL real)", () => {
     expect(baul).toMatchObject({
       price: 50_000,
       compareAtPrice: 60_000,
+      priceVaries: false,
       onSale: true,
       availability: "a_pedido",
       image: null,
@@ -315,6 +318,51 @@ describe.skipIf(!url)("catálogo público (PostgreSQL real)", () => {
     expect(slugs(await get("/products?q=RESISTENTE"))).toEqual(["cuna-alta-junji"]);
     expect(slugs(await get("/products?q=cojin%20mesa"))).toEqual([]);
     expect(slugs(await get("/products?q=inexistente"))).toEqual([]);
+  });
+
+  it("búsqueda inteligente: plural, como suena, errores de tipeo y sinónimos", async () => {
+    // Plural → singular.
+    expect(slugs(await get("/products?q=baules"))).toEqual(["baul-montessori"]);
+    // Como suena: z = s.
+    expect(slugs(await get("/products?q=meza"))).toEqual(["mesa-redonda"]);
+    // Errores de tipeo en el nombre.
+    expect(slugs(await get("/products?q=montesori"))).toEqual(["baul-montessori"]);
+    expect(slugs(await get("/products?q=almacenamieto")).sort()).toEqual([
+      "baul-montessori",
+      "mesa-redonda",
+    ]);
+    expect(slugs(await get("/products?q=cunna"))).toContain("cuna-alta-junji");
+    // Sinónimo: "organizador" encuentra el baúl.
+    expect(slugs(await get("/products?q=organizador"))).toEqual(["baul-montessori"]);
+    // Palabras cortas no se aproximan: "xyz" no encuentra nada.
+    expect(slugs(await get("/products?q=xyz"))).toEqual([]);
+  });
+
+  it("ordena por relevancia: primero lo que tiene la palabra en el nombre", async () => {
+    expect(slugs(await get("/products?q=cuna&sort=relevance"))).toEqual([
+      "cuna-alta-junji",
+      "cojin-algodon",
+    ]);
+    // Sin búsqueda, relevancia equivale a más vendidos.
+    expect(slugs(await get("/products?sort=relevance"))).toEqual(
+      slugs(await get("/products?sort=best_selling")),
+    );
+  });
+
+  it("GET /products/suggest: categorías y productos más relevantes con el total", async () => {
+    const res = await get("/products/suggest?q=cunas");
+    expect(res.status).toBe(200);
+    expect(res.body.categories).toEqual([{ slug: "cat-cunas", name: "Cunas y camas" }]);
+    expect(res.body.products.map((p: { slug: string }) => p.slug)).toEqual([
+      "cuna-alta-junji",
+      "cojin-algodon",
+    ]);
+    expect(res.body.total).toBe(2);
+    expect((await get("/products/suggest?q=%20")).body).toEqual({
+      categories: [],
+      products: [],
+      total: 0,
+    });
   });
 
   it("los comodines de la búsqueda se toman literales", async () => {

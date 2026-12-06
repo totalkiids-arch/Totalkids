@@ -73,6 +73,12 @@ const LN16_PATHS = Object.keys(LN16_ROLES);
 /** Lecturas públicas de la tienda que se configuran en el panel (LN-16). */
 const LN16_PUBLIC_PATHS = ["/store-theme", "/banners", "/works"];
 /** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
+/** Catálogo externo Línea JUNJI: solo Administrador. */
+const EXTERNAL_CATALOG_PATHS = [
+  "/admin/external-products",
+  "/admin/external-products/{id}",
+  "/admin/external-products/{id}/draft",
+];
 const MONITORING_PATHS = [
   "/page-views",
   "/admin/monitoring/page-views",
@@ -100,6 +106,7 @@ const IMPLEMENTED = new Set([
   "/auth/password-reset/confirm",
   // LN-05
   "/products",
+  "/products/suggest",
   "/products/{slug}",
   "/categories",
   // LN-14
@@ -130,6 +137,8 @@ const IMPLEMENTED = new Set([
   ...MONITORING_PATHS,
   // Trabajos realizados
   ...WORKS_PATHS,
+  // Catálogo externo Línea JUNJI
+  ...EXTERNAL_CATALOG_PATHS,
 ]);
 
 function operations() {
@@ -234,6 +243,23 @@ describe("contrato OpenAPI", () => {
       for (const { method, op } of operations().filter((o) => o.path === path)) {
         expect(op["x-roles"], `${method} ${path}`).toEqual(["admin"]);
         expect(op.tags, `${method} ${path}`).toEqual(["Panel - Contenido"]);
+      }
+    }
+  });
+
+  it("el catálogo externo JUNJI es solo para Administrador y responde esquemas reales", () => {
+    for (const path of EXTERNAL_CATALOG_PATHS) {
+      const ops = operations().filter((o) => o.path === path);
+      expect(ops.length, path).toBeGreaterThan(0);
+      for (const { method, op } of ops) {
+        const where = `${method.toUpperCase()} ${path}`;
+        expect(op["x-roles"], where).toEqual(["admin"]);
+        expect(op.security, where).toEqual(
+          MUTATING.has(method) ? [{ panelSession: [], csrfCookie: [] }] : [{ panelSession: [] }],
+        );
+        const responses = op.responses as Json;
+        const ok = (responses["200"] ?? responses["201"]) as Json | undefined;
+        expect(JSON.stringify(ok?.content ?? null), where).toContain("#/components/schemas/");
       }
     }
   });

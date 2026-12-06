@@ -32,6 +32,64 @@ function ContactLine({ icon, children }: { icon: ReactNode; children: ReactNode 
   );
 }
 
+const DEVELOPER = { name: "Cosmo Software", url: "https://portafolioweb-inky.vercel.app/" };
+
+/**
+ * Crédito del proyecto al pie: una píldora con los colores de la tienda que
+ * lleva al portafolio de Cosmo Software (pestaña nueva). La franja arcoíris
+ * de arriba repite la de la cabecera para cerrar la página.
+ */
+function DeveloperCredit() {
+  return (
+    <div className="bg-black/20">
+      <div aria-hidden className="flex h-1">
+        {[
+          "bg-brand-red",
+          "bg-logo-orange",
+          "bg-brand-yellow",
+          "bg-logo-green",
+          "bg-logo-sky",
+          "bg-brand-purple",
+        ].map((color) => (
+          <span key={color} className={`flex-1 ${color}`} />
+        ))}
+      </div>
+      <div className="mx-auto flex max-w-7xl justify-center px-4 py-4 sm:px-6">
+        <a
+          href={DEVELOPER.url}
+          target="_blank"
+          rel="noopener"
+          className="group inline-flex items-center gap-3 rounded-full border-2 border-navy-line bg-brand-navy py-1.5 pr-4 pl-1.5 text-[13px] text-on-dark-muted hover:border-brand-yellow focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow motion-safe:transition-[transform,border-color] motion-safe:hover:-translate-y-0.5"
+        >
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-yellow text-brand-navy motion-safe:transition-transform motion-safe:group-hover:rotate-45"
+          >
+            <svg viewBox="0 0 24 24" className="size-4.5" fill="currentColor">
+              <path d="M12 2.5c.5 4.8 2.7 7 7.5 7.5-4.8.5-7 2.7-7.5 7.5-.5-4.8-2.7-7-7.5-7.5 4.8-.5 7-2.7 7.5-7.5Z" />
+              <circle cx="19" cy="19" r="1.6" />
+              <circle cx="5" cy="4.5" r="1.2" />
+            </svg>
+          </span>
+          <span>
+            Proyecto creado por{" "}
+            <strong className="font-extrabold text-white group-hover:text-brand-yellow">
+              {DEVELOPER.name}
+            </strong>
+          </span>
+          <span
+            aria-hidden
+            className="text-brand-yellow motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+          >
+            ↗
+          </span>
+          <span className="sr-only">(se abre en una pestaña nueva)</span>
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function StoreFooter() {
   const year = new Date().getFullYear();
   return (
@@ -76,11 +134,7 @@ export function StoreFooter() {
           </p>
         </div>
       </div>
-      <p className="px-4 pb-4 text-center">
-        <Link href="/suscripcion" className="rounded text-brand-yellow hover:underline">
-          Suscribirme o darme de baja del newsletter
-        </Link>
-      </p>
+      <DeveloperCredit />
     </footer>
   );
 }

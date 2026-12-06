@@ -21,6 +21,7 @@ import { requirePanel } from "./middleware/panel-auth.js";
 import { globalLimiter } from "./middleware/rate-limit.js";
 import { requestId } from "./middleware/request-id.js";
 import { adminCatalogRouter } from "./routes/admin-catalog.js";
+import { adminExternalCatalogRouter } from "./routes/admin-external-catalog.js";
 import { adminConfigRouter } from "./routes/admin-config.js";
 import { adminDeskRouter } from "./routes/admin-desk.js";
 import { adminEmailsRouter } from "./routes/admin-emails.js";
@@ -184,6 +185,8 @@ export function createApp({
   v1.use("/admin", requirePanel(prisma, isProduction));
   v1.use(adminEmailsRouter(prisma));
   v1.use(adminCatalogRouter(prisma, storage));
+  // Catálogo externo Línea JUNJI: muebles de otros fabricantes como referencia.
+  v1.use(adminExternalCatalogRouter(prisma));
   v1.use(adminOrdersRouter(prisma));
   // Panel admin (LN-16): configuración, solicitudes, reportes, usuarios y lecturas.
   v1.use(adminConfigRouter(prisma));

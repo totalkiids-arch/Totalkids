@@ -1,7 +1,11 @@
 import type { StoreThemeId } from "./store-theme";
 
-/** Plantillas con ambientación de campaña (la clásica no la tiene). */
-export type CampaignThemeId = Exclude<StoreThemeId, "clasica">;
+/** Plantillas solo de color, sin ambientación de campaña (todo el año). */
+const COLOR_ONLY_THEMES = ["clasica", "menta"] as const;
+type ColorOnlyThemeId = (typeof COLOR_ONLY_THEMES)[number];
+
+/** Plantillas con ambientación de campaña (la clásica y la menta no la tienen). */
+export type CampaignThemeId = Exclude<StoreThemeId, ColorOnlyThemeId>;
 
 /** Textos de campaña: franja superior y diapositiva principal de la portada. */
 export interface StoreCampaign {
@@ -101,5 +105,7 @@ const CAMPAIGNS: Record<CampaignThemeId, StoreCampaign> = {
 };
 
 export function campaignFor(theme: StoreThemeId): StoreCampaign | null {
-  return theme === "clasica" ? null : CAMPAIGNS[theme];
+  return (COLOR_ONLY_THEMES as readonly string[]).includes(theme)
+    ? null
+    : CAMPAIGNS[theme as CampaignThemeId];
 }

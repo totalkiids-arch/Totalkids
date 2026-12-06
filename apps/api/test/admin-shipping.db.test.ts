@@ -4,6 +4,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
+import { STORE_THEMES } from "../src/services/admin-config/schemas.js";
 import { buildTestApp } from "./helpers.js";
 import { createOrder } from "./order-fixtures.js";
 import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
@@ -275,6 +276,16 @@ describe.skipIf(!url)(
         expect(
           await db.auditLog.count({ where: { action: "settings.theme_changed" } }),
         ).toBeGreaterThan(0);
+      });
+    });
+
+    it("la base acepta todas las plantillas que ofrece la API (incluida la menta)", async () => {
+      await scenario(async ({ send }) => {
+        for (const theme of STORE_THEMES) {
+          const res = await send("put", "/admin/store-theme", { theme });
+          expect(res.status, `${theme}: ${JSON.stringify(res.body)}`).toBe(200);
+          expect(res.body.theme).toBe(theme);
+        }
       });
     });
   },

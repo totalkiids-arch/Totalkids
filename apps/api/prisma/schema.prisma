@@ -147,34 +147,38 @@ enum ProductStatus {
 }
 
 model Product {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  categoryId  String        @map("category_id") @db.Uuid
-  name        String        @db.VarChar(160)
-  slug        String        @unique @db.VarChar(120)
-  summary     String?       @db.VarChar(400)
-  description String        @default("")
+  id            String        @id @default(uuid(7)) @db.Uuid
+  categoryId    String        @map("category_id") @db.Uuid
+  name          String        @db.VarChar(160)
+  slug          String        @unique @db.VarChar(120)
+  summary       String?       @db.VarChar(400)
+  description   String        @default("")
   /// Niveles o edades: sala_cuna, nivel_medio, transicion, adultos.
-  ageGroups   String[]      @default([]) @map("age_groups")
-  materials   String[]      @default([])
+  ageGroups     String[]      @default([]) @map("age_groups")
+  materials     String[]      @default([])
   /// Medidas en texto ("60 × 40 × 50 cm").
-  dimensions  String?       @db.VarChar(200)
+  dimensions    String?       @db.VarChar(200)
   /// Ficha técnica: pares etiqueta–valor.
-  specs       Json          @default("[]")
+  specs         Json          @default("[]")
   /// Qué se elige entre variantes ("Tamaño", "Color"); null con una sola variante.
-  optionName  String?       @map("option_name") @db.VarChar(40)
+  optionName    String?       @map("option_name") @db.VarChar(40)
   /// Plazo de fabricación a pedido ("3 a 5 días hábiles"); null = plazo general de la tienda.
   /// Se copia en order_items.lead_time al comprar una línea a pedido.
-  leadTime    String?       @map("lead_time") @db.VarChar(60)
-  status      ProductStatus @default(draft)
-  featured    Boolean       @default(false)
+  leadTime      String?       @map("lead_time") @db.VarChar(60)
+  /// Terminación sellada con cera de abeja: la ficha muestra el sello y la explicación.
+  beeswaxFinish Boolean       @default(false) @map("beeswax_finish")
+  status        ProductStatus @default(draft)
+  featured      Boolean       @default(false)
   /// Fecha de publicación; null mientras no se publica.
-  publishedAt DateTime?     @map("published_at") @db.Timestamptz(3)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   category             Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   additionalCategories ProductCategory[]
   variants             ProductVariant[]
+  /// Muebles externos que se pasaron a la tienda desde este producto.
+  externalSources      ExternalProduct[]
   images               ProductImage[]
   extras               ProductExtra[]
 
@@ -461,16 +465,23 @@ model Work {
   @@map("works")
 }
 
-/// Foto de un trabajo realizado (de 1 a 8 por trabajo), con texto alternativo.
+enum WorkMediaKind {
+  image
+  video
+}
+
+/// Foto o video de un trabajo realizado (de 1 a 8 por trabajo), con texto alternativo.
 model WorkPhoto {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  workId    String   @map("work_id") @db.Uuid
-  url       String   @db.VarChar(500)
-  alt       String   @db.VarChar(160)
+  id        String        @id @default(uuid(7)) @db.Uuid
+  workId    String        @map("work_id") @db.Uuid
+  /// Foto o video. Los videos no traen medidas.
+  kind      WorkMediaKind @default(image)
+  url       String        @db.VarChar(500)
+  alt       String        @db.VarChar(160)
   width     Int?
   height    Int?
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
 
@@ -1140,5 +1151,114 @@ model PageViewDay {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([day, path])
+  /// El reporte suma por rango de días.
+  @@index([day], map: "page_views_daily_day_idx")
   @@map("page_views_daily")
+}
+
+/// Sitios de fabricantes con Línea JUNJI que se revisan (catálogo externo).
+enum ExternalSource {
+  montessori_kids
+  clic_innova
+  mobiland
+  bracace
+
+  @@map("external_source")
+}
+
+enum ExternalProductStatus {
+  /// Recién encontrado, sin revisar.
+  new
+  reviewed
+  /// Pasado al catálogo de la tienda (como borrador).
+  imported
+  /// No sirve: no vuelve a aparecer como nuevo.
+  discarded
+  /// Ya no aparece en el sitio de origen.
+  gone
+
+  @@map("external_product_status")
+}
+
+enum ExternalSyncStatus {
+  ok
+  error
+  /// El sitio no permite la lectura (robots.txt o verificación anti-bots).
+  blocked
+
+  @@map("external_sync_status")
+}
+
+/// Mueble JUNJI publicado por otro fabricante, como referencia interna del
+/// panel. Solo datos públicos del producto: la foto se enlaza, no se descarga,
+/// y nada de esto se muestra en la tienda.
+model ExternalProduct {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  source            ExternalSource
+  /// Identificador del producto en el sitio de origen (id o parte de la URL).
+  externalId        String                @map("external_id") @db.VarChar(160)
+  url               String                @db.VarChar(500)
+  name              String                @db.VarChar(200)
+  /// Categoría en el sitio de origen ("Sala cuna").
+  originCategory    String?               @map("origin_category") @db.VarChar(120)
+  sku               String?               @db.VarChar(80)
+  /// CLP; null = a cotizar (el sitio no publica precio).
+  price             Int?
+  /// Precio anterior al último cambio, para marcar "bajó de precio".
+  previousPrice     Int?                  @map("previous_price")
+  currency          String                @default("CLP") @db.Char(3)
+  /// Aclaración del precio tal como aparece ("Desde", "+ IVA").
+  priceNote         String?               @map("price_note") @db.VarChar(120)
+  dimensions        String?               @db.VarChar(200)
+  materials         String?               @db.VarChar(200)
+  /// Foto principal en el sitio de origen: solo se enlaza.
+  imageUrl          String?               @map("image_url") @db.VarChar(500)
+  status            ExternalProductStatus @default(new)
+  firstSeenAt       DateTime              @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime              @map("last_seen_at") @db.Timestamptz(3)
+  priceChangedAt    DateTime?             @map("price_changed_at") @db.Timestamptz(3)
+  /// Producto de la tienda creado a partir de este (borrador).
+  importedProductId String?               @map("imported_product_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  importedProduct Product?              @relation(fields: [importedProductId], references: [id], onDelete: SetNull)
+  priceHistory    ExternalPriceChange[]
+
+  @@unique([source, externalId])
+  @@index([status])
+  @@index([source, status])
+  @@map("external_products")
+}
+
+/// Cada precio distinto observado de un mueble externo.
+model ExternalPriceChange {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  externalProductId String   @map("external_product_id") @db.Uuid
+  /// null = a cotizar.
+  price             Int?
+  observedAt        DateTime @map("observed_at") @db.Timestamptz(3)
+
+  externalProduct ExternalProduct @relation(fields: [externalProductId], references: [id], onDelete: Cascade)
+
+  @@index([externalProductId, observedAt])
+  @@map("external_price_changes")
+}
+
+/// Cada revisión de un sitio: resultado y conteos, para el resumen del panel.
+model ExternalSyncRun {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  source     ExternalSource
+  startedAt  DateTime           @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime           @map("finished_at") @db.Timestamptz(3)
+  status     ExternalSyncStatus
+  found      Int                @default(0)
+  created    Int                @default(0)
+  updated    Int                @default(0)
+  gone       Int                @default(0)
+  /// Motivo del error o del bloqueo, sin datos sensibles.
+  error      String?            @db.VarChar(500)
+
+  @@index([source, startedAt])
+  @@map("external_sync_runs")
 }

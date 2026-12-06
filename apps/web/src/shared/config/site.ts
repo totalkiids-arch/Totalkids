@@ -5,6 +5,9 @@
  */
 export const site = {
   name: "Total Kids",
+  /** Razón social y RUT del responsable (políticas, datos personales). */
+  legalName: "[RAZÓN SOCIAL]",
+  rut: "[RUT]",
   tagline: "Aprender jugando",
   description:
     "Mobiliario infantil para hogares, jardines y colegios. Espacios a la medida de los niños.",

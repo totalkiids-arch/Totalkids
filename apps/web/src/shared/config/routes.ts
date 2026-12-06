@@ -110,6 +110,13 @@ export const adminNav = [
     icon: "box",
     section: "inventario",
   },
+  {
+    href: "/admin/catalogo-externo",
+    label: "Catálogo externo JUNJI",
+    group: "Tienda",
+    icon: "box",
+    section: "catalogo-externo",
+  },
   { href: "/admin/cupones", label: "Cupones", group: "Tienda", icon: "tag", section: "cupones" },
   {
     href: "/admin/despacho",

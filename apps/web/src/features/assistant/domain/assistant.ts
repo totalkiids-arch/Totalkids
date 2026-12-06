@@ -94,8 +94,12 @@ export function topicAnswer(topic: TopicId, contact: ContactInfo): Answer {
       };
     case "changes":
       return {
-        text: "Aquí están las condiciones de cambios y garantía. Si tienes un problema con tu mueble, escríbenos.",
-        links: [{ label: "Cambios y garantía", href: "/politicas#cambios" }, REQUEST_FORM],
+        text: "Tienes 10 días desde que recibes tu compra para retractarte y 6 meses de garantía legal si el mueble tiene una falla. Si tienes un problema, escríbenos.",
+        links: [
+          { label: "Retracto y cambios", href: "/politicas#cambios" },
+          { label: "Garantía", href: "/politicas#garantia" },
+          REQUEST_FORM,
+        ],
       };
   }
 }

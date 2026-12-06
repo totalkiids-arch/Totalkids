@@ -1,15 +1,8 @@
-import Image from "next/image";
+import type { WorkPhoto } from "../domain/work";
+import { WorkMedia } from "./work-media";
 
-/**
- * Las fotos de la API llegan como "/uploads/…" (rewrite de Next hacia la API):
- * son locales para next/image, que las optimiza (WebP/AVIF al ancho pedido)
- * sin configuración extra. Una URL absoluta (otro almacenamiento) se muestra
- * tal cual, porque next/image solo optimiza orígenes declarados en remotePatterns.
- */
-export const optimizable = (src: string) => src.startsWith("/");
-
-/** Miniatura de la lista del panel (primera foto del trabajo), o un recuadro vacío. */
-export function WorkThumb({ photo }: { photo: { src: string; alt: string } | null }) {
+/** Miniatura de la lista del panel (primera foto o video del trabajo), o un recuadro vacío. */
+export function WorkThumb({ photo }: { photo: Pick<WorkPhoto, "kind" | "src" | "alt"> | null }) {
   if (!photo) {
     return (
       <span className="flex h-14 w-20 items-center justify-center rounded-md bg-cream text-xs font-bold text-text-secondary">
@@ -18,14 +11,8 @@ export function WorkThumb({ photo }: { photo: { src: string; alt: string } | nul
     );
   }
   return (
-    <Image
-      src={photo.src}
-      alt={photo.alt}
-      width={80}
-      height={56}
-      sizes="80px"
-      unoptimized={!optimizable(photo.src)}
-      className="h-14 w-20 rounded-md object-cover"
-    />
+    <span className="relative block h-14 w-20 overflow-hidden rounded-md bg-cream">
+      <WorkMedia media={photo} sizes="80px" preview />
+    </span>
   );
 }

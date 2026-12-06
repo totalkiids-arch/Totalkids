@@ -375,6 +375,19 @@ describe.skipIf(!url)("/admin/products (PostgreSQL real)", () => {
         });
       }));
 
+    it("el sello de cera de abeja parte apagado y se marca al editar", () =>
+      scenario(async ({ create, patch }) => {
+        const product = await create();
+        expect(product.body.beeswaxFinish).toBe(false);
+        const variant = product.body.variants[0] as { id: string; sku: string; price: number };
+        const res = await patch(product.body.id, {
+          beeswaxFinish: true,
+          variants: [{ id: variant.id, sku: variant.sku, price: variant.price }],
+        });
+        expect(res.status).toBe(200);
+        expect(res.body.beeswaxFinish).toBe(true);
+      }));
+
     it("el stock de una variante existente no se cambia al editar el producto", () =>
       scenario(async ({ create, patch }) => {
         const product = await create();

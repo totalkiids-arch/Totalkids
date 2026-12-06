@@ -7,6 +7,7 @@ export const STORE_THEMES = [
   "fiestas-patrias",
   "invierno",
   "primavera",
+  "menta",
 ] as const;
 
 export type StoreThemeId = (typeof STORE_THEMES)[number];
@@ -62,6 +63,12 @@ export const storeThemes: readonly StoreTheme[] = [
     name: "Primavera",
     description: "Verdes frescos, coral y flores para una tienda luminosa.",
     season: "Septiembre / noviembre",
+  },
+  {
+    id: "menta",
+    name: "Menta",
+    description: "Fondo verde menta con puntitos y tarjetas blancas, sin decoración de campaña.",
+    season: "Todo el año",
   },
 ] as const;
 

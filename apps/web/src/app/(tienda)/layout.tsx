@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { TitoAssistant, WhatsAppButton } from "@/features/assistant";
 import { PageViewTracker } from "@/features/monitoring";
 import { CartLink } from "@/features/cart";
+import { SearchBox } from "@/features/catalog";
 import {
   getStoreTheme,
   SeasonalGarland,
@@ -17,6 +18,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   return (
     <StoreShell
       cartLink={<CartLink />}
+      search={<SearchBox />}
       assistant={
         <>
           <TitoAssistant />

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cheapestOption,
   clampQuantity,
   discountPercent,
   findVariant,
@@ -8,6 +9,7 @@ import {
   isMadeToOrder,
   lineTotal,
   maxQuantity,
+  pricesVary,
   stockStatus,
   validatePersonalization,
   type ProductVariant,
@@ -19,6 +21,7 @@ const variant = (v: Partial<ProductVariant>): ProductVariant => ({
   price: 100000,
   compareAtPrice: null,
   available: 5,
+  swatch: null,
   ...v,
 });
 
@@ -96,5 +99,28 @@ describe("validatePersonalization", () => {
 
   it("un extra sin personalización no se valida", () => {
     expect(validatePersonalization({ personalization: null }, "")).toBeNull();
+  });
+});
+
+describe("precio según la opción", () => {
+  it("marca la opción más barata cuando los precios varían", () => {
+    const desk = {
+      variants: [
+        variant({ option: "Madera natural", price: 119990 }),
+        variant({ option: "Blanco", price: 89990 }),
+      ],
+    };
+    expect(pricesVary(desk)).toBe(true);
+    expect(cheapestOption(desk)).toBe("Blanco");
+  });
+
+  it("no marca nada si todas cuestan lo mismo o falta precio", () => {
+    const same = { variants: [variant({ option: "Azul" }), variant({ option: "Rojo" })] };
+    expect(pricesVary(same)).toBe(false);
+    expect(cheapestOption(same)).toBeNull();
+    const pending = {
+      variants: [variant({ option: "Azul", price: null }), variant({ option: "Rojo" })],
+    };
+    expect(cheapestOption(pending)).toBeNull();
   });
 });

@@ -72,6 +72,10 @@
   --animate-hit: hit 1s ease-out infinite;
   --animate-twinkle: twinkle 1.8s ease-in-out infinite;
   --animate-drip: drip 2.2s ease-in infinite;
+  /* Abeja del sello «Sellado con cera de abeja» (features/catalog/ui/beeswax-seal.tsx) */
+  --animate-bee-hover: bee-hover 2.4s ease-in-out infinite;
+  --animate-wing-left: wing-left 0.16s ease-in-out infinite alternate;
+  --animate-wing-right: wing-right 0.16s ease-in-out infinite alternate;
   /* Barra de avance del carrusel: la duración se fija en línea */
   --animate-progress: progress linear both;
 
@@ -194,6 +198,40 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  @keyframes bee-hover {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(-4deg);
+    }
+    25% {
+      transform: translate(2px, -3px) rotate(0deg);
+    }
+    50% {
+      transform: translate(0, -5px) rotate(4deg);
+    }
+    75% {
+      transform: translate(-2px, -2px) rotate(0deg);
+    }
+  }
+
+  @keyframes wing-left {
+    from {
+      transform: rotate(12deg);
+    }
+    to {
+      transform: rotate(-22deg);
+    }
+  }
+
+  @keyframes wing-right {
+    from {
+      transform: rotate(-12deg);
+    }
+    to {
+      transform: rotate(22deg);
     }
   }
 
@@ -485,6 +523,22 @@
   --color-dots: #cfdfa7;
 }
 
+/* Menta: solo colores (sin campaña). Fondo #92F1C3 con puntitos #5FEAA0 y
+   tarjetas blancas. El texto secundario se oscurece para mantener 4,5:1. */
+.store-theme--menta {
+  --color-background: #92f1c3;
+  --color-dots: #5feaa0;
+  --color-border: #74dcaa;
+  --color-text-secondary: #4a5468;
+  --color-cream: #e3fbef;
+  --color-soft-green: #d4f8e6;
+}
+
+.theme-preview--menta {
+  background: linear-gradient(145deg, #92f1c3 0 48%, #5feaa0 48% 70%, #ffffff 70%);
+  color: #1f2a44;
+}
+
 .theme-preview--clasica {
   background: linear-gradient(145deg, #fff3cc 0 47%, #e6f0ff 47% 70%, #f4eafa 70%);
   color: #1f2a44;
@@ -714,10 +768,10 @@
 /* Ambientación completa de campaña (features/themes/ui/seasonal-decor.tsx).
    Todo es decorativo: aria-hidden, sin eventos y sin movimiento con
    prefers-reduced-motion. Los SVG van como data URI con colores fijos. */
-.store-theme:not(.store-theme--clasica) .store-stripe {
+.store-theme:not(.store-theme--clasica, .store-theme--menta) .store-stripe {
   height: 0.6rem;
 }
-.store-theme:not(.store-theme--clasica) .store-stripe > span {
+.store-theme:not(.store-theme--clasica, .store-theme--menta) .store-stripe > span {
   display: none;
 }
 .seasonal-garland {
@@ -1018,7 +1072,8 @@
 .theme-mini.pattern-dots {
   background-size: 60px 60px;
 }
-.store-theme--clasica.theme-mini.pattern-dots {
+.store-theme--clasica.theme-mini.pattern-dots,
+.store-theme--menta.theme-mini.pattern-dots {
   background-size: 18px 18px;
 }
 

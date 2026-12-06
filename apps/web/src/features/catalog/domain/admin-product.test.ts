@@ -166,6 +166,7 @@ describe("validateProductDraft", () => {
       { code: "armado", offered: true, price: null, textMaxLength: null },
       { code: "nombre", offered: true, price: 5000, textMaxLength: 12 },
     ],
+    beeswaxFinish: false,
     publish: true,
     imageAlts: ["Mesa de madera"],
     newImage: null,

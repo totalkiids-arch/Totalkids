@@ -12,6 +12,7 @@ import {
   listCategories,
   listProducts,
   SORTS,
+  suggest,
 } from "../services/catalog.js";
 
 const slug = z
@@ -76,6 +77,8 @@ const listQuery = paginationQuery
     { path: ["priceMin"], message: "El precio mínimo no puede superar al máximo" },
   );
 
+const suggestQuery = z.object({ q: z.string().trim().max(100).default("") });
+
 // Un slug mal formado no puede existir: responde 404 igual que uno inexistente.
 const productParams = z.object({ slug: z.string().max(200) });
 
@@ -103,6 +106,16 @@ export function catalogRouter(prisma: PrismaClient): Router {
           sort: query.sort,
         });
         res.json(page);
+      }),
+    )
+    .all(methodNotAllowed("GET"));
+
+  // Antes de /products/:slug para que "suggest" no se lea como un slug.
+  router
+    .route("/products/suggest")
+    .get(
+      validated({ query: suggestQuery }, async ({ query }, _req, res) => {
+        res.json(await suggest(prisma, query.q));
       }),
     )
     .all(methodNotAllowed("GET"));

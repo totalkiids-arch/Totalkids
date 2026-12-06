@@ -26,6 +26,7 @@ const product: AdminProduct = {
   description: "Texto",
   dimensions: "Alto 50 cm",
   optionName: null,
+  beeswaxFinish: true,
   variants: [
     {
       id: "v1",

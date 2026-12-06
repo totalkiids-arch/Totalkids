@@ -2,7 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { errors } from "../../lib/errors.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { writeAudit, type Actor } from "../audit.js";
-import type { UploadedImage } from "../images/upload.js";
+import type { UploadedMedia } from "../images/upload.js";
 import { WORK_PHOTOS_MAX, type WorkPhotoUploadFields } from "./schemas.js";
 import {
   lockWork,
@@ -15,7 +15,7 @@ import {
 } from "./works.js";
 
 /**
- * Fotos de un trabajo realizado (hasta 8, con texto alternativo obligatorio).
+ * Fotos y videos de un trabajo realizado (hasta 8, con texto alternativo obligatorio).
  * Mismo flujo que las imágenes de producto (LN-12): el archivo llega validado
  * por sus bytes, se guarda en la carpeta "works" del almacenamiento y luego se
  * registra la fila; si la fila falla, se borra el archivo.
@@ -38,7 +38,7 @@ function limitReached(): never {
 export async function addWorkPhoto(
   { prisma, storage, logger }: DeleteDeps & { prisma: Pick<PrismaClient, "work"> },
   workId: string,
-  file: UploadedImage,
+  file: UploadedMedia,
   fields: WorkPhotoUploadFields,
   actor: Actor,
   requestId?: string,
@@ -61,6 +61,7 @@ export async function addWorkPhoto(
       const photo = await tx.workPhoto.create({
         data: {
           workId,
+          kind: file.kind,
           url: stored.url,
           alt: fields.alt,
           width: file.detected.width,
@@ -78,6 +79,7 @@ export async function addWorkPhoto(
           details: {
             title: work.title,
             photoId: photo.id,
+            kind: photo.kind,
             url: photo.url,
             alt: photo.alt,
             format: file.detected.format,

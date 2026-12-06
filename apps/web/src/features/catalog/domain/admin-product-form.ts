@@ -51,6 +51,8 @@ export interface ProductFormValues {
   optionName: string;
   variants: VariantFormValues[];
   extras: ExtraFormValues[];
+  /** «Sellado con cera de abeja». */
+  beeswaxFinish: boolean;
   /** «Visible en el catálogo». */
   publish: boolean;
   /** Estado guardado (null al crear), para explicar borrador o inactivo. */
@@ -111,6 +113,7 @@ export function toProductDraft(
       price: parseOptional(e.price),
       textMaxLength: e.requiresText ? parseOptional(e.textMaxLength) : null,
     })),
+    beeswaxFinish: values.beeswaxFinish,
     publish: values.publish,
     imageAlts: values.images.map((image) => image.alt.trim()),
     newImage: newImage ? { ...newImage, alt: values.newImageAlt.trim() } : null,
@@ -161,6 +164,7 @@ export function productToFormValues(
       reserved: v.reserved,
     })),
     extras: extrasToFormValues(extraOptions, product.extras),
+    beeswaxFinish: product.beeswaxFinish,
     publish: product.status === "active",
     status: product.status,
     images: product.images.map((image) => ({ ...image })),
@@ -185,6 +189,8 @@ export function emptyProductFormValues(
     optionName: "",
     variants: [emptyVariant(variantId)],
     extras: extrasToFormValues(extraOptions, []),
+    // Se marca a mano: no todo mueble va sellado (melamina, plástico, metal).
+    beeswaxFinish: false,
     // Publicar exige una imagen: un producto nuevo parte como borrador.
     publish: false,
     status: null,

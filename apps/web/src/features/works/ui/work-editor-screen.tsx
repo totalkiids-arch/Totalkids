@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -14,6 +13,7 @@ import {
   PHOTOS_MAX,
   photosLeft,
   WORK_STATUS_LABEL,
+  workCover,
   workStatus,
   type Work,
 } from "../domain/work";
@@ -21,7 +21,7 @@ import { PhotoAltForm } from "./photo-alt-form";
 import { PhotoUploader } from "./photo-uploader";
 import { deleteWorkPhotoAction, moveWorkPhotoAction, toggleWorkAction } from "./work-actions";
 import { WorkForm } from "./work-form";
-import { optimizable } from "./work-thumb";
+import { WorkMedia } from "./work-media";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -107,7 +107,7 @@ export async function WorkEditorScreen({
         description={
           work
             ? "Edita los datos y las fotos. Los cambios se ven en el inicio de inmediato."
-            : "Primero guarda los datos; después podrás agregar hasta 8 fotos."
+            : "Primero guarda los datos; después podrás agregar hasta 8 fotos o videos."
         }
       />
       {notice ? <LiveNotice message={notice.message} tone={notice.tone} /> : null}
@@ -119,8 +119,8 @@ export async function WorkEditorScreen({
       {work ? (
         <AdminPanel
           id="fotos"
-          title={`Fotos (${String(work.photos.length)} de ${String(PHOTOS_MAX)})`}
-          description="La primera es la foto de su diapositiva en el carrusel del inicio. La galería («Ver fotos») las muestra en este orden."
+          title={`Fotos y videos (${String(work.photos.length)} de ${String(PHOTOS_MAX)})`}
+          description="La primera foto es la de su diapositiva en el carrusel del inicio (si solo hay videos, el primero). La galería («Ver fotos») los muestra en este orden."
         >
           <PhotoList work={work} />
           <div className="mt-6 border-t border-border pt-6">
@@ -157,10 +157,12 @@ function PhotoList({ work }: { work: Work }) {
   if (work.photos.length === 0) {
     return (
       <AdminMuted>
-        Este trabajo aún no tiene fotos: no se muestra en la tienda hasta que tenga al menos una.
+        Este trabajo aún no tiene fotos ni videos: no se muestra en la tienda hasta que tenga al
+        menos uno.
       </AdminMuted>
     );
   }
+  const cover = workCover(work.photos);
   return (
     <ol className="flex flex-col gap-5">
       {work.photos.map((photo, index) => (
@@ -169,19 +171,12 @@ function PhotoList({ work }: { work: Work }) {
           className="grid gap-4 border-b border-border pb-5 last:border-b-0 last:pb-0 sm:grid-cols-[12rem_1fr]"
         >
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-cream sm:w-48">
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              fill
-              sizes="(min-width: 640px) 192px, 100vw"
-              unoptimized={!optimizable(photo.src)}
-              className="object-cover"
-            />
+            <WorkMedia media={photo} sizes="(min-width: 640px) 192px, 100vw" />
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <p className="text-sm font-extrabold">
-              Foto {index + 1}
-              {index === 0 ? " · portada" : ""}
+              {photo.kind === "video" ? "Video" : "Foto"} {index + 1}
+              {photo === cover ? " · portada" : ""}
             </p>
             <PhotoAltForm
               workId={work.id}
