@@ -5,13 +5,18 @@ import {
   clampQuantity,
   discountPercent,
   findVariant,
+  firstGeneralPhoto,
   initialOption,
   isMadeToOrder,
   lineTotal,
   maxQuantity,
+  photoTint,
   pricesVary,
+  REFERENCE_PHOTO_NOTE,
+  referencePhotoNote,
   stockStatus,
   validatePersonalization,
+  variantPhotoIndex,
   type ProductVariant,
 } from "./product-detail";
 
@@ -122,5 +127,63 @@ describe("precio según la opción", () => {
       variants: [variant({ option: "Azul", price: null }), variant({ option: "Rojo" })],
     };
     expect(cheapestOption(pending)).toBeNull();
+  });
+});
+
+describe("fotos según la variante elegida", () => {
+  const photo = (src: string, extra: { maskSrc?: string; variantSku?: string } = {}) => ({
+    src,
+    alt: src,
+    width: 800,
+    height: 800,
+    maskSrc: extra.maskSrc ?? null,
+    variantSku: extra.variantSku ?? null,
+  });
+  const general = photo("/mesa.webp", { maskSrc: "/m.png" });
+  const blue = photo("/mesa-azul.webp", { variantSku: "MESA-AZUL" });
+  const images = [general, blue];
+  const azul = { sku: "MESA-AZUL", swatch: "#2f5fb3" };
+  const verde = { sku: "MESA-VERDE", swatch: "#4caf6a" };
+
+  it("encuentra la foto propia de la variante", () => {
+    expect(variantPhotoIndex(images, "MESA-AZUL")).toBe(1);
+    expect(variantPhotoIndex(images, "MESA-VERDE")).toBe(-1);
+    expect(variantPhotoIndex(images, null)).toBe(-1);
+  });
+
+  it("encuentra la primera foto general, para volver a ella desde la foto de otra variante", () => {
+    expect(firstGeneralPhoto([blue, general])).toBe(1);
+    expect(firstGeneralPhoto([blue])).toBe(0);
+  });
+
+  it("pinta la foto general solo si el color no tiene foto propia", () => {
+    expect(photoTint(images, general, verde)).toEqual({ color: "#4caf6a", maskSrc: "/m.png" });
+    expect(photoTint(images, general, azul)).toBeNull();
+  });
+
+  it("no pinta sin zona, sin color reconocido ni la foto real de una variante", () => {
+    expect(photoTint(images, blue, verde)).toBeNull();
+    expect(photoTint(images, photo("/x.webp"), verde)).toBeNull();
+    expect(photoTint(images, general, { sku: "MESA-X", swatch: null })).toBeNull();
+    expect(photoTint(images, general, null)).toBeNull();
+    expect(photoTint(images, null, verde)).toBeNull();
+  });
+
+  describe("foto sin zona marcada en un producto por color", () => {
+    const plain = photo("/estante.webp");
+
+    it("no pinta y avisa que la foto es referencial en Blanco", () => {
+      expect(photoTint([plain], plain, verde)).toBeNull();
+      expect(referencePhotoNote("Color", plain)).toBe("Imagen referencial en color Blanco");
+      expect(referencePhotoNote("Color", plain)).toBe(REFERENCE_PHOTO_NOTE);
+    });
+
+    it("sin nota si la foto se pinta, es la foto propia de un color o no se elige por color", () => {
+      expect(referencePhotoNote("Color", general)).toBeNull();
+      expect(referencePhotoNote("Color", blue)).toBeNull();
+      expect(referencePhotoNote("Tamaño", plain)).toBeNull();
+      expect(referencePhotoNote(null, plain)).toBeNull();
+      expect(referencePhotoNote("Color", null)).toBeNull();
+    });
   });
 });

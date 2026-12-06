@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 
-import type { ProductBadgeTone, ProductImage } from "../domain/product";
-import type { ProductDetail } from "../domain/product-detail";
+import type { ProductBadgeTone } from "../domain/product";
+import {
+  firstGeneralPhoto,
+  photoTint,
+  referencePhotoNote,
+  variantPhotoIndex,
+  type ProductDetail,
+  type ProductVariant,
+} from "../domain/product-detail";
 import { BeeswaxSeal } from "./beeswax-seal";
 import { ProductPhoto } from "./product-photo";
 
@@ -15,21 +22,34 @@ const BADGE_TONE: Record<ProductBadgeTone, string> = {
 };
 
 type ProductGalleryProps = {
-  product: Pick<ProductDetail, "badge" | "beeswaxFinish" | "categories" | "images">;
-  /** Color de la variante elegida: pinta las fotos con zona de color marcada. */
-  tint?: string | null;
+  product: Pick<ProductDetail, "badge" | "beeswaxFinish" | "categories" | "images" | "optionName">;
+  /**
+   * Variante elegida (el selector de la ficha). Si tiene foto propia, se muestra
+   * esa; si no, las fotos con zona de color marcada se pintan con su color.
+   */
+  variant?: Pick<ProductVariant, "sku" | "swatch"> | null;
 };
 
-/** Capa de color para una foto, si tiene zona marcada y hay color elegido. */
-function tintFor(photo: ProductImage | null, color: string | null) {
-  return photo?.maskSrc && color ? { color, maskSrc: photo.maskSrc } : null;
-}
-
 /** Foto principal y miniaturas para cambiarla. Con una sola foto no hay miniaturas. */
-export function ProductGallery({ product, tint = null }: ProductGalleryProps) {
-  const [index, setIndex] = useState(0);
+export function ProductGallery({ product, variant = null }: ProductGalleryProps) {
+  const sku = variant?.sku ?? null;
+  const [index, setIndex] = useState(() => Math.max(0, variantPhotoIndex(product.images, sku)));
+  const [shownSku, setShownSku] = useState(sku);
+  // Al elegir otra variante con foto propia, se pasa a esa foto (ajuste durante el render).
+  // Si no tiene, y se estaba viendo la foto real de otra variante, vuelve a la primera general.
+  if (sku !== shownSku) {
+    setShownSku(sku);
+    const own = variantPhotoIndex(product.images, sku);
+    if (own >= 0) setIndex(own);
+    else if (product.images[index]?.variantSku) setIndex(firstGeneralPhoto(product.images));
+  }
   const image = product.images[index] ?? null;
-  const imageTint = tintFor(image, tint);
+  const imageTint = photoTint(product.images, image, variant);
+  // El aviso «Color referencial» sale solo cuando el color ya quedó pintado en esta foto.
+  const [paintedSrc, setPaintedSrc] = useState<string | null>(null);
+  const painted = imageTint !== null && image !== null && paintedSrc === image.src;
+  // Sin zona marcada no se pinta: la foto muestra el color base y se avisa.
+  const referenceNote = referencePhotoNote(product.optionName, image);
   const showJunji = product.categories.includes("junji");
   const showBeeswax = product.beeswaxFinish;
 
@@ -53,15 +73,19 @@ export function ProductGallery({ product, tint = null }: ProductGalleryProps) {
           sizes="(min-width: 1024px) 640px, 92vw"
           preload
           tint={imageTint}
+          onTinted={(ok) => setPaintedSrc(ok && image ? image.src : null)}
         />
         {showBeeswax ? (
           <BeeswaxSeal className="absolute right-4 bottom-4 z-10 size-28 -rotate-8 sm:right-5 sm:bottom-5 sm:size-36" />
         ) : null}
       </div>
-      {imageTint ? (
+      {painted ? (
         <p className="text-center text-[13px] font-bold text-text-secondary">
           Color referencial: el tono real de la melamina puede variar según tu pantalla.
         </p>
+      ) : null}
+      {referenceNote ? (
+        <p className="text-center text-[13px] font-bold text-text-secondary">{referenceNote}</p>
       ) : null}
 
       {product.images.length > 1 ? (
@@ -80,7 +104,6 @@ export function ProductGallery({ product, tint = null }: ProductGalleryProps) {
                     image={{ ...photo, alt: "" }}
                     sizes="120px"
                     className="rounded-xl"
-                    tint={tintFor(photo, tint)}
                   />
                 </span>
               </button>

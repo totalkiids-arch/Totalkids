@@ -132,7 +132,7 @@ export function ProductShowcase({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <ProductGallery product={product} tint={variant.swatch} />
+      <ProductGallery product={product} variant={variant} />
 
       <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-4.5">
         {eyebrow ? (

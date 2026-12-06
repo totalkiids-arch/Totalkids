@@ -54,6 +54,11 @@ export interface ProductImage {
    * marcada en el panel. Solo en la ficha; null o ausente = la foto no se pinta.
    */
   maskSrc?: string | null;
+  /**
+   * SKU de la variante que muestra esta foto (p. ej. la mesa en azul). Solo en
+   * la ficha; null o ausente = foto general del producto.
+   */
+  variantSku?: string | null;
 }
 
 export interface ProductSummary {
