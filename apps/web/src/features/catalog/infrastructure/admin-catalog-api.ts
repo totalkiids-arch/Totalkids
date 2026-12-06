@@ -42,6 +42,7 @@ const ApiImage = z.object({
   alt: z.string(),
   width: nullableInt,
   height: nullableInt,
+  maskUrl: z.string().nullable().optional(),
 });
 
 const ApiProductExtra = z.object({
@@ -172,6 +173,7 @@ export function toAdminProduct(body: unknown, apiUrl: string): AdminProduct {
       width: image.width,
       height: image.height,
       alt: image.alt,
+      maskSrc: image.maskUrl ? panelImageSrc(image.maskUrl, apiUrl) : null,
     })),
   };
 }

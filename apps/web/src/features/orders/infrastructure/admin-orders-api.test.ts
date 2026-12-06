@@ -245,6 +245,7 @@ describe("listado", () => {
       paymentStatus: "paid",
       paymentLabel: "Pagado",
       deliveryMethod: "pickup",
+      document: "boleta",
       invoicePending: false,
       total: 100000,
     });
@@ -281,6 +282,7 @@ describe("toPanelSummary", () => {
     paymentStatus: "paid",
     paymentLabel: "Pagado",
     deliveryMethod: "pickup",
+    taxDocument: "boleta",
     invoicePending: false,
     total: 59990,
   };

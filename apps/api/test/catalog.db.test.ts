@@ -495,6 +495,12 @@ describe.skipIf(!url)("catálogo público (PostgreSQL real)", () => {
       ["/productos/cuna/2.webp", null],
       ["/productos/cuna/doble.webp", "cuna-alta-junji-0"],
     ]);
+    // Sin zona de color marcada en el panel, la ficha no pinta la foto.
+    expect((res.body.images as { maskUrl: string | null }[]).map((i) => i.maskUrl)).toEqual([
+      null,
+      null,
+      null,
+    ]);
     expect(res.body.extras).toEqual([
       { code: "cat-armado", name: "Armado", price: 15_000, personalization: null },
       {

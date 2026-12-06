@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 
-import { CatalogScreen, countActiveFilters, parseCatalogQuery } from "@/features/catalog";
-import { categoryNav } from "@/shared/config/routes";
+import {
+  CatalogScreen,
+  countActiveFilters,
+  listStoreCategories,
+  parseCatalogQuery,
+} from "@/features/catalog";
 
-/** Nombre visible de una categoría del encabezado, para un título único por categoría. */
-function categoryLabel(slug: string): string | null {
-  const href = `/catalogo?categoria=${slug}`;
-  return categoryNav.find((item) => item.href === href)?.label ?? null;
+/** Nombre visible de una categoría activa, para un título único por categoría. */
+async function categoryLabel(slug: string): Promise<string | null> {
+  const categories = await listStoreCategories();
+  return categories.find((c) => c.slug === slug)?.label ?? null;
 }
 
 export async function generateMetadata({
@@ -14,7 +18,7 @@ export async function generateMetadata({
 }: PageProps<"/catalogo">): Promise<Metadata> {
   const query = parseCatalogQuery(await searchParams);
   const filtered = query.q !== "" || query.page > 1 || countActiveFilters(query) > 0;
-  const label = query.category ? categoryLabel(query.category) : null;
+  const label = query.category ? await categoryLabel(query.category) : null;
   return {
     title: query.q
       ? `Resultados para «${query.q}»`

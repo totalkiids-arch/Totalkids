@@ -15,6 +15,15 @@ export const CATEGORIES = [
 ] as const;
 export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
 
+/**
+ * Categoría activa de la tienda tal como la administra el panel. Las de
+ * CATEGORIES son las de partida; el panel puede agregar otras con su propio slug.
+ */
+export interface StoreCategory {
+  slug: string;
+  label: string;
+}
+
 /** Niveles educativos (JUNJI) para los que se recomienda el mueble. */
 export const LEVELS = [
   { id: "sala-cuna", label: "Sala cuna", detail: "0 a 2 años" },
@@ -40,6 +49,11 @@ export interface ProductImage {
   width: number;
   height: number;
   alt: string;
+  /**
+   * Máscara de la zona que se pinta con el color elegido (p. ej. la cubierta),
+   * marcada en el panel. Solo en la ficha; null o ausente = la foto no se pinta.
+   */
+  maskSrc?: string | null;
 }
 
 export interface ProductSummary {

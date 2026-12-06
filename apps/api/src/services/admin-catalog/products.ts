@@ -59,6 +59,8 @@ export interface AdminImageDto {
   height: number | null;
   sortOrder: number;
   variantId: string | null;
+  /** Máscara de la zona que se pinta con el color elegido; null = sin pintar. */
+  maskUrl: string | null;
 }
 
 export interface AdminProductExtraDto {
@@ -188,6 +190,7 @@ function toDetail(product: DetailRow): AdminProductDto {
       height: image.height,
       sortOrder: image.sortOrder,
       variantId: image.variantId,
+      maskUrl: image.maskUrl,
     })),
     extras: product.extras.map(({ extra, price, textMaxLength, sortOrder }) => ({
       code: extra.code,

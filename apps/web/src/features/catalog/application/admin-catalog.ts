@@ -67,6 +67,11 @@ export interface AdminCatalog {
   ): Promise<SaveProductResult>;
   /** Publica o retira de la tienda. Retirar no borra el producto ni sus pedidos (RF-26). */
   setProductPublished(id: string, publish: boolean): Promise<AdminResult<ProductStatus>>;
+  /**
+   * Guarda (PNG) o quita (null) la zona de color de una foto: la parte que la
+   * tienda pinta con el color de la variante elegida.
+   */
+  saveImageMask(productId: string, imageId: string, mask: Blob | null): Promise<AdminResult<null>>;
 
   /** Categorías con la cantidad de productos que las usan (principal o adicional). */
   listCategories(): Promise<(AdminCategory & { productCount: number })[]>;

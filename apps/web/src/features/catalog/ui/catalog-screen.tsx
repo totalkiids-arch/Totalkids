@@ -1,4 +1,4 @@
-import { searchCatalog } from "../container";
+import { listStoreCategories, searchCatalog } from "../container";
 import type { CatalogQuery } from "../domain/catalog-query";
 import { AdviceCard } from "./advice-card";
 import { CatalogFilters } from "./catalog-filters";
@@ -12,14 +12,14 @@ import { SortSelect } from "./sort-select";
 
 /** Tienda y compra · Catálogo y búsqueda (RF-01, RF-02). El estado vive en la URL. */
 export async function CatalogScreen({ query }: { query: CatalogQuery }) {
-  const result = await searchCatalog(query);
+  const [result, categories] = await Promise.all([searchCatalog(query), listStoreCategories()]);
   const count =
     result.total === 1 ? "1 producto encontrado" : `${result.total} productos encontrados`;
 
   return (
     <>
-      <CatalogHero query={query} />
-      <CategoryLinks query={query} />
+      <CatalogHero query={query} categories={categories} />
+      <CategoryLinks query={query} categories={categories} />
 
       <div className="mx-auto flex max-w-7xl items-start gap-6 px-4 py-6 sm:px-6">
         <aside aria-label="Filtros" className="hidden w-70 shrink-0 flex-col gap-4 lg:flex">

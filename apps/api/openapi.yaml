@@ -20,8 +20,8 @@ info:
     Alcance acordado con el cliente (aún no está en la SRS): compras solo como
     invitado (sin registro, recuperación ni `/me/orders`; el comprador consulta su
     pedido con número y correo), productos a pedido con reserva salvo stock cargado,
-    despacho a coordinar o retiro en taller, factura emitida por Total Kids con folio
-    y boleta con el comprobante de Flow.
+    despacho a coordinar o retiro en taller, y boleta o factura emitida por
+    Totalmuebles con folio.
 
     Las operaciones marcadas `[Pendiente LN-xx]` (extensión `x-pending-task`) son el
     contrato previsto: aún no existen y responden 404 (las de `/admin`, 401 sin
@@ -516,8 +516,8 @@ paths:
         reserva atómicamente las unidades terminadas (RN-03, RN-04) y lo que falta
         queda `madeToOrder` con su plazo (UI-11); reserva el uso del cupón; registra
         el historial y encola el correo "pedido recibido". Totales calculados en el
-        servidor (RNF-03). `document` es `boleta` (el comprobante de Flow la
-        reemplaza) o `factura` (la emite Total Kids con folio tras el pago).
+        servidor (RNF-03). `document` es `boleta` o `factura`: Totalmuebles
+        emite cualquiera de las dos con folio tras el pago.
 
         Idempotente (RF-13): repetir la misma `Idempotency-Key` con el mismo cuerpo
         responde 200 con el mismo pedido; con otro cuerpo, 409. El carrito se
@@ -1225,7 +1225,7 @@ paths:
       operationId: adminUploadProductImage
       summary: Subir una imagen del producto (multipart)
       description: |
-        Única operación que acepta `multipart/form-data`. JPG, PNG o WebP
+        Acepta `multipart/form-data` (igual que la máscara de color). JPG, PNG o WebP
         verificados por sus bytes iniciales (no por la extensión), máximo 2 MB
         (413). El nombre del archivo lo genera el servidor; el ancho y alto se leen
         del encabezado. Sin `sortOrder`, queda al final.
@@ -1341,6 +1341,60 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /admin/products/{id}/images/{imageId}/mask:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: adminSetProductImageMask
+      summary: Guardar la zona de color de una imagen (multipart)
+      description: |
+        PNG del tamaño de la foto, opaco en la zona que la tienda pinta con el color
+        de la variante elegida (p. ej. la cubierta de una mesa) y transparente en el
+        resto. Lo genera el editor del panel (varita y pincel). Máximo 2 MB (413);
+        otro formato → 422. Reemplaza la anterior y borra su archivo
+        (`product_image.mask_saved`).
+      x-roles: [admin]
+      tags: [Panel - Catálogo]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Máscara guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminImage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminDeleteProductImageMask
+      summary: Quitar la zona de color de una imagen
+      description: La foto vuelve a mostrarse sin pintar (`product_image.mask_removed`).
+      x-roles: [admin]
+      tags: [Panel - Catálogo]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "200":
+          description: Máscara quitada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminImage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/products/{id}/stock-adjustments:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
@@ -1685,7 +1739,7 @@ paths:
         `paymentStatus` aceptan varios valores (`?status=a&status=b` o `a,b`);
         el estado de pago es el del último intento (`none` = nunca se intentó).
         `from` y `to` son días de Chile, ambos inclusive. `invoicePending` =
-        pedido con factura, pagado y sin folio.
+        pedido pagado sin folio de boleta ni factura.
       x-roles: [admin, operator]
       tags: [Panel - Pedidos]
       security: [{ panelSession: [] }]
@@ -1860,19 +1914,21 @@ paths:
   /admin/orders/{id}/invoice:
     post:
       operationId: adminRegisterInvoice
-      summary: Registrar o corregir el folio de la factura emitida por Total Kids
+      summary: Registrar o corregir el folio de la boleta o factura emitida por Totalmuebles
       description: |
-        Cambio del cliente: Flow solo cubre la boleta (su comprobante la reemplaza).
-        Para pedidos con factura y pago confirmado, que quedan como "Factura
-        pendiente" hasta registrar el folio. Solo dígitos (hasta 10); se quitan los
-        ceros a la izquierda. El folio es único entre pedidos (409 `field: number`).
+        Totalmuebles emite la boleta y la factura de los pedidos de Total Kids. Para
+        pedidos con pago confirmado, que quedan como "Documento pendiente" hasta
+        registrar el folio del documento que eligió el comprador. Solo dígitos
+        (hasta 10); se quitan los ceros a la izquierda. El folio no se repite dentro
+        de su tipo de documento (409 `field: number`): el SII numera boletas y
+        facturas por separado.
 
         - Administrador y Operador registran el primer folio (201,
           `order.invoice_registered`).
-        - Ya registrado y sin `replace`: 409 «La factura de este pedido ya está registrada.»
+        - Ya registrado y sin `replace`: 409 «El folio del documento de este pedido ya está registrado.»
         - Corregir (`replace: true`) es solo del Administrador (Operador → 403), con
           `reason` obligatorio y un folio distinto (200, `order.invoice_replaced`).
-        - Con boleta o sin pago confirmado: 409 `field: form`.
+        - Sin pago confirmado: 409 `field: form`.
       x-roles: [admin, operator]
       tags: [Panel - Pedidos]
       security: [{ panelSession: [], csrfCookie: [] }]
@@ -3452,6 +3508,11 @@ components:
                   - type: object
                     properties:
                       variantSku: { type: [string, "null"] }
+                      maskUrl:
+                        type: [string, "null"]
+                        description: |
+                          PNG del tamaño de la foto, opaco en la zona que se pinta con el
+                          color de la variante elegida (p. ej. la cubierta); null = no se pinta.
             variants:
               type: array
               items:
@@ -3574,7 +3635,7 @@ components:
         sortOrder: { type: integer }
     AdminImage:
       type: object
-      required: [id, url, alt, width, height, sortOrder, variantId]
+      required: [id, url, alt, width, height, sortOrder, variantId, maskUrl]
       properties:
         id: { type: string, format: uuid }
         url: { type: string }
@@ -3583,6 +3644,7 @@ components:
         height: { type: [integer, "null"] }
         sortOrder: { type: integer }
         variantId: { type: [string, "null"], format: uuid }
+        maskUrl: { type: [string, "null"] }
     AdminProductExtra:
       type: object
       required:

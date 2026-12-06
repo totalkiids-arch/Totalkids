@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { TitoAssistant, WhatsAppButton } from "@/features/assistant";
 import { PageViewTracker } from "@/features/monitoring";
 import { CartLink } from "@/features/cart";
-import { SearchBox } from "@/features/catalog";
+import { listStoreCategories, SearchBox } from "@/features/catalog";
 import {
   getStoreTheme,
   SeasonalGarland,
@@ -18,11 +18,12 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   // Plantilla activa desde la API; la por defecto si no responde.
-  const theme = await getStoreTheme();
+  const [theme, categories] = await Promise.all([getStoreTheme(), listStoreCategories()]);
   return (
     <StoreShell
       cartLink={<CartLink />}
       search={<SearchBox />}
+      categories={categories}
       assistant={
         <>
           <TitoAssistant />

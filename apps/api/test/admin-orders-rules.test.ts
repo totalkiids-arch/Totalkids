@@ -245,15 +245,15 @@ describe("reembolsos (RF-32)", () => {
   });
 });
 
-describe("factura (UI-12)", () => {
-  it("pendiente = factura + pagado + sin folio", () => {
+describe("boleta o factura (UI-12)", () => {
+  it("pendiente = pagado + sin folio, sea boleta o factura", () => {
     const base = { taxDocument: "factura", invoiceFolio: null } as const;
     expect(invoicePending({ ...base, status: "confirmed" })).toBe(true);
     expect(invoicePending({ ...base, status: "delivered" })).toBe(true);
     expect(invoicePending({ ...base, status: "pending_payment" })).toBe(false);
     expect(invoicePending({ ...base, status: "cancelled" })).toBe(false);
     expect(invoicePending({ ...base, status: "confirmed", invoiceFolio: "12" })).toBe(false);
-    expect(invoicePending({ ...base, status: "confirmed", taxDocument: "boleta" })).toBe(false);
+    expect(invoicePending({ ...base, status: "confirmed", taxDocument: "boleta" })).toBe(true);
     expect(invoiceAllowed({ status: "shipped" })).toBe(true);
     expect(invoiceAllowed({ status: "in_review" })).toBe(false);
   });

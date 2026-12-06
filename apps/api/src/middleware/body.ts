@@ -15,17 +15,19 @@ export const JSON_BODY_LIMIT = "100kb";
 
 /**
  * Subidas de imágenes del panel (LN-12): fotos de productos y de trabajos
- * realizados, las únicas rutas que aceptan multipart/form-data. El cuerpo lo
+ * realizados y la máscara de color, las únicas rutas que aceptan multipart/form-data. El cuerpo lo
  * lee la propia ruta (lib/multipart.ts) con su tope de 2 MB; la protección CSRF
  * no cambia (va en cabecera + cookie).
  */
-const IMAGE_UPLOAD_PATHS = [
-  /^\/admin\/products\/[^/]+\/images\/?$/,
-  /^\/admin\/works\/[^/]+\/photos\/?$/,
+const IMAGE_UPLOAD_PATHS: readonly (readonly [method: string, path: RegExp])[] = [
+  ["POST", /^\/admin\/products\/[^/]+\/images\/?$/],
+  ["POST", /^\/admin\/works\/[^/]+\/photos\/?$/],
+  // Máscara de color de una foto (PNG generado por el editor del panel).
+  ["PUT", /^\/admin\/products\/[^/]+\/images\/[^/]+\/mask\/?$/],
 ];
 
-export function isImageUploadPath(path: string): boolean {
-  return IMAGE_UPLOAD_PATHS.some((pattern) => pattern.test(path));
+export function isImageUploadPath(method: string, path: string): boolean {
+  return IMAGE_UPLOAD_PATHS.some(([m, pattern]) => m === method && pattern.test(path));
 }
 /** Los callbacks de Flow solo traen `token`. */
 export const FORM_BODY_LIMIT = "16kb";
@@ -56,7 +58,7 @@ export const requireContentType: RequestHandler = (req, _res, next) => {
     return;
   }
   const flow = isFlowCallbackPath(req.path);
-  const upload = req.method === "POST" && isImageUploadPath(req.path);
+  const upload = isImageUploadPath(req.method, req.path);
   const allowed = flow
     ? "application/x-www-form-urlencoded"
     : upload

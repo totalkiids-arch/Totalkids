@@ -34,6 +34,7 @@ const ApiOrderSummary = z.object({
   paymentStatus: PaymentState,
   paymentLabel: z.string(),
   deliveryMethod: z.enum(["shipping", "pickup"]),
+  taxDocument: z.enum(["boleta", "factura"]),
   invoicePending: z.boolean(),
   total: int,
 });
@@ -186,13 +187,13 @@ function activityTitle(action: string, details: Record<string, unknown>): Histor
       return {
         ...base,
         kind: "invoice",
-        title: `Factura registrada (folio ${str(details.folio)})`,
+        title: `Folio de boleta o factura registrado (${str(details.folio)})`,
       };
     case "order.invoice_replaced":
       return {
         ...base,
         kind: "invoice",
-        title: `Folio de factura corregido: ${str(details.from)} → ${str(details.to)}`,
+        title: `Folio de boleta o factura corregido: ${str(details.from)} → ${str(details.to)}`,
       };
     case "order.restock_recorded":
       return { ...base, kind: "restock", title: "Reposición de stock registrada" };
@@ -213,6 +214,7 @@ const toListItem = (o: z.output<typeof ApiOrderSummary>): AdminOrderListItem => 
   paymentStatus: o.paymentStatus,
   paymentLabel: o.paymentLabel,
   deliveryMethod: o.deliveryMethod,
+  document: o.taxDocument,
   invoicePending: o.invoicePending,
   total: o.total,
 });

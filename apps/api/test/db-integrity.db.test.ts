@@ -340,10 +340,7 @@ describe.skipIf(!url)("integridad del modelo de datos (PostgreSQL real)", () => 
     invoiceIssuedByLabel: "Administrador",
   };
 
-  it("orders: folio solo en facturas pagadas, con fecha y actor, y sin repetirse", async () => {
-    await expectViolation("orders_invoice_folio_rules", (tx) =>
-      tx.order.create({ data: orderData({ ...ISSUED, status: "confirmed", paidAt: new Date() }) }),
-    );
+  it("orders: folio solo en pedidos pagados, con fecha y actor, y sin repetirse en su tipo", async () => {
     await expectViolation("orders_invoice_folio_rules", (tx) =>
       tx.order.create({ data: orderData({ ...INVOICE, ...ISSUED }) }),
     );

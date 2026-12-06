@@ -16,7 +16,7 @@ import {
  * Plantillas de los correos transaccionales (SRS 4.4.3, RF-21), ajustadas al
  * alcance acordado con el cliente: compras solo como invitado (el comprador
  * consulta su pedido con número y correo), productos a pedido, despacho a
- * coordinar o retiro en taller, y factura con folio emitida por Total Kids.
+ * coordinar o retiro en taller, y boleta o factura con folio emitida por Totalmuebles.
  *
  * Todas usan el mismo layout (`layout.ts`): cabecera con el logo, título grande
  * y una frase, una tarjeta con filas etiqueta → valor, un botón principal y el
@@ -292,8 +292,8 @@ const TEMPLATES: Renderers = {
           kind: "p",
           text:
             data.taxDocument === "factura"
-              ? "Emitiremos tu factura y te la enviaremos con su folio."
-              : "El comprobante de pago de Flow es tu boleta.",
+              ? "Totalmuebles emitirá tu factura y te la enviaremos con su folio."
+              : "Totalmuebles emitirá tu boleta y te la enviaremos con su folio.",
         },
         { kind: "action", label: "Ver mi pedido", url: siteLink(ctx.siteUrl, ORDER_LOOKUP_PATH) },
         {
@@ -323,7 +323,12 @@ const TEMPLATES: Renderers = {
             sentAtRow(now),
             ["Unidades", String(data.itemCount)],
             ["Entrega", data.deliveryMethod === "pickup" ? "Retiro en taller" : "Despacho"],
-            ["Documento", data.taxDocument === "factura" ? "Factura (emitir con folio)" : "Boleta"],
+            [
+              "Documento",
+              data.taxDocument === "factura"
+                ? "Factura (emitir con folio)"
+                : "Boleta (emitir con folio)",
+            ],
             ["Total", formatClp(data.total), "total"],
           ],
         },

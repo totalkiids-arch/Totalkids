@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { ProductBadgeTone } from "../domain/product";
+import type { ProductBadgeTone, ProductImage } from "../domain/product";
 import type { ProductDetail } from "../domain/product-detail";
 import { BeeswaxSeal } from "./beeswax-seal";
 import { ProductPhoto } from "./product-photo";
@@ -16,12 +16,20 @@ const BADGE_TONE: Record<ProductBadgeTone, string> = {
 
 type ProductGalleryProps = {
   product: Pick<ProductDetail, "badge" | "beeswaxFinish" | "categories" | "images">;
+  /** Color de la variante elegida: pinta las fotos con zona de color marcada. */
+  tint?: string | null;
 };
 
+/** Capa de color para una foto, si tiene zona marcada y hay color elegido. */
+function tintFor(photo: ProductImage | null, color: string | null) {
+  return photo?.maskSrc && color ? { color, maskSrc: photo.maskSrc } : null;
+}
+
 /** Foto principal y miniaturas para cambiarla. Con una sola foto no hay miniaturas. */
-export function ProductGallery({ product }: ProductGalleryProps) {
+export function ProductGallery({ product, tint = null }: ProductGalleryProps) {
   const [index, setIndex] = useState(0);
   const image = product.images[index] ?? null;
+  const imageTint = tintFor(image, tint);
   const showJunji = product.categories.includes("junji");
   const showBeeswax = product.beeswaxFinish;
 
@@ -40,11 +48,21 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             Línea JUNJI
           </span>
         ) : null}
-        <ProductPhoto image={image} sizes="(min-width: 1024px) 640px, 92vw" preload />
+        <ProductPhoto
+          image={image}
+          sizes="(min-width: 1024px) 640px, 92vw"
+          preload
+          tint={imageTint}
+        />
         {showBeeswax ? (
           <BeeswaxSeal className="absolute right-4 bottom-4 z-10 size-28 -rotate-8 sm:right-5 sm:bottom-5 sm:size-36" />
         ) : null}
       </div>
+      {imageTint ? (
+        <p className="text-center text-[13px] font-bold text-text-secondary">
+          Color referencial: el tono real de la melamina puede variar según tu pantalla.
+        </p>
+      ) : null}
 
       {product.images.length > 1 ? (
         <ul aria-label="Fotos del producto" className="grid grid-cols-4 gap-3 sm:grid-cols-5">
@@ -62,6 +80,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
                     image={{ ...photo, alt: "" }}
                     sizes="120px"
                     className="rounded-xl"
+                    tint={tintFor(photo, tint)}
                   />
                 </span>
               </button>

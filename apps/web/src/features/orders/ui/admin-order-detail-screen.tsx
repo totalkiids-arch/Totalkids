@@ -43,7 +43,7 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
     message: "No se pudo actualizar el reembolso: ya estaba resuelto o no existe.",
     tone: "warning",
   },
-  factura: { message: "Factura registrada. Quedó en el historial del pedido.", tone: "success" },
+  factura: { message: "Folio registrado. Quedó en el historial del pedido.", tone: "success" },
   "factura-corregida": {
     message: "Folio corregido. El cambio y su motivo quedaron en el historial.",
     tone: "success",
@@ -479,6 +479,8 @@ function BillingData({ order }: { order: AdminOrderDetail }) {
         <br />
         {order.buyer.name}
         <br />
+        RUT {order.buyer.rut}
+        <br />
         <span className="break-all">{order.buyer.email}</span>
       </p>
     );
@@ -521,23 +523,17 @@ function BillingData({ order }: { order: AdminOrderDetail }) {
 }
 
 /**
- * Boleta: la cubre el comprobante de Flow. Factura: la emite Total Kids fuera
- * de la tienda y aquí se registra el folio; corregirlo es solo del Administrador.
+ * Boleta o factura: Totalmuebles la emite fuera de la tienda y aquí se
+ * registra el folio; corregirlo es solo del Administrador.
  */
 function InvoiceStatus({ order, isAdmin }: { order: AdminOrderDetail; isAdmin: boolean }) {
   const { billing } = order;
-  if (billing.document === "boleta") {
-    return (
-      <AdminMuted>
-        El comprobante de pago de Flow hace de boleta: no hay que emitir nada.
-      </AdminMuted>
-    );
-  }
+  const name = billing.document === "factura" ? "Factura" : "Boleta";
   if (billing.invoice) {
     return (
       <>
         <p className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="green">Factura emitida</StatusBadge>
+          <StatusBadge tone="green">{name} emitida</StatusBadge>
           N° {billing.invoice.number} · {billing.invoice.issuedBy} ·{" "}
           {formatDateTime(billing.invoice.issuedAt)}
         </p>
@@ -545,7 +541,7 @@ function InvoiceStatus({ order, isAdmin }: { order: AdminOrderDetail; isAdmin: b
           <details className="rounded-lg border border-border px-4 py-3">
             <summary className="cursor-pointer text-sm font-extrabold">Corregir folio</summary>
             <div className="mt-3">
-              <InvoiceForm orderRef={order.ref} replace />
+              <InvoiceForm orderRef={order.ref} replace document={billing.document} />
             </div>
           </details>
         ) : null}
@@ -553,18 +549,20 @@ function InvoiceStatus({ order, isAdmin }: { order: AdminOrderDetail; isAdmin: b
     );
   }
   if (!billing.invoicePending) {
-    return <AdminMuted>La factura se emite cuando el pago esté confirmado.</AdminMuted>;
+    return <AdminMuted>La {billing.document} se emite cuando el pago esté confirmado.</AdminMuted>;
   }
   return (
     <div className="flex flex-col gap-2.5">
       <p>
-        <StatusBadge tone="yellow">Factura pendiente de emitir</StatusBadge>
+        <StatusBadge tone="yellow">{name} pendiente de emitir</StatusBadge>
       </p>
       <AdminMuted>
-        Emítela en el SII o tu sistema de facturación, envíala al correo para facturas y registra
-        aquí el folio.
+        Emítela a nombre de Totalmuebles en el SII o tu sistema de facturación con los datos de
+        arriba, envíala al{" "}
+        {billing.document === "factura" ? "correo para facturas" : "correo del comprador"} y
+        registra aquí el folio.
       </AdminMuted>
-      <InvoiceForm orderRef={order.ref} replace={false} />
+      <InvoiceForm orderRef={order.ref} replace={false} document={billing.document} />
     </div>
   );
 }

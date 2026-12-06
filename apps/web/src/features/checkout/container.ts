@@ -196,7 +196,7 @@ export interface PaymentResult {
     email: string;
     delivery: string;
     total: number;
-    /** Boleta = comprobante de Flow; factura = la emite Total Kids. */
+    /** Totalmuebles emite la boleta o la factura con folio. */
     document: "boleta" | "factura";
   } | null;
 }

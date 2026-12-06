@@ -7,6 +7,11 @@ import { apiProductCatalog } from "./infrastructure/api-product-catalog";
 
 export { STORE_CATALOG_TAG } from "./infrastructure/api-product-catalog";
 
+/** Caso de uso: categorías activas, incluidas las que se agregan desde el panel. */
+export function listStoreCategories() {
+  return productCatalog.listCategories();
+}
+
 /** Caso de uso: productos destacados de la portada. */
 export function listFeaturedProducts() {
   return productCatalog.listFeatured();
