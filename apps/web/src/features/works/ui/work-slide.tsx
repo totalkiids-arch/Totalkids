@@ -1,15 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { buttonClasses } from "@/shared/ui/button";
 import { useCarouselSlide } from "@/shared/ui/carousel";
 import { ImageIcon } from "@/shared/ui/icons";
 
-import type { StoreWork } from "../domain/work";
+import { workCover, workMediaLabels, type StoreWork } from "../domain/work";
+import { WorkMedia } from "./work-media";
 import { WorkPhotosDialog } from "./work-photos-dialog";
-import { optimizable } from "./work-thumb";
 
 /**
  * Ancho de la foto: hasta 560 px (el marco de las ilustraciones). En móvil, la
@@ -26,13 +25,17 @@ const SHORT_COMMUNE = 24;
  * misma estructura que las de los animales (texto a la izquierda, imagen a la
  * derecha, en el marco de 560 × 440) para que el carrusel no cambie de alto.
  *
- * RNF-06: la foto no tiene prioridad y se monta recién cuando la diapositiva es
- * la activa o la siguiente; la del LCP sigue siendo la primera del carrusel.
- * «Ver fotos» abre la galería del trabajo; al cerrarla el foco vuelve al botón.
+ * La portada es la primera foto; si el trabajo solo tiene videos, el primero,
+ * sin sonido ni reproducción automática y con el botón de «play» dibujado.
+ *
+ * RNF-06: la portada no tiene prioridad y se monta recién cuando la diapositiva
+ * es la activa o la siguiente (un video tampoco se pide antes); la del LCP sigue
+ * siendo la primera del carrusel. «Ver fotos» abre la galería del trabajo; al
+ * cerrarla el foco vuelve al botón.
  */
 export function WorkSlide({ work }: { work: StoreWork }) {
   const { near } = useCarouselSlide();
-  // Una vez cerca, la foto queda montada (no se vuelve a pedir al rotar).
+  // Una vez cerca, la portada queda montada (no se vuelve a pedir al rotar).
   const [seen, setSeen] = useState(near);
   if (near && !seen) setSeen(true);
 
@@ -46,8 +49,8 @@ export function WorkSlide({ work }: { work: StoreWork }) {
     wasOpen.current = open;
   }, [open]);
 
-  const cover = work.photos[0];
-  const total = work.photos.length;
+  const cover = workCover(work.photos);
+  const media = workMediaLabels(work.photos);
   const commune = work.commune;
   const communeAsHighlight = commune !== null && commune.length <= SHORT_COMMUNE;
   const titleSize =
@@ -90,10 +93,10 @@ export function WorkSlide({ work }: { work: StoreWork }) {
             className={buttonClasses({ size: "lg" })}
           >
             <ImageIcon size={20} />
-            Ver fotos
+            {media.label}
             <span className="sr-only">
               {" "}
-              de {work.title} ({total === 1 ? "1 foto" : `${String(total)} fotos`})
+              de {work.title} ({media.count})
             </span>
           </button>
         </div>
@@ -101,17 +104,7 @@ export function WorkSlide({ work }: { work: StoreWork }) {
 
       <div className="relative flex min-w-0 flex-[1_1_440px] justify-center">
         <div className="relative aspect-[560/440] w-full max-w-[560px] overflow-hidden rounded-[28px] border-[6px] border-surface bg-cream shadow-[0_6px_0_var(--color-ochre)] sm:rounded-[36px]">
-          {cover && seen ? (
-            <Image
-              src={cover.src}
-              alt={cover.alt}
-              fill
-              sizes={PHOTO_SIZES}
-              loading="lazy"
-              unoptimized={!optimizable(cover.src)}
-              className="object-cover"
-            />
-          ) : null}
+          {cover && seen ? <WorkMedia media={cover} sizes={PHOTO_SIZES} preview /> : null}
         </div>
       </div>
 

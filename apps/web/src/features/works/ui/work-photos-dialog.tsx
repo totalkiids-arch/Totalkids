@@ -1,21 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/shared/ui/icons";
 import { Modal } from "@/shared/ui/modal";
 
 import type { StoreWork } from "../domain/work";
-import { optimizable } from "./work-thumb";
+import { WorkMedia } from "./work-media";
 
-/** Foto de la galería: el diálogo ancho mide hasta 1024 px. */
+/** Foto o video de la galería: el diálogo ancho mide hasta 1024 px. */
 const GALLERY_SIZES = "(min-width: 1024px) 976px, 100vw";
 
 /**
  * Galería accesible de un trabajo (Modal sobre <dialog>): el foco queda dentro
- * y Esc la cierra. Su contenido, y por lo tanto las fotos, solo existe abierta:
- * se piden recién entonces, una a la vez.
+ * y Esc la cierra. Su contenido, y por lo tanto las fotos y videos, solo existe
+ * abierta: se piden recién entonces, uno a la vez. Un video lleva controles y no
+ * se reproduce solo; al cambiar de elemento o cerrar la galería se desmonta y
+ * deja de sonar.
  */
 export function WorkPhotosDialog({
   work,
@@ -67,15 +68,7 @@ function Gallery({ work }: { work: StoreWork }) {
     <div className="flex flex-col gap-4" aria-roledescription="galería">
       <figure className="flex flex-col gap-3">
         <div className="relative h-[52dvh] w-full overflow-hidden rounded-xl bg-cream sm:h-[60dvh]">
-          <Image
-            key={photo.src}
-            src={photo.src}
-            alt={photo.alt}
-            fill
-            sizes={GALLERY_SIZES}
-            unoptimized={!optimizable(photo.src)}
-            className="object-contain"
-          />
+          <WorkMedia key={photo.src} media={photo} sizes={GALLERY_SIZES} fit="contain" />
         </div>
         <figcaption className="text-[15px] text-text-body">{photo.alt}</figcaption>
       </figure>
@@ -84,18 +77,18 @@ function Gallery({ work }: { work: StoreWork }) {
           <button
             type="button"
             onClick={() => go(-1)}
-            aria-label="Foto anterior"
+            aria-label="Anterior"
             className="flex size-12 items-center justify-center rounded-full border-2 border-brand-navy bg-surface hover:bg-soft-yellow"
           >
             <ChevronLeftIcon size={22} />
           </button>
           <p aria-live="polite" className="text-sm font-extrabold">
-            Foto {index + 1} de {total}
+            {photo.kind === "video" ? "Video" : "Foto"} {index + 1} de {total}
           </p>
           <button
             type="button"
             onClick={() => go(1)}
-            aria-label="Foto siguiente"
+            aria-label="Siguiente"
             className="flex size-12 items-center justify-center rounded-full border-2 border-brand-navy bg-surface hover:bg-soft-yellow"
           >
             <ChevronRightIcon size={22} />

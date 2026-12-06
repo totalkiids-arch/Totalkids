@@ -11,8 +11,9 @@ import type { WorkPhoto } from "../domain/work";
  *   remotePatterns.
  * - Video: <video> nativo. En una vista previa (`preview`) se ve el primer cuadro,
  *   sin sonido ni controles, con un botón de «play» dibujado; en la galería lleva
- *   controles, sin reproducirse solo. preload="metadata": no se descarga hasta
- *   que se pide.
+ *   controles. Nunca se reproduce solo: preload="metadata" pide solo el
+ *   comienzo (para el primer cuadro) y, con `loading="lazy"`, preload="none" no
+ *   pide nada (se ven el fondo y el botón de «play»).
  */
 export function WorkMedia({
   media,
@@ -37,7 +38,7 @@ export function WorkMedia({
           // #t=0.1: el navegador muestra el primer cuadro como portada.
           src={preview ? `${media.src}#t=0.1` : media.src}
           aria-label={media.alt}
-          preload="metadata"
+          preload={loading === "lazy" ? "none" : "metadata"}
           playsInline
           muted={preview}
           controls={!preview}
