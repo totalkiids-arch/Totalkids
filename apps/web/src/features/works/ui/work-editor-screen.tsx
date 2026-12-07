@@ -13,6 +13,7 @@ import {
   PHOTOS_MAX,
   photosLeft,
   WORK_STATUS_LABEL,
+  workCover,
   workStatus,
   type Work,
 } from "../domain/work";
@@ -119,7 +120,7 @@ export async function WorkEditorScreen({
         <AdminPanel
           id="fotos"
           title={`Fotos y videos (${String(work.photos.length)} de ${String(PHOTOS_MAX)})`}
-          description="La primera es la portada de la tarjeta en el inicio. La galería las muestra en este orden."
+          description="La primera foto es la de su diapositiva en el carrusel del inicio (si solo hay videos, el primero). La galería («Ver fotos») los muestra en este orden."
         >
           <PhotoList work={work} />
           <div className="mt-6 border-t border-border pt-6">
@@ -161,6 +162,7 @@ function PhotoList({ work }: { work: Work }) {
       </AdminMuted>
     );
   }
+  const cover = workCover(work.photos);
   return (
     <ol className="flex flex-col gap-5">
       {work.photos.map((photo, index) => (
@@ -174,7 +176,7 @@ function PhotoList({ work }: { work: Work }) {
           <div className="flex min-w-0 flex-col gap-3">
             <p className="text-sm font-extrabold">
               {photo.kind === "video" ? "Video" : "Foto"} {index + 1}
-              {index === 0 ? " · portada" : ""}
+              {photo === cover ? " · portada" : ""}
             </p>
             <PhotoAltForm
               workId={work.id}

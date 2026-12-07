@@ -8,16 +8,27 @@
  * La máscara es un Uint8Array de ancho × alto: 255 = se pinta, 0 = no.
  */
 
-export interface MaskSize {
-  width: number;
-  height: number;
-}
+import type { MaskSize } from "@/shared/lib/recolor";
+
+// El recoloreado y el suavizado los usa también la tienda (ProductPhoto, en shared).
+export { featherMask, parseHexColor, recolorLayer, type MaskSize } from "@/shared/lib/recolor";
 
 /** Lado mayor con que se trabaja y se guarda la máscara (la foto se escala). */
 export const MASK_MAX_SIDE = 1200;
 
 /** Tolerancia de la varita por defecto (distancia de color, 0 a 255). */
 export const DEFAULT_TOLERANCE = 40;
+
+/** Sobre esta proporción marcada se pide confirmar: suele ser el fondo tomado por error. */
+export const LARGE_ZONE = 0.6;
+
+/**
+ * Fondo de foto de catálogo: casi blanco y casi neutro. Una cubierta gris clara
+ * (≈ 214, 206, 199) queda bien por debajo; el borde suavizado de la cubierta
+ * también, así que se puede marcar.
+ */
+const BACKGROUND_MIN = 236;
+const BACKGROUND_SPREAD = 18;
 
 /** Tamaño de trabajo: la foto escalada para que su lado mayor no pase de `max`. */
 export function workingSize(width: number, height: number, max = MASK_MAX_SIDE): MaskSize {
@@ -32,7 +43,8 @@ export function workingSize(width: number, height: number, max = MASK_MAX_SIDE):
  * Varita mágica: los píxeles conectados (arriba, abajo, izquierda y derecha) al
  * punto (x, y) cuyo color se parece al de ese punto. `pixels` es RGBA (como
  * ImageData.data). Devuelve una máscara nueva con 255 en la zona encontrada.
- * Ignora píxeles transparentes (fondo recortado).
+ * Ignora píxeles transparentes (fondo recortado) y los de `blocked` (el fondo
+ * protegido): por ahí la zona no se derrama aunque la tolerancia sea alta.
  */
 export function magicWand(
   pixels: Uint8ClampedArray,
@@ -40,12 +52,14 @@ export function magicWand(
   x: number,
   y: number,
   tolerance = DEFAULT_TOLERANCE,
+  blocked: Uint8Array | null = null,
 ): Uint8Array {
   const { width, height } = size;
   const region = new Uint8Array(width * height);
   const sx = Math.floor(x);
   const sy = Math.floor(y);
   if (sx < 0 || sy < 0 || sx >= width || sy >= height) return region;
+  if (blocked && blocked[sy * width + sx] !== 0) return region;
 
   const seed = (sy * width + sx) * 4;
   const r0 = pixels[seed] ?? 0;
@@ -54,6 +68,7 @@ export function magicWand(
   const limit = tolerance * tolerance;
 
   const similar = (index: number) => {
+    if (blocked && blocked[index] !== 0) return false;
     const p = index * 4;
     if ((pixels[p + 3] ?? 0) < 16) return false;
     const dr = (pixels[p] ?? 0) - r0;
@@ -87,12 +102,17 @@ export function magicWand(
  * la cubierta (mezcla de su color con el del canto); ensancharla un poco evita
  * un halo sin pintar alrededor.
  */
-export function grow(mask: Uint8Array, size: MaskSize, radius = 1): Uint8Array {
+export function grow(
+  mask: Uint8Array,
+  size: MaskSize,
+  radius = 1,
+  blocked: Uint8Array | null = null,
+): Uint8Array {
   let current = mask;
   for (let step = 0; step < radius; step += 1) {
     const next = current.slice();
     for (let i = 0; i < current.length; i += 1) {
-      if (current[i] !== 0) continue;
+      if (current[i] !== 0 || (blocked && blocked[i] !== 0)) continue;
       const x = i % size.width;
       if (
         (x > 0 && current[i - 1] !== 0) ||
@@ -119,7 +139,8 @@ export function combine(mask: Uint8Array, region: Uint8Array, add: boolean): Uin
 
 /**
  * Pincel: pinta (o borra) un trazo redondo de radio `radius` entre dos puntos,
- * sin dejar huecos aunque el mouse se mueva rápido. Modifica `mask`.
+ * sin dejar huecos aunque el mouse se mueva rápido. Modifica `mask`. Al pintar
+ * no toca los píxeles de `blocked` (el fondo protegido); borrar sí puede.
  */
 export function brushStroke(
   mask: Uint8Array,
@@ -128,7 +149,9 @@ export function brushStroke(
   to: { x: number; y: number },
   radius: number,
   add: boolean,
+  blocked: Uint8Array | null = null,
 ): void {
+  const guard = add ? blocked : null;
   const value = add ? 255 : 0;
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const steps = Math.max(1, Math.ceil(distance / Math.max(1, radius / 2)));
@@ -144,13 +167,17 @@ export function brushStroke(
       for (let x = minX; x <= maxX; x += 1) {
         const dx = x - cx;
         const dy = y - cy;
-        if (dx * dx + dy * dy <= r2) mask[y * size.width + x] = value;
+        const index = y * size.width + x;
+        if (dx * dx + dy * dy <= r2 && !(guard && guard[index] !== 0)) mask[index] = value;
       }
     }
   }
 }
 
-/** Píxeles RGBA de la máscara para guardarla como PNG: blanco opaco donde se pinta. */
+/**
+ * Píxeles RGBA de la máscara para guardarla como PNG: blanco, con la máscara
+ * como opacidad (255 donde se pinta; valores intermedios en un borde suavizado).
+ */
 export function maskToRgba(mask: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
   const rgba = new Uint8ClampedArray(mask.length * 4);
   for (let i = 0; i < mask.length; i += 1) {
@@ -175,4 +202,82 @@ export function coverage(mask: Uint8Array): number {
   let marked = 0;
   for (const value of mask) if (value !== 0) marked += 1;
   return marked / mask.length;
+}
+
+/**
+ * Fondo de la foto: los píxeles casi blancos (o transparentes) conectados a los
+ * bordes. Devuelve una máscara con 255 en el fondo. Lo blanco encerrado dentro
+ * del mueble no cuenta: no toca el borde de la foto.
+ */
+export function detectBackground(pixels: Uint8ClampedArray, size: MaskSize): Uint8Array {
+  const { width, height } = size;
+  const background = new Uint8Array(width * height);
+  const isBackground = (index: number) => {
+    const p = index * 4;
+    if ((pixels[p + 3] ?? 0) < 16) return true;
+    const r = pixels[p] ?? 0;
+    const g = pixels[p + 1] ?? 0;
+    const b = pixels[p + 2] ?? 0;
+    const min = Math.min(r, g, b);
+    return min >= BACKGROUND_MIN && Math.max(r, g, b) - min <= BACKGROUND_SPREAD;
+  };
+  const stack: number[] = [];
+  const visit = (index: number) => {
+    if (background[index] !== 0 || !isBackground(index)) return;
+    background[index] = 255;
+    stack.push(index);
+  };
+  for (let x = 0; x < width; x += 1) {
+    visit(x);
+    visit((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y += 1) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+  while (stack.length > 0) {
+    const index = stack.pop() as number;
+    const x = index % width;
+    if (x > 0) visit(index - 1);
+    if (x < width - 1) visit(index + 1);
+    if (index >= width) visit(index - width);
+    if (index < width * (height - 1)) visit(index + width);
+  }
+  return background;
+}
+
+/** Quita de la máscara lo que cae en `blocked`. Devuelve una máscara nueva. */
+export function without(mask: Uint8Array, blocked: Uint8Array): Uint8Array {
+  const result = mask.slice();
+  for (let i = 0; i < result.length; i += 1) if (blocked[i] !== 0) result[i] = 0;
+  return result;
+}
+
+/**
+ * Punto de la foto (en píxeles de trabajo) bajo el puntero, cuando la foto se
+ * dibuja completa y centrada (object-contain) dentro de `box`. Null si el
+ * puntero cae fuera de la foto; con `clamp` se lleva al borde más cercano (un
+ * trazo del pincel que sale de la foto sigue por su borde).
+ */
+export function pointInPhoto(
+  box: { left: number; top: number; width: number; height: number },
+  size: MaskSize,
+  clientX: number,
+  clientY: number,
+  clamp = false,
+): { x: number; y: number } | null {
+  const scale = Math.min(box.width / size.width, box.height / size.height);
+  if (!(scale > 0)) return null;
+  const offsetX = (box.width - size.width * scale) / 2;
+  const offsetY = (box.height - size.height * scale) / 2;
+  const x = (clientX - box.left - offsetX) / scale;
+  const y = (clientY - box.top - offsetY) / scale;
+  if (clamp) {
+    return {
+      x: Math.min(Math.max(x, 0), size.width - 1),
+      y: Math.min(Math.max(y, 0), size.height - 1),
+    };
+  }
+  if (x < 0 || y < 0 || x > size.width || y > size.height) return null;
+  return { x, y };
 }

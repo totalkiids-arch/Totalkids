@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ADMIN_NAV_GROUPS, adminNav, isActiveAdminHref } from "./routes";
+import { ADMIN_NAV_GROUPS, adminNav, footerHelpNav, isActiveAdminHref } from "./routes";
 
 describe("adminNav", () => {
   it("tiene las 19 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados y Catálogo externo JUNJI)", () => {
@@ -17,6 +17,12 @@ describe("adminNav", () => {
       label: "Trabajos realizados",
       group: "Tienda",
     });
+  });
+});
+
+describe("footerHelpNav", () => {
+  it("enlaza «Quiénes somos» desde la columna Ayuda del pie", () => {
+    expect(footerHelpNav).toContainEqual({ href: "/nosotros", label: "Quiénes somos" });
   });
 });
 

@@ -2,6 +2,7 @@
  * Ficha de producto: fotos, variantes, extras y las reglas de compra (RF-03, RF-04).
  * Dominio puro. Los precios son CLP enteros; null mientras no estén definidos.
  */
+import { isColorOption } from "./color-swatch";
 import type { ProductImage, ProductSummary } from "./product";
 
 /** Unidades máximas por línea que se pueden agregar desde la ficha. */
@@ -75,6 +76,52 @@ export function findVariant(
   option: string | null,
 ): ProductVariant | null {
   return detail.variants.find((v) => v.option === option) ?? null;
+}
+
+/** Posición de la primera foto propia de la variante (p. ej. la mesa en azul); -1 si no tiene. */
+export function variantPhotoIndex(images: readonly ProductImage[], sku: string | null): number {
+  if (sku === null) return -1;
+  return images.findIndex((image) => image.variantSku === sku);
+}
+
+/** Primera foto general (no de una variante); 0 si todas son de variantes. */
+export function firstGeneralPhoto(images: readonly ProductImage[]): number {
+  return Math.max(
+    0,
+    images.findIndex((image) => !image.variantSku),
+  );
+}
+
+/**
+ * Cómo pintar una foto con el color de la variante elegida. Solo se pinta si
+ * la foto tiene zona marcada, la variante tiene color reconocido, la foto es
+ * general (no la foto real de otra variante) y la variante no tiene foto propia:
+ * si existe la foto real del color, se muestra esa en vez de pintar.
+ */
+export function photoTint(
+  images: readonly ProductImage[],
+  photo: ProductImage | null,
+  variant: Pick<ProductVariant, "sku" | "swatch"> | null,
+): { color: string; maskSrc: string } | null {
+  if (!photo?.maskSrc || !variant?.swatch || photo.variantSku) return null;
+  if (variantPhotoIndex(images, variant.sku) >= 0) return null;
+  return { color: variant.swatch, maskSrc: photo.maskSrc };
+}
+
+/** Nota bajo la foto cuando se elige color pero la foto no se puede pintar. */
+export const REFERENCE_PHOTO_NOTE = "Imagen referencial en color Blanco";
+
+/**
+ * Producto que se elige por color cuya foto general no tiene zona marcada: no
+ * se pinta y se avisa que la foto muestra el color Blanco (la melamina base).
+ * La foto propia de una variante o una foto con zona no llevan esta nota.
+ */
+export function referencePhotoNote(
+  optionName: string | null,
+  photo: ProductImage | null,
+): string | null {
+  if (!isColorOption(optionName) || !photo || photo.maskSrc || photo.variantSku) return null;
+  return REFERENCE_PHOTO_NOTE;
 }
 
 /** Las variantes tienen precios distintos (p. ej. blanco más barato que otro color). */

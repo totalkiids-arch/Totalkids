@@ -86,6 +86,7 @@ export const footerCategoryNav = [
 
 /** Columna "Ayuda" del pie de página. */
 export const footerHelpNav = [
+  { href: "/nosotros", label: "Quiénes somos" },
   { href: "/politicas#despacho", label: "Despachos y retiro" },
   { href: "/politicas#compra", label: "Medios de pago" },
   { href: "/politicas#cambios", label: "Cambios y garantía" },

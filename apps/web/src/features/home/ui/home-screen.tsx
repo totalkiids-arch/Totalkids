@@ -3,7 +3,7 @@ import type { Route } from "next";
 import { FeaturedProducts, listFeaturedProducts } from "@/features/catalog";
 import { StoreBanners } from "@/features/content";
 import { campaignFor, getStoreTheme, SeasonalHeroScene } from "@/features/themes";
-import { StoreWorks } from "@/features/works";
+import { listHomeWorks } from "@/features/works";
 
 import { Clients } from "./sections/clients";
 import { Hero, type HeroSlideData } from "./sections/hero";
@@ -16,10 +16,15 @@ import { TrustStrip } from "./sections/trust-strip";
 
 /** Tienda y compra · Inicio. Réplica de la portada de la maqueta aprobada. */
 export async function HomeScreen() {
-  const [featured, theme] = await Promise.all([listFeaturedProducts(), getStoreTheme()]);
+  const [featured, theme, works] = await Promise.all([
+    listFeaturedProducts(),
+    getStoreTheme(),
+    // Trabajos realizados del panel (hasta 3), al final del carrusel; vacío si la API no responde.
+    listHomeWorks(),
+  ]);
   return (
     <>
-      <Hero campaignSlide={campaignSlide(theme)} />
+      <Hero campaignSlide={campaignSlide(theme)} works={works} />
       {/* Banners publicados desde el panel (RF-28); nada si no hay o la API no responde. */}
       <StoreBanners />
       <TrustStrip />
@@ -30,8 +35,6 @@ export async function HomeScreen() {
       <FeaturedProducts products={featured} />
       <Philosophy />
       <Institutions />
-      {/* Trabajos realizados publicados desde el panel; nada si no hay o la API no responde. */}
-      <StoreWorks />
       <Ideas />
     </>
   );

@@ -120,6 +120,7 @@ describe("respuesta de la API", () => {
         specs: [{ label: "Material", value: "Pino" }],
         images: [
           { url: "/a.webp", alt: "A", width: 800, height: 800 },
+          { url: "/c.webp", alt: "C", width: 800, height: 800, variantSku: "TK-2", maskUrl: null },
           {
             url: "/b.webp",
             alt: "B",
@@ -186,7 +187,9 @@ describe("respuesta de la API", () => {
     expect(detail.highlight).toBe("Bordes redondeados");
     expect(detail.image?.src).toBe("/a.webp");
     // La zona de color se pide por /uploads (mismo origen), como las fotos.
-    expect(detail.images.map((i) => i.maskSrc)).toEqual([null, "/uploads/products/m.png"]);
+    expect(detail.images.map((i) => i.maskSrc)).toEqual([null, null, "/uploads/products/m.png"]);
+    // Cada foto dice de qué variante es (para mostrar la foto real del color).
+    expect(detail.images.map((i) => i.variantSku)).toEqual([null, "TK-2", null]);
   });
 
   it("con la opción Color cada variante lleva muestra, y la tarjeta dice Desde si varía el precio", () => {

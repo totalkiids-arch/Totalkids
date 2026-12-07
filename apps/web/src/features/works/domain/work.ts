@@ -1,12 +1,12 @@
 /**
  * Trabajos realizados: fotos de salas, jardines y dormitorios que el taller ya
- * entregó. El Administrador los publica desde el panel y la tienda los muestra
- * en el inicio, antes de «Nuestros clientes». Dominio puro.
+ * entregó. El Administrador los publica desde el panel y la tienda muestra los
+ * primeros como diapositivas del carrusel principal del inicio. Dominio puro.
  *
  * Mismas reglas y textos que la API (apps/api/src/services/works/): título
  * obligatorio, descripción y comuna opcionales, orden de 1 a 99 y de 0 a 8
- * fotos con texto alternativo. La tienda solo muestra los activos con al menos
- * una foto (lo calcula la API: `visible`).
+ * fotos o videos con texto alternativo. La tienda solo muestra los activos con
+ * al menos una foto o video (lo calcula la API: `visible`).
  */
 
 export const TITLE_MAX = 80;
@@ -23,8 +23,11 @@ export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as con
 export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 /** Lo que acepta el campo de archivo del panel. */
 export const MEDIA_ACCEPT = [...PHOTO_TYPES, ...VIDEO_TYPES].join(",");
-/** El inicio muestra como máximo los primeros 6 trabajos (RNF-06: la sección no es LCP). */
-export const HOME_WORKS_LIMIT = 6;
+/**
+ * El inicio muestra como máximo los primeros 3 trabajos, cada uno como una
+ * diapositiva al final del carrusel principal (RNF-06: no son el LCP).
+ */
+export const HOME_WORKS_LIMIT = 3;
 
 /** Aviso visible al subir fotos (pedido del cliente). */
 export const PUBLISH_NOTICE =
@@ -64,6 +67,39 @@ export interface StoreWork {
   description: string | null;
   commune: string | null;
   photos: Omit<WorkPhoto, "id">[];
+}
+
+/**
+ * Portada de la diapositiva y de la tarjeta: la primera foto; si el trabajo
+ * solo tiene videos, el primero.
+ */
+export function workCover<T extends Pick<WorkPhoto, "kind">>(media: readonly T[]): T | undefined {
+  return media.find((item) => item.kind === "image") ?? media[0];
+}
+
+/**
+ * Textos del botón que abre la galería: `label` visible («Ver fotos», «Ver
+ * video», «Ver fotos y videos») y `count` para lectores de pantalla
+ * («3 fotos y 1 video»).
+ */
+export function workMediaLabels(media: readonly Pick<WorkPhoto, "kind">[]): {
+  label: string;
+  count: string;
+} {
+  const videos = media.filter((item) => item.kind === "video").length;
+  const photos = media.length - videos;
+  const part = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+  if (videos === 0) return { label: "Ver fotos", count: part(photos, "foto", "fotos") };
+  if (photos === 0) {
+    return {
+      label: videos === 1 ? "Ver video" : "Ver videos",
+      count: part(videos, "video", "videos"),
+    };
+  }
+  return {
+    label: "Ver fotos y videos",
+    count: `${part(photos, "foto", "fotos")} y ${part(videos, "video", "videos")}`,
+  };
 }
 
 export type WorkStatus = "visible" | "no-photos" | "inactive";

@@ -88,7 +88,12 @@ export const ApiProductDetail = ApiSummary.extend({
   leadTime: z.string().nullable(),
   beeswaxFinish: z.boolean(),
   specs: z.unknown(),
-  images: z.array(ApiImage.extend({ maskUrl: z.string().nullable().optional() })),
+  images: z.array(
+    ApiImage.extend({
+      maskUrl: z.string().nullable().optional(),
+      variantSku: z.string().nullable().optional(),
+    }),
+  ),
   variants: z
     .array(
       z.object({
@@ -251,6 +256,7 @@ export function toDetail(body: z.infer<typeof ApiProductDetail>, apiUrl = ""): P
   const images = body.images.map((image) => ({
     ...toImage(image, apiUrl),
     maskSrc: image.maskUrl ? panelImageSrc(image.maskUrl, apiUrl) : null,
+    variantSku: image.variantSku ?? null,
   }));
   const colorOption = isColorOption(body.optionName);
   return {

@@ -12,7 +12,7 @@ import { toStoreWorks } from "./works-api";
 /**
  * Trabajos realizados del inicio desde la API pública (GET /works, sin sesión).
  * Se guardan 60 s con la etiqueta STORE_WORKS_TAG, que el panel invalida en
- * cada cambio. Si la API no responde, el inicio se muestra sin la sección.
+ * cada cambio. Si la API no responde, el carrusel del inicio queda solo con sus diapositivas fijas.
  */
 export const STORE_WORKS_TAG = "tienda-trabajos";
 

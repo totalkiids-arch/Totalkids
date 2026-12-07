@@ -62,7 +62,7 @@ export async function WorksScreen({ searchParams = {} }: { searchParams?: Params
     <>
       <AdminPageHeading
         title="Trabajos realizados"
-        description="Fotos de salas, jardines y dormitorios que ya entregaron. El inicio de la tienda muestra los primeros en la sección «Nuestros trabajos»."
+        description="Fotos de salas, jardines y dormitorios que ya entregaron. Los primeros se muestran como diapositivas del carrusel principal del inicio de la tienda."
         actions={
           <ButtonLink href="/admin/trabajos/nuevo">
             <PlusIcon size={18} />
@@ -95,7 +95,7 @@ export async function WorksScreen({ searchParams = {} }: { searchParams?: Params
       <AdminPanel
         flush
         title="Trabajos"
-        description={`${visible.length} de ${works.length} visible${works.length === 1 ? "" : "s"} en la tienda (activos y con fotos). El inicio muestra los primeros ${HOME_WORKS_LIMIT}, en este orden.`}
+        description={`${visible.length} de ${works.length} visible${works.length === 1 ? "" : "s"} en la tienda (activos y con fotos). El inicio muestra los primeros ${HOME_WORKS_LIMIT}, en este orden, como diapositivas del carrusel principal.`}
       >
         <DataTable
           caption="Trabajos realizados"

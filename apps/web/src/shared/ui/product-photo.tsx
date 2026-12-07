@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import { Tito } from "@/shared/ui/brand/tito";
+import { TintOverlay } from "@/shared/ui/tint-overlay";
 
 interface ProductPhotoProps {
   /** Foto del producto (la tienda y el carrito); null muestra «Foto pronto». */
@@ -12,10 +13,14 @@ interface ProductPhotoProps {
   className?: string;
   /**
    * Pinta la zona marcada de la foto (p. ej. la cubierta) con el color elegido.
-   * La máscara es un PNG del mismo tamaño que la foto; con `multiply` se
-   * conservan sombras y textura. Pensado para bases claras (blanco o gris).
+   * La máscara es un PNG con la proporción de la foto. El recoloreado conserva
+   * luces y sombras y se calcula en el navegador después de cargar la foto (ver
+   * TintOverlay); null o sin indicar, la foto se ve tal cual y no se calcula
+   * nada (así en el carrito, el buscador y las tarjetas).
    */
   tint?: { color: string; maskSrc: string } | null;
+  /** Con `tint`: avisa si el color quedó pintado (true) o no se pudo (false). */
+  onTinted?: (painted: boolean) => void;
 }
 
 /**
@@ -29,6 +34,7 @@ export function ProductPhoto({
   preload = false,
   className = "",
   tint = null,
+  onTinted,
 }: ProductPhotoProps) {
   return (
     <div className={`relative aspect-square overflow-hidden bg-surface ${className}`}>
@@ -43,20 +49,11 @@ export function ProductPhoto({
         />
       ) : null}
       {image && tint ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 mix-blend-multiply motion-safe:transition-colors motion-safe:duration-300"
-          style={{
-            backgroundColor: tint.color,
-            maskImage: `url(${JSON.stringify(tint.maskSrc)})`,
-            WebkitMaskImage: `url(${JSON.stringify(tint.maskSrc)})`,
-            maskSize: "contain",
-            WebkitMaskSize: "contain",
-            maskPosition: "center",
-            WebkitMaskPosition: "center",
-            maskRepeat: "no-repeat",
-            WebkitMaskRepeat: "no-repeat",
-          }}
+        <TintOverlay
+          src={image.src}
+          maskSrc={tint.maskSrc}
+          color={tint.color}
+          onPainted={onTinted}
         />
       ) : null}
       {image ? null : (

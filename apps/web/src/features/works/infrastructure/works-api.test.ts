@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { HOME_WORKS_LIMIT } from "../domain/work";
 import {
   photoSrc,
   toAdminWork,
@@ -118,14 +119,10 @@ describe("toStoreWorks", () => {
 
   it("como máximo el límite, en orden y sin trabajos sin fotos", () => {
     const body = {
-      items: [
-        item("a"),
-        item("vacío", []),
-        ...["b", "c", "d", "e", "f", "g"].map((id) => item(id)),
-      ],
+      items: [item("a"), item("vacío", []), ...["b", "c", "d", "e"].map((id) => item(id))],
     };
-    const works = toStoreWorks(body, API, 6);
-    expect(works.map((w) => w.id)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    const works = toStoreWorks(body, API, HOME_WORKS_LIMIT);
+    expect(works.map((w) => w.id)).toEqual(["a", "b", "c"]);
     expect(works[0]?.photos[0]).toEqual({
       kind: "image",
       src: "/uploads/works/1.webp",
@@ -136,7 +133,7 @@ describe("toStoreWorks", () => {
   });
 
   it("un cuerpo inesperado da una lista vacía (el inicio sigue funcionando)", () => {
-    expect(toStoreWorks(null, API, 6)).toEqual([]);
-    expect(toStoreWorks({ items: [{ id: 1 }] }, API, 6)).toEqual([]);
+    expect(toStoreWorks(null, API, HOME_WORKS_LIMIT)).toEqual([]);
+    expect(toStoreWorks({ items: [{ id: 1 }] }, API, HOME_WORKS_LIMIT)).toEqual([]);
   });
 });

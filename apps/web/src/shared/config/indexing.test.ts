@@ -15,6 +15,10 @@ describe("indexación (RNF-10)", () => {
     }
   });
 
+  it("incluye las páginas institucionales públicas, como Quiénes somos", () => {
+    expect(PUBLIC_PAGES.map((page) => page.path as string)).toContain("/nosotros");
+  });
+
   it("las categorías del encabezado entran como catálogo filtrado por categoría", () => {
     const paths = categoryPaths();
     expect(paths.length).toBeGreaterThan(0);

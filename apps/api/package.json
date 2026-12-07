@@ -13,6 +13,7 @@
     "catalog:scrape": "tsx src/scripts/scrape-external-catalog.ts",
     "catalog:import": "tsx src/scripts/import-external-catalog.ts",
     "email:preview": "tsx src/scripts/email-preview.ts",
+    "colors:apply": "tsx src/scripts/apply-colors.ts",
     "lint": "eslint .",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run",

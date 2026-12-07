@@ -10,6 +10,13 @@ describe("muestra de color", () => {
     expect(swatchFor("Azul marino")).toBe("#2f5fb3");
   });
 
+  it("cubre los colores de la melamina: Blanco, Azul, Verde y Amarillo", () => {
+    expect(swatchFor("Blanco")).toBe("#ffffff");
+    expect(swatchFor("Azul")).toBe("#2f5fb3");
+    expect(swatchFor("Verde")).toBe("#4caf6a");
+    expect(swatchFor("Amarillo")).toBe("#f5c63c");
+  });
+
   it("no inventa colores", () => {
     expect(swatchFor("1 plaza")).toBeNull();
     expect(swatchFor("Grande")).toBeNull();

@@ -7,6 +7,8 @@ import {
   validatePhotoAlt,
   validatePhotoFile,
   validateWork,
+  workCover,
+  workMediaLabels,
   workStatus,
 } from "./work";
 
@@ -129,5 +131,30 @@ describe("moveItem", () => {
     expect(moveItem(["a", "b"], "a", "up")).toBeNull();
     expect(moveItem(["a", "b"], "b", "down")).toBeNull();
     expect(moveItem(["a"], "x", "up")).toBeNull();
+  });
+});
+
+describe("portada y textos con videos", () => {
+  const image = { kind: "image" as const, src: "/a.jpg" };
+  const video = { kind: "video" as const, src: "/b.mp4" };
+
+  it("la portada es la primera foto aunque antes haya un video", () => {
+    expect(workCover([video, image])).toBe(image);
+  });
+
+  it("si solo hay videos la portada es el primero; sin nada, no hay portada", () => {
+    expect(workCover([video])).toBe(video);
+    expect(workCover([])).toBeUndefined();
+  });
+
+  it("el botón nombra lo que abre y cuenta fotos y videos", () => {
+    expect(workMediaLabels([image])).toEqual({ label: "Ver fotos", count: "1 foto" });
+    expect(workMediaLabels([image, image])).toEqual({ label: "Ver fotos", count: "2 fotos" });
+    expect(workMediaLabels([video])).toEqual({ label: "Ver video", count: "1 video" });
+    expect(workMediaLabels([video, video])).toEqual({ label: "Ver videos", count: "2 videos" });
+    expect(workMediaLabels([image, image, video])).toEqual({
+      label: "Ver fotos y videos",
+      count: "2 fotos y 1 video",
+    });
   });
 });

@@ -13,6 +13,7 @@ export const PUBLIC_PAGES = [
   { path: "/", priority: 1 },
   { path: "/catalogo", priority: 0.9 },
   { path: "/servicios", priority: 0.7 },
+  { path: "/nosotros", priority: 0.5 },
   { path: "/servicios/solicitar", priority: 0.5 },
   { path: "/suscripcion", priority: 0.3 },
   { path: "/politicas", priority: 0.3 },

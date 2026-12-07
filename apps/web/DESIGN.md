@@ -101,7 +101,7 @@ Se cargan con `next/font/google` (`src/app/fonts.ts`): se descargan en el build 
 - `form.tsx`: `TextField`, `TextareaField`, `SelectField`, `Checkbox` y `RadioGroup` (lista o tarjetas). Etiqueta visible, ayuda y error conectados con `aria-describedby`; `aria-invalid` cuando hay error.
 - `modal.tsx`: `Modal` sobre `<dialog>` nativo (foco atrapado y devuelto, Esc, clic en el fondo, sin scroll de fondo). Variante `sheet` para móvil.
 - `tabs.tsx`: `Tabs` accesibles (patrón APG, activación automática): flechas, Inicio y Fin; todos los paneles se renderizan en el servidor y los inactivos quedan `hidden`. Color de la pestaña activa con `tone`.
-- `carousel.tsx`: `Carousel` accesible (patrón APG). Rota cada 7 s; se pausa al pasar el mouse, al enfocar un control o con el botón Pausar. Con `prefers-reduced-motion` no rota ni anima. Las diapositivas inactivas quedan `inert`. Admite deslizar en pantallas táctiles.
+- `carousel.tsx`: `Carousel` accesible (patrón APG). Rota cada 7 s; se pausa al pasar el mouse, al enfocar un control o con el botón Pausar. Con `prefers-reduced-motion` no rota ni anima. Las diapositivas inactivas quedan `inert`. Admite deslizar en pantallas táctiles (salvo dentro de un `<dialog>` abierto desde una diapositiva). `useCarouselSlide()` da a cada diapositiva su estado `{ active, near }` (`near`: la activa o la siguiente) para diferir sus imágenes.
 - Galería en vivo: `/dev/componentes` (solo en desarrollo).
 - `layout/StoreHeader`, `layout/StoreFooter`: cabecera (franja arcoíris, barra superior, buscador, categorías) y pie de la maqueta.
 - Contenedor de página: `mx-auto max-w-7xl px-4 sm:px-6` (1280 px).

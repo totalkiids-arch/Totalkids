@@ -5,14 +5,48 @@ import { StateSupplierSeal } from "@/shared/ui/brand/state-supplier-seal";
 import chilecompra from "../../assets/clientes/chilecompra.webp";
 import webpayPlus from "../../assets/clientes/webpay-plus.webp";
 
+type Badge = { src: StaticImageData; alt: string };
+
+/** Sello de compra pública que acompaña al de proveedores del Estado. */
+const CHILECOMPRA: Badge = { src: chilecompra, alt: "Dirección ChileCompra" };
+
 /** Sellos de compra pública y medio de pago que acompañan al de proveedores del Estado. */
-const BADGES: readonly { src: StaticImageData; alt: string }[] = [
-  { src: chilecompra, alt: "Dirección ChileCompra" },
+const BADGES: readonly Badge[] = [
+  CHILECOMPRA,
   {
     src: webpayPlus,
     alt: "Pago con Webpay Plus de Transbank: Visa, Mastercard, Magna, American Express, Diners Club y Redcompra",
   },
 ];
+
+/** Un sello de la franja, a la altura de los demás. */
+function BadgeImage({ badge }: { badge: Badge }) {
+  return (
+    <Image
+      src={badge.src}
+      alt={badge.alt}
+      sizes="260px"
+      className="h-auto max-h-16 w-auto max-w-[260px] sm:max-h-20"
+    />
+  );
+}
+
+/**
+ * Sellos de compra pública (proveedores del Estado y ChileCompra), sin el de
+ * medio de pago, como ítems de una lista. Los usa /nosotros.
+ */
+export function PublicProcurementBadges() {
+  return (
+    <>
+      <li>
+        <StateSupplierSeal sizes="300px" className="max-h-16 sm:max-h-20" />
+      </li>
+      <li>
+        <BadgeImage badge={CHILECOMPRA} />
+      </li>
+    </>
+  );
+}
 
 /**
  * Franja con el sello de proveedores del Estado, ChileCompra y Webpay Plus,
@@ -30,12 +64,7 @@ export function StateSupplier() {
         </li>
         {BADGES.map((badge) => (
           <li key={badge.alt}>
-            <Image
-              src={badge.src}
-              alt={badge.alt}
-              sizes="260px"
-              className="h-auto max-h-16 w-auto max-w-[260px] sm:max-h-20"
-            />
+            <BadgeImage badge={badge} />
           </li>
         ))}
       </ul>
