@@ -1,10 +1,19 @@
 /**
- * Catálogo externo Línea JUNJI en el panel: muebles de otros fabricantes como
+ * Catálogo externo en el panel (sitios de Línea JUNJI y de hogar): muebles de otros fabricantes como
  * referencia interna (nada se muestra en la tienda). Dominio puro: tipos,
  * textos y los filtros de la URL. La API filtra, pagina y aplica las reglas.
  */
 
-export const EXTERNAL_SOURCES = ["montessori_kids", "clic_innova", "mobiland", "bracace"] as const;
+export const EXTERNAL_SOURCES = [
+  "montessori_kids",
+  "clic_innova",
+  "mobiland",
+  "bracace",
+  "monchy",
+  "crella",
+  "moos",
+  "kids_space",
+] as const;
 export type ExternalSource = (typeof EXTERNAL_SOURCES)[number];
 
 export const EXTERNAL_STATUSES = ["new", "reviewed", "imported", "discarded", "gone"] as const;
@@ -36,6 +45,12 @@ export interface ExternalProduct {
   priceNote: string | null;
   dimensions: string | null;
   imageUrl: string | null;
+  /** Todas las fotos del sitio de origen (solo enlazadas). */
+  imageUrls: string[];
+  /** Descripción del sitio de origen, con párrafos. Solo referencia: no va a la tienda. */
+  description: string | null;
+  /** Atributos u opciones del sitio («Color» → «Blanco, Natural»). */
+  details: { label: string; value: string }[];
   status: ExternalStatus;
   lastSeenAt: string;
   priceChangedAt: string | null;
@@ -55,6 +70,10 @@ export interface SourceSummary {
     gone: number;
     error: string | null;
   } | null;
+  /** Revisión pedida con «Revisar ahora» que aún no termina. */
+  pending: { status: "queued" | "running"; requestedAt: string } | null;
+  /** Desde cuándo se puede pedir otra revisión; null si ya se puede. */
+  availableAt: string | null;
 }
 
 export interface ExternalPage {
@@ -68,6 +87,9 @@ export interface ExternalPage {
 
 /** Lo que se puede hacer con un mueble desde el panel (además de pasarlo a tu catálogo). */
 export type StatusAction = "reviewed" | "discarded" | "new";
+
+/** «Revisar ahora»: false si el sitio ya está en cola o se revisó hace poco. */
+export type SyncRequestResult = { ok: true; queued: number } | { ok: false };
 
 export type DraftResult =
   { ok: true; productId: string } | { ok: false; reason: "imported" | "no-category" | "not-found" };

@@ -1528,6 +1528,42 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/external-products/sync:
+    post:
+      operationId: adminRequestExternalSync
+      summary: Pedir revisar un sitio del catálogo externo (o todos)
+      description: |
+        Encola la revisión y responde de inmediato: el worker lee el sitio en
+        segundo plano (robots.txt, 3 s entre páginas) y guarda el resultado en
+        la última revisión del sitio. Sin `source`, todos los sitios que se
+        puedan. Un sitio ya en cola o revisado hace poco (6 h tras una revisión
+        correcta o bloqueada, 1 h tras un error) no se vuelve a pedir: con
+        `source`, 409 con el motivo; sin él, va en `skipped` (409 si no se pudo
+        ninguno). Auditoría `external_sync.requested`.
+      x-roles: [admin]
+      tags: [Panel - Catálogo externo JUNJI]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                source: { $ref: "#/components/schemas/ExternalSource" }
+      responses:
+        "202":
+          description: Revisión en cola
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalSyncRequestResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/external-products/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3699,6 +3735,7 @@ components:
           variants,
           images,
           extras,
+          reference,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -3728,6 +3765,31 @@ components:
         variants: { type: array, items: { $ref: "#/components/schemas/AdminVariant" } }
         images: { type: array, items: { $ref: "#/components/schemas/AdminImage" } }
         extras: { type: array, items: { $ref: "#/components/schemas/AdminProductExtra" } }
+        reference:
+          description: |
+            Mueble del catálogo externo del que salió el producto, como referencia para
+            el editor. Su texto y sus fotos no se publican: para publicar, la
+            descripción debe ser propia (no la provisional ni una copia del original).
+          oneOf:
+            - type: "null"
+            - type: object
+              required:
+                [source, sourceLabel, url, name, price, dimensions, description, imageUrls, details]
+              properties:
+                source: { $ref: "#/components/schemas/ExternalSource" }
+                sourceLabel: { type: string }
+                url: { type: string, format: uri }
+                name: { type: string }
+                price: { type: [integer, "null"] }
+                dimensions: { type: [string, "null"] }
+                description: { type: [string, "null"] }
+                imageUrls: { type: array, items: { type: string, format: uri } }
+                details:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, value]
+                    properties: { label: { type: string }, value: { type: string } }
     AdminProductSummary:
       type: object
       required:
@@ -5141,7 +5203,7 @@ components:
         note: { type: string, maxLength: 1000, description: '"" borra la nota' }
     ExternalSource:
       type: string
-      enum: [montessori_kids, clic_innova, mobiland, bracace]
+      enum: [montessori_kids, clic_innova, mobiland, bracace, monchy, crella, moos, kids_space]
     ExternalProductStatus:
       type: string
       enum: [new, reviewed, imported, discarded, gone]
@@ -5164,6 +5226,9 @@ components:
           dimensions,
           materials,
           imageUrl,
+          imageUrls,
+          description,
+          details,
           status,
           statusLabel,
           firstSeenAt,
@@ -5190,6 +5255,26 @@ components:
           type: [string, "null"]
           format: uri
           description: Foto en el sitio de origen; solo se enlaza, no se descarga
+        imageUrls:
+          type: array
+          maxItems: 12
+          items: { type: string, format: uri }
+          description: Todas las fotos del sitio de origen, en orden; solo se enlazan
+        description:
+          type: [string, "null"]
+          description: |
+            Descripción del sitio de origen (párrafos separados por línea en blanco).
+            Referencia interna: no se copia a la tienda.
+        details:
+          type: array
+          maxItems: 20
+          description: Atributos u opciones del sitio («Color» → «Blanco, Natural»)
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label: { type: string }
+              value: { type: string }
         status: { $ref: "#/components/schemas/ExternalProductStatus" }
         statusLabel: { type: string, example: Nuevo }
         firstSeenAt: { type: string, format: date-time }
@@ -5233,7 +5318,7 @@ components:
           type: array
           items:
             type: object
-            required: [source, label, domain, lastRun]
+            required: [source, label, domain, lastRun, pending, availableAt]
             properties:
               source: { $ref: "#/components/schemas/ExternalSource" }
               label: { type: string }
@@ -5251,6 +5336,33 @@ components:
                       created: { type: integer }
                       gone: { type: integer }
                       error: { type: [string, "null"] }
+              pending:
+                description: Revisión pedida con «Revisar ahora» que aún no termina
+                oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [status, requestedAt]
+                    properties:
+                      status: { type: string, enum: [queued, running] }
+                      requestedAt: { type: string, format: date-time }
+              availableAt:
+                type: [string, "null"]
+                format: date-time
+                description: Desde cuándo se puede pedir otra revisión; null si ya se puede
+    ExternalSyncRequestResult:
+      type: object
+      required: [queued, skipped]
+      properties:
+        queued: { type: array, items: { $ref: "#/components/schemas/ExternalSource" } }
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [source, reason, message]
+            properties:
+              source: { $ref: "#/components/schemas/ExternalSource" }
+              reason: { type: string, enum: [pending, recent] }
+              message: { type: string }
     AdminSubscriber:
       type: object
       required:

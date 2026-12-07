@@ -13,6 +13,13 @@ import type {
   UpdateProductInput,
   VariantInput,
 } from "./schemas.js";
+import { detailList } from "../external-catalog/admin.js";
+import {
+  COPIED_LIMIT,
+  copiedShare,
+  isDraftDescription,
+} from "../external-catalog/draft-content.js";
+import { SOURCE_INFO } from "../external-catalog/sources.js";
 
 /**
  * Productos del panel (LN-12, RF-26). Reglas:
@@ -101,6 +108,21 @@ export interface AdminProductDto {
   variants: AdminVariantDto[];
   images: AdminImageDto[];
   extras: AdminProductExtraDto[];
+  /**
+   * Mueble del catálogo externo del que salió este producto, como referencia
+   * para el editor (su texto y sus fotos no se publican). null si no viene de ahí.
+   */
+  reference: {
+    source: string;
+    sourceLabel: string;
+    url: string;
+    name: string;
+    price: number | null;
+    dimensions: string | null;
+    description: string | null;
+    imageUrls: string[];
+    details: { label: string; value: string }[];
+  } | null;
 }
 
 export interface AdminProductSummaryDto {
@@ -134,6 +156,7 @@ const detailInclude = {
   variants: { orderBy: variantOrder },
   images: { orderBy: imageOrder },
   extras: { orderBy: { sortOrder: "asc" }, include: { extra: true } },
+  externalSources: { orderBy: { updatedAt: "desc" }, take: 1 },
 } satisfies Prisma.ProductInclude;
 
 type DetailRow = Prisma.ProductGetPayload<{ include: typeof detailInclude }>;
@@ -204,6 +227,29 @@ function toDetail(product: DetailRow): AdminProductDto {
       available: extra.available,
       sortOrder,
     })),
+    reference: referenceOf(product.externalSources[0]),
+  };
+}
+
+function referenceOf(
+  external: DetailRow["externalSources"][number] | undefined,
+): AdminProductDto["reference"] {
+  if (!external) return null;
+  return {
+    source: external.source,
+    sourceLabel: SOURCE_INFO[external.source].label,
+    url: external.url,
+    name: external.name,
+    price: external.price,
+    dimensions: external.dimensions,
+    description: external.description,
+    imageUrls:
+      external.imageUrls.length > 0
+        ? external.imageUrls
+        : external.imageUrl
+          ? [external.imageUrl]
+          : [],
+    details: detailList(external.details),
   };
 }
 
@@ -392,9 +438,27 @@ async function assertPublishable(
 ): Promise<void> {
   const product = await tx.product.findUniqueOrThrow({
     where: { id: productId },
-    include: { category: true, variants: { where: { active: true } }, images: true },
+    include: {
+      category: true,
+      variants: { where: { active: true } },
+      images: true,
+      externalSources: { select: { description: true } },
+    },
   });
   const issues = new Issues();
+  // Viene del catálogo externo: la descripción debe ser propia (RN de derechos de autor).
+  if (isDraftDescription(product.description)) {
+    issues.add("description", "Escribe una descripción propia antes de publicar.");
+  } else if (
+    product.externalSources.some(
+      (e) => copiedShare(product.description, e.description) >= COPIED_LIMIT,
+    )
+  ) {
+    issues.add(
+      "description",
+      "La descripción se parece demasiado a la del sitio de origen: escríbela con tus palabras.",
+    );
+  }
   if (!product.category.active) issues.add("categoryId", "Elige una categoría activa.");
   if (product.variants.length === 0) {
     issues.add("variants", "Agrega al menos una variante activa antes de publicar.");

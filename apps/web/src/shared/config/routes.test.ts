@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_NAV_GROUPS, adminNav, footerHelpNav, isActiveAdminHref } from "./routes";
 
 describe("adminNav", () => {
-  it("tiene las 19 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados y Catálogo externo JUNJI)", () => {
+  it("tiene las 19 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados y Catálogo externo)", () => {
     expect(adminNav).toHaveLength(19);
     const groups = [...new Set(adminNav.map((item) => item.group))];
     expect(groups).toEqual([...ADMIN_NAV_GROUPS]);

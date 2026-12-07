@@ -12,11 +12,12 @@ import {
 } from "../domain/admin-product-form";
 import { param, type AdminSearchParams } from "./admin/admin-format";
 import { ProductEditorForm } from "./admin/product-editor-form";
+import { ReferencePanel } from "./admin/reference-panel";
 
 /** Avisos al volver a la ficha cuando el producto se guardó pero faltó un paso. */
 const NOTICES: Record<string, string> = {
   "desde-catalogo-externo":
-    "Borrador creado desde el catálogo externo JUNJI. Antes de publicarlo, cambia el SKU provisional, escribe una descripción propia y agrega fotos de Total Kids: las del otro fabricante no se pueden usar.",
+    "Borrador creado desde el catálogo externo. Revisa nombre, variantes, precio y SKU; escribe una descripción propia mirando la referencia de abajo y sube fotos de Total Kids. Las fotos y el texto del otro fabricante no se publican.",
   "imagen-pendiente":
     "El producto se guardó, pero la imagen no se subió. Revisa el archivo y su descripción, y vuelve a intentarlo.",
   "sin-publicar":
@@ -73,6 +74,7 @@ export async function ProductEditorScreen({
         description="Configura la ficha, sus variantes y el stock. Editar no cambia los pedidos anteriores: conservan nombre, SKU, variante, extras y precios con que se compraron (RN-02)."
       />
       {notice ? <LiveNotice message={notice} tone="warning" /> : null}
+      {product?.reference ? <ReferencePanel reference={product.reference} /> : null}
       <ProductEditorForm productId={product?.id ?? ""} initial={initial} categories={options} />
     </>
   );

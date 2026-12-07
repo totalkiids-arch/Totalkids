@@ -92,6 +92,23 @@ export interface AdminProduct {
   extras: readonly ProductExtra[];
   status: ProductStatus;
   images: readonly AdminImage[];
+  /** Mueble del catálogo externo del que salió (solo referencia); null si no viene de ahí. */
+  reference: ProductReference | null;
+}
+
+/**
+ * Ficha del otro fabricante para escribir la propia: su texto y sus fotos no se
+ * publican (la API no deja publicar con el texto provisional ni con uno copiado).
+ */
+export interface ProductReference {
+  sourceLabel: string;
+  url: string;
+  name: string;
+  price: number | null;
+  dimensions: string | null;
+  description: string | null;
+  imageUrls: readonly string[];
+  details: readonly { label: string; value: string }[];
 }
 
 /** Fila del listado de productos del panel. */

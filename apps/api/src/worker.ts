@@ -4,13 +4,15 @@ import { createPrismaClient } from "./lib/prisma.js";
 import { purgeExpiredCarts } from "./services/cart/session.js";
 import { createEmailSender } from "./services/email/create-sender.js";
 import { createEmailWorker } from "./services/email/worker.js";
+import { createExternalSyncJob } from "./services/external-catalog/sync-requests.js";
 import { createFlowClient } from "./services/flow/client.js";
 import { parseFlowConfig } from "./services/flow/config.js";
 import { createPaymentJobs } from "./services/reconciliation/job.js";
 
 /**
  * Proceso del worker (LN-14, LN-15), separado de la API: correos, conciliación
- * de pagos con Flow, vencimiento de pedidos y limpieza de carritos.
+ * de pagos con Flow, vencimiento de pedidos, limpieza de carritos y revisiones
+ * del catálogo externo pedidas desde el panel.
  *
  *   pnpm --filter @totalkids/api worker:dev   # desarrollo (EMAIL_PROVIDER=fake por defecto)
  *   pnpm --filter @totalkids/api worker       # producción (tras build)
@@ -65,6 +67,14 @@ const paymentJobs = createPaymentJobs({
 });
 paymentJobs.start();
 
+// Revisiones del catálogo externo pedidas desde el panel («Revisar ahora»).
+const externalSyncJob = createExternalSyncJob({
+  prisma,
+  logger,
+  config: { intervalMs: 30_000 },
+});
+externalSyncJob.start();
+
 // Limpieza de carritos vencidos (LN-06), aparte del bucle de correos. Si hay
 // varias instancias, todas pueden borrar: el DELETE es idempotente.
 const CART_PURGE_INTERVAL_MS = 60 * 60 * 1000;
@@ -88,7 +98,8 @@ async function shutdown(signal: string) {
   clearInterval(cartPurgeTimer);
   logger.info(`${signal} recibido, deteniendo el worker`);
   // Termina el lote en curso (no deja envíos ni conciliaciones a medias) y no toma más.
-  await Promise.all([worker.stop(), paymentJobs.stop()]);
+  // La revisión de un sitio en curso no se espera: vuelve a la cola.
+  await Promise.all([worker.stop(), paymentJobs.stop(), externalSyncJob.stop()]);
   await prisma.$disconnect();
   process.exit(0);
 }

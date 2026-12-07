@@ -105,6 +105,32 @@ const apiProduct = {
 };
 
 describe("toAdminProduct", () => {
+  it("la referencia del catálogo externo: solo enlaces https; sin ella, null", () => {
+    expect(toAdminProduct(apiProduct, API).reference).toBeNull();
+    const product = toAdminProduct(
+      {
+        ...apiProduct,
+        reference: {
+          source: "monchy",
+          sourceLabel: "Monchy",
+          url: "https://monchy.cl/producto/torre/",
+          name: "Torre",
+          price: 89990,
+          dimensions: null,
+          description: "Texto del otro sitio.",
+          imageUrls: ["https://monchy.cl/1.jpg", "http://inseguro.cl/2.jpg"],
+          details: [{ label: "Color", value: "Blanco" }],
+        },
+      },
+      API,
+    );
+    expect(product.reference).toMatchObject({
+      sourceLabel: "Monchy",
+      imageUrls: ["https://monchy.cl/1.jpg"],
+      details: [{ label: "Color", value: "Blanco" }],
+    });
+  });
+
   it("traduce el producto de la API al del panel (solo variantes activas)", () => {
     const product = toAdminProduct(apiProduct, API);
     expect(product).toMatchObject({

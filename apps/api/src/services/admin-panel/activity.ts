@@ -60,7 +60,9 @@ const AREA_WHERE: Record<ActivityArea, Prisma.AuditLogWhereInput> = {
   reembolsos: { resourceType: "order", action: REFUND },
   pagos: { resourceType: "payment" },
   inventario: { resourceType: "product_variant" },
-  catalogo: { resourceType: { in: ["product", "category", "extra", "external_product"] } },
+  catalogo: {
+    resourceType: { in: ["product", "category", "extra", "external_product", "external_sync"] },
+  },
   configuracion: { resourceType: { in: ["coupon", "banner", "shipping_zone", "settings"] } },
   contenido: { resourceType: "work" },
   solicitudes: { resourceType: "service_request" },
@@ -82,6 +84,7 @@ export function areaOf(row: Pick<AuditLog, "resourceType" | "action">): Activity
     case "category":
     case "extra":
     case "external_product":
+    case "external_sync":
       return "catalogo";
     case "coupon":
     case "banner":
@@ -192,6 +195,7 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   "product.created": "Producto creado",
   "external_product.status_changed": "Catálogo externo JUNJI",
   "external_product.imported": "Catálogo externo JUNJI: pasado a tu catálogo",
+  "external_sync.requested": "Catálogo externo",
   "product.updated": "Producto editado",
   "product.deactivated": "Producto desactivado",
   "product_image.created": "Imagen agregada",
@@ -290,6 +294,7 @@ function referenceOf(row: AuditLog): { type: string; id: string; label: string }
         label: EXPORT_LABEL[row.resourceId] ?? row.resourceId,
       };
     case "settings":
+    case "external_sync":
       return null;
     default:
       return {

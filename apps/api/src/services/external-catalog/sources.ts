@@ -3,18 +3,38 @@ import { z } from "zod";
 import type { ExternalSource } from "../../generated/prisma/enums.js";
 
 /**
- * Catálogo externo Línea JUNJI: los sitios que se revisan y la forma común en
- * que cada adaptador entrega un mueble. Solo datos públicos del producto.
+ * Catálogo externo: los sitios de muebles infantiles que se revisan (los
+ * institucionales de Línea JUNJI y los de hogar) y la forma común en que cada
+ * adaptador entrega un mueble. Solo datos públicos del producto, como
+ * referencia interna del panel: nada de esto se muestra en la tienda.
  */
 
-export const EXTERNAL_SOURCES = ["montessori_kids", "clic_innova", "mobiland", "bracace"] as const;
+export const EXTERNAL_SOURCES = [
+  "montessori_kids",
+  "clic_innova",
+  "mobiland",
+  "bracace",
+  "monchy",
+  "crella",
+  "moos",
+  "kids_space",
+] as const;
 
 export const SOURCE_INFO: Record<ExternalSource, { label: string; domain: string }> = {
   montessori_kids: { label: "Montessori Kids Chile", domain: "montessorikidschile.cl" },
   clic_innova: { label: "Clic Innova", domain: "clicinnova.cl" },
   mobiland: { label: "Mobiland", domain: "mobiland.cl" },
   bracace: { label: "Bracace", domain: "bracace.cl" },
+  monchy: { label: "Monchy", domain: "monchy.cl" },
+  crella: { label: "Crella Estudio", domain: "crella.cl" },
+  moos: { label: "Moos Deco", domain: "moos.cl" },
+  kids_space: { label: "Kids Space", domain: "kidsspace.cl" },
 };
+
+/** Tope de fotos y de detalles que se guardan por mueble. */
+export const MAX_IMAGES = 12;
+export const MAX_DETAILS = 20;
+export const DESCRIPTION_MAX = 5000;
 
 /** ¿La URL es https y del sitio de origen (o un subdominio, como www. o su CDN)? */
 export function isFromSource(url: string, source: ExternalSource): boolean {
@@ -43,6 +63,22 @@ const text = (max: number) =>
     .transform((v) => v.replace(/\s+/g, " ").trim().slice(0, max))
     .pipe(z.string());
 
+/** Texto largo con párrafos: conserva los saltos de línea (uno en blanco entre párrafos). */
+const optionalLongText = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => {
+      const clean = (v ?? "")
+        .replace(/[ \t]+/g, " ")
+        .replace(/ *\n */g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim()
+        .slice(0, max)
+        .trim();
+      return clean === "" ? null : clean;
+    });
+
 const optionalText = (max: number) =>
   z
     .string()
@@ -66,6 +102,17 @@ export const scrapedProductSchema = z.object({
   dimensions: optionalText(200),
   materials: optionalText(200),
   imageUrl: z.string().max(500).nullish(),
+  /** Todas las fotos, en orden (la primera es la principal si no viene imageUrl). */
+  images: z.array(z.string().max(500)).max(50).default([]),
+  description: optionalLongText(DESCRIPTION_MAX),
+  /** Atributos u opciones del sitio («Color: Blanco, Natural»). */
+  details: z
+    .array(z.object({ label: text(80), value: text(300) }))
+    .max(50)
+    .default([])
+    .transform((list) =>
+      list.filter((d) => d.label !== "" && d.value !== "").slice(0, MAX_DETAILS),
+    ),
 });
 
 export type ScrapedProductInput = z.input<typeof scrapedProductSchema>;
@@ -88,10 +135,13 @@ export function cleanScraped(
       rejected += 1;
       continue;
     }
-    const image = parsed.data.imageUrl;
+    const images = [
+      ...new Set([parsed.data.imageUrl ?? "", ...parsed.data.images].filter(isHttps)),
+    ].slice(0, MAX_IMAGES);
     products.set(parsed.data.externalId, {
       ...parsed.data,
-      imageUrl: image && isHttps(image) ? image : null,
+      images,
+      imageUrl: images[0] ?? null,
     });
   }
   return { products: [...products.values()], rejected };

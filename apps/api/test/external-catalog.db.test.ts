@@ -238,4 +238,121 @@ describe.skipIf(!url)("pasar un mueble externo a tu catálogo (PostgreSQL real)"
       expect(await db.product.count({ where: { name: "Mesa borrador JUNJI" } })).toBe(1);
     });
   });
+
+  it("sitio de hogar: guarda descripción, fotos y detalles, y el borrador va a Montessori y Pikler sin copiarlos", async () => {
+    await inRollback(prisma, async (db) => {
+      await db.category.upsert({
+        where: { slug: "montessori-pikler" },
+        create: { slug: "montessori-pikler", name: "Montessori y Pikler" },
+        update: { active: true },
+      });
+      await syncSource(
+        db,
+        "monchy",
+        [
+          {
+            externalId: "torre-1",
+            url: "https://monchy.cl/producto/torre/",
+            name: "Torre de aprendizaje",
+            price: 89990,
+            description: "Primer párrafo.\n\nSegundo párrafo.",
+            images: ["https://monchy.cl/1.jpg", "https://monchy.cl/2.jpg"],
+            details: [
+              { label: "Edad", value: "1-3 años" },
+              { label: "Color", value: "Blanco, Natural" },
+            ],
+          },
+        ],
+        { startedAt: new Date() },
+      );
+      const external = await db.externalProduct.findFirstOrThrow({
+        where: { externalId: "torre-1" },
+      });
+      const app = buildTestApp({ prisma: db });
+      const detail = await request(app)
+        .get(`/api/v1/admin/external-products/${external.id}`)
+        .set(panelHeaders(admin));
+      expect(detail.body).toMatchObject({
+        sourceLabel: "Monchy",
+        imageUrl: "https://monchy.cl/1.jpg",
+        imageUrls: ["https://monchy.cl/1.jpg", "https://monchy.cl/2.jpg"],
+        description: "Primer párrafo.\n\nSegundo párrafo.",
+        details: [
+          { label: "Edad", value: "1-3 años" },
+          { label: "Color", value: "Blanco, Natural" },
+        ],
+      });
+
+      const draft = await request(app)
+        .post(`/api/v1/admin/external-products/${external.id}/draft`)
+        .set(panelHeaders(admin))
+        .send();
+      expect(draft.status, JSON.stringify(draft.body)).toBe(201);
+      const product = await db.product.findUniqueOrThrow({
+        where: { id: draft.body.productId as string },
+        include: { images: true, category: true },
+      });
+      expect(product.category.slug).toBe("montessori-pikler");
+      expect(product.images).toHaveLength(0);
+      expect(product.description).not.toContain("Primer párrafo");
+
+      // Una variante por color del sitio, con el precio de referencia.
+      const variants = await db.productVariant.findMany({
+        where: { productId: product.id },
+        orderBy: { sortOrder: "asc" },
+      });
+      expect(product.optionName).toBe("Color");
+      expect(variants.map((v) => [v.optionLabel, v.color, v.price])).toEqual([
+        ["Blanco", "Blanco", 89990],
+        ["Natural", "Natural", 89990],
+      ]);
+
+      // El editor recibe la referencia (texto y fotos del otro sitio, aparte).
+      const edit = await request(app)
+        .get(`/api/v1/admin/products/${product.id}`)
+        .set(panelHeaders(admin));
+      expect(edit.body.reference).toMatchObject({
+        sourceLabel: "Monchy",
+        url: "https://monchy.cl/producto/torre/",
+        description: "Primer párrafo.\n\nSegundo párrafo.",
+        imageUrls: ["https://monchy.cl/1.jpg", "https://monchy.cl/2.jpg"],
+      });
+
+      // No se publica con el texto provisional ni con el del otro sitio.
+      await db.productImage.create({
+        data: { productId: product.id, url: "/uploads/products/propia.webp", alt: "Torre" },
+      });
+      const patch = (body: object) =>
+        request(app)
+          .patch(`/api/v1/admin/products/${product.id}`)
+          .set(panelHeaders(admin))
+          .send(body);
+      const provisional = await patch({ status: "active" });
+      expect(provisional.status).toBe(422);
+      expect(JSON.stringify(provisional.body)).toContain("descripción propia");
+
+      await db.externalProduct.update({
+        where: { id: external.id },
+        data: {
+          description:
+            "Torre de aprendizaje para que los niños alcancen la mesa de la cocina con seguridad y autonomía.",
+        },
+      });
+      const copiedAgain = await patch({
+        status: "active",
+        description:
+          "Nuestra torre de aprendizaje para que los niños alcancen la mesa de la cocina con seguridad y autonomía.",
+      });
+      expect(copiedAgain.status).toBe(422);
+      expect(JSON.stringify(copiedAgain.body)).toContain("sitio de origen");
+
+      const own = await patch({
+        status: "active",
+        description:
+          "Torre de pino hecha en nuestro taller: tu hijo sube solo y cocina contigo a la altura justa.",
+      });
+      expect(own.status, JSON.stringify(own.body)).toBe(200);
+      expect(own.body.status).toBe("active");
+    });
+  });
 });

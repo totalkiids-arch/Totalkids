@@ -79,6 +79,7 @@ const EXTERNAL_CATALOG_PATHS = [
   "/admin/external-products",
   "/admin/external-products/{id}",
   "/admin/external-products/{id}/draft",
+  "/admin/external-products/sync",
 ];
 const MONITORING_PATHS = [
   "/page-views",
@@ -260,7 +261,7 @@ describe("contrato OpenAPI", () => {
           MUTATING.has(method) ? [{ panelSession: [], csrfCookie: [] }] : [{ panelSession: [] }],
         );
         const responses = op.responses as Json;
-        const ok = (responses["200"] ?? responses["201"]) as Json | undefined;
+        const ok = (responses["200"] ?? responses["201"] ?? responses["202"]) as Json | undefined;
         expect(JSON.stringify(ok?.content ?? null), where).toContain("#/components/schemas/");
       }
     }
@@ -292,7 +293,7 @@ describe("contrato OpenAPI", () => {
         expect(JSON.stringify(op.requestBody ?? {}), where).not.toContain("PendingJson");
         if (MUTATING.has(method)) expect(op.requestBody, where).toBeDefined();
         const responses = op.responses as Json;
-        const ok = (responses["200"] ?? responses["201"]) as Json | undefined;
+        const ok = (responses["200"] ?? responses["201"] ?? responses["202"]) as Json | undefined;
         expect(JSON.stringify(ok?.content ?? null), where).toContain("#/components/schemas/");
         if (MUTATING.has(method)) {
           expect(Object.keys(responses), where).toEqual(expect.arrayContaining(["409", "422"]));

@@ -1,3 +1,4 @@
+import { Prisma } from "../../generated/prisma/client.js";
 import type { ExternalSource, ExternalSyncStatus } from "../../generated/prisma/enums.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { cleanScraped } from "./sources.js";
@@ -74,6 +75,9 @@ export async function syncSource(
           dimensions: item.dimensions,
           materials: item.materials,
           imageUrl: item.imageUrl,
+          imageUrls: item.images,
+          description: item.description,
+          details: item.details.length > 0 ? item.details : Prisma.DbNull,
           lastSeenAt: now,
         };
         const current = existing.get(item.externalId);

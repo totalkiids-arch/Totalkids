@@ -5,7 +5,7 @@ import { isPanelApiError } from "@/shared/lib/panel-errors";
 
 import type { ExternalCatalog } from "../application/ports";
 import { toApiSearch } from "../domain/external-product";
-import { toDraftProductId, toExternalPage } from "./external-products-api";
+import { toDraftProductId, toExternalPage, toQueuedCount } from "./external-products-api";
 
 const path = (id: string) => `/admin/external-products/${encodeURIComponent(id)}` as const;
 
@@ -45,6 +45,20 @@ export const apiExternalCatalog: ExternalCatalog = {
           };
         }
       }
+      throw error;
+    }
+  },
+
+  async requestSync(source) {
+    try {
+      const response = await panelSend("/admin/external-products/sync", {
+        method: "POST",
+        body: source ? { source } : {},
+      });
+      return { ok: true, queued: toQueuedCount(response.body) };
+    } catch (error) {
+      // 409: ya en cola o revisado hace poco.
+      if (isPanelApiError(error) && error.kind === "conflict") return { ok: false };
       throw error;
     }
   },

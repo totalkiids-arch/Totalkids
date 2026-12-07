@@ -169,6 +169,9 @@ describe("lectura de fichas", () => {
         priceNote: "Desde (varias opciones)",
         dimensions: "Alto 46 cm",
         imageUrl: "https://cdn.shopify.com/foto.jpg",
+        images: ["https://cdn.shopify.com/foto.jpg"],
+        description: "Medidas:\nAlto: 46 cm",
+        details: [],
       },
     ]);
     expect(mapShopifyProducts(null)).toEqual([]);

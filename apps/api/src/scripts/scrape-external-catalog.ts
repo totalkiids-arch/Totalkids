@@ -3,8 +3,8 @@ import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import type { ExternalSource } from "../generated/prisma/enums.js";
-import { ADAPTERS } from "../services/external-catalog/adapters/index.js";
-import { createPoliteFetcher, SourceBlockedError } from "../services/external-catalog/fetcher.js";
+import { collectSource } from "../services/external-catalog/collect.js";
+import { createPoliteFetcher } from "../services/external-catalog/fetcher.js";
 import {
   parseSnapshot,
   SNAPSHOT_VERSION,
@@ -18,14 +18,16 @@ import {
 } from "../services/external-catalog/sources.js";
 
 /**
- * Revisión ÚNICA de los sitios del catálogo externo Línea JUNJI, hecha por el
- * equipo (no por el cliente). Guarda el resultado en un archivo que luego se
- * carga en la base de datos con `catalog:import`. No usa la base de datos.
+ * Revisión de los sitios del catálogo externo (Línea JUNJI y hogar) desde la
+ * terminal. Guarda el resultado en un archivo que luego se carga en la base de
+ * datos con `catalog:import`. No usa la base de datos. (Desde el panel, «Revisar
+ * ahora» hace lo mismo a través del worker y guarda directo en la base.)
  *
- *   pnpm --filter @totalkids/api catalog:scrape                      # los 4 sitios
- *   pnpm --filter @totalkids/api catalog:scrape --source clic_innova  # uno (los demás quedan como estaban en el archivo)
+ *   pnpm --filter @totalkids/api catalog:scrape                        # los 8 sitios
+ *   pnpm --filter @totalkids/api catalog:scrape --source monchy,moos   # algunos (los demás quedan como estaban en el archivo)
  *
- * Respeta robots.txt y espera 3 s entre páginas: toma unos 3 minutos.
+ * Respeta robots.txt y espera 3 s entre páginas: los 8 sitios toman unos
+ * 10 minutos (Moos es el más lento: lee cada ficha).
  */
 
 const DEFAULT_OUT = "data/catalogo-externo-junji.json";
@@ -65,26 +67,17 @@ const snapshot: Snapshot = {
 };
 
 for (const source of sources) {
-  const adapter = ADAPTERS[source];
   const label = SOURCE_INFO[source].label;
-  if (!adapter) {
-    console.warn(`${label}: no tiene adaptador.`);
-    continue;
-  }
-  let result: SourceResult;
   const scrapedAt = new Date().toISOString();
-  try {
-    const { products, rejected } = cleanScraped(source, await adapter.collect(fetcher));
+  const outcome = await collectSource(source, fetcher);
+  let result: SourceResult;
+  if (outcome.status === "ok") {
+    const { products, rejected } = cleanScraped(source, outcome.items);
     result = { status: "ok", scrapedAt, products };
     console.log(`${label}: ${String(products.length)} muebles (${String(rejected)} omitidos)`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Error desconocido";
-    result = {
-      status: err instanceof SourceBlockedError ? "blocked" : "error",
-      scrapedAt,
-      error: message,
-    };
-    console.log(`${label}: no se pudo revisar (${message})`);
+  } else {
+    result = { status: outcome.status, scrapedAt, error: outcome.error };
+    console.log(`${label}: no se pudo revisar (${outcome.error})`);
   }
   snapshot.sources[source] = result;
 }

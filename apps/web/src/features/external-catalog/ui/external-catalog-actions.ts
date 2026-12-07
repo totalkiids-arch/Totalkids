@@ -10,7 +10,7 @@ import { canAccessSection } from "@/features/users";
 import { attemptPanel, isPanelFailure } from "@/shared/lib/panel-errors";
 
 import { externalCatalog } from "../container";
-import { parseExternalQuery, toExternalSearch } from "../domain/external-product";
+import { EXTERNAL_SOURCES, parseExternalQuery, toExternalSearch } from "../domain/external-product";
 
 /*
  * Acciones del catálogo externo Línea JUNJI. Solo Administrador (sección
@@ -71,4 +71,25 @@ export async function draftFromExternalAction(formData: FormData) {
     );
   }
   redirect(`/admin/productos/${result.productId}?aviso=desde-catalogo-externo` as Route);
+}
+
+const SyncForm = z.object({
+  source: z.enum(EXTERNAL_SOURCES).optional(),
+  volver: z.string().max(400).optional(),
+});
+
+/** «Revisar ahora» (un sitio) o «Revisar todos» (sin sitio): la revisión queda en cola. */
+export async function requestSyncAction(formData: FormData) {
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/ingresar");
+  if (!canAccessSection(session.role, "catalogo-externo")) redirect(back("sin-permiso"));
+  const parsed = SyncForm.safeParse(
+    Object.fromEntries([...formData].filter(([, value]) => value !== "")),
+  );
+  if (!parsed.success) redirect(back("ilegible"));
+  const { source, volver } = parsed.data;
+  const result = await attemptPanel(() => externalCatalog.requestSync(source));
+  revalidatePath(PATH);
+  if (isPanelFailure(result)) redirect(back("error", volver));
+  redirect(back(result.ok ? "en-cola" : "no-disponible", volver));
 }

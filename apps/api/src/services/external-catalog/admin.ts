@@ -15,6 +15,7 @@ import { errors } from "../../lib/errors.js";
 import { paginationQuery, pageMeta, pageWindow, type PageMeta } from "../../lib/pagination.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { writeAudit, type Actor } from "../audit.js";
+import { activeSyncRequests, availableAt } from "./sync-requests.js";
 import { EXTERNAL_SOURCES, SOURCE_INFO } from "./sources.js";
 
 /**
@@ -82,6 +83,12 @@ export interface ExternalProductDto {
   dimensions: string | null;
   materials: string | null;
   imageUrl: string | null;
+  /** Todas las fotos del sitio de origen (enlazadas, no descargadas). */
+  imageUrls: string[];
+  /** Descripción del sitio de origen, con párrafos separados por una línea en blanco. */
+  description: string | null;
+  /** Atributos u opciones del sitio de origen. */
+  details: { label: string; value: string }[];
   status: ExternalProductStatus;
   statusLabel: string;
   firstSeenAt: string;
@@ -91,6 +98,17 @@ export interface ExternalProductDto {
 }
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
+/** Detalles guardados como JSON: solo los pares { label, value } de texto. */
+export function detailList(value: unknown): { label: string; value: string }[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((d: unknown) => {
+    const item = d as { label?: unknown; value?: unknown } | null;
+    return typeof item?.label === "string" && typeof item.value === "string"
+      ? [{ label: item.label, value: item.value }]
+      : [];
+  });
+}
 
 export function externalProductDto(p: ExternalProduct): ExternalProductDto {
   return {
@@ -109,6 +127,9 @@ export function externalProductDto(p: ExternalProduct): ExternalProductDto {
     dimensions: p.dimensions,
     materials: p.materials,
     imageUrl: p.imageUrl,
+    imageUrls: p.imageUrls.length > 0 ? p.imageUrls : p.imageUrl ? [p.imageUrl] : [],
+    description: p.description,
+    details: detailList(p.details),
     status: p.status,
     statusLabel: EXTERNAL_STATUS_LABEL[p.status],
     firstSeenAt: p.firstSeenAt.toISOString(),
@@ -132,6 +153,10 @@ export interface ExternalSourceSummary {
     gone: number;
     error: string | null;
   } | null;
+  /** Revisión pedida desde el panel que aún no termina; null si no hay. */
+  pending: { status: "queued" | "running"; requestedAt: string } | null;
+  /** Desde cuándo se puede pedir otra revisión (espera tras la última); null si ya se puede. */
+  availableAt: string | null;
 }
 
 function runSummary(run: ExternalSyncRun | undefined): ExternalSourceSummary["lastRun"] {
@@ -145,6 +170,14 @@ function runSummary(run: ExternalSyncRun | undefined): ExternalSourceSummary["la
     gone: run.gone,
     error: run.error,
   };
+}
+
+function pendingSummary(
+  request: { status: "queued" | "running"; requestedAt: Date } | undefined,
+): ExternalSourceSummary["pending"] {
+  return request
+    ? { status: request.status, requestedAt: request.requestedAt.toISOString() }
+    : null;
 }
 
 // ── Casos de uso ─────────────────────────────────────────────────────────────
@@ -172,8 +205,9 @@ function where(
  * cada sitio.
  */
 export async function listExternalProducts(
-  db: Pick<PrismaClient, "externalProduct" | "externalSyncRun">,
+  db: Pick<PrismaClient, "externalProduct" | "externalSyncRun" | "externalSyncRequest">,
   query: ExternalListQuery,
+  now = new Date(),
 ): Promise<{
   items: ExternalProductDto[];
   meta: PageMeta;
@@ -181,7 +215,7 @@ export async function listExternalProducts(
   sources: ExternalSourceSummary[];
 }> {
   const filtered = where(query);
-  const [total, rows, grouped, runs] = await Promise.all([
+  const [total, rows, grouped, runs, pending] = await Promise.all([
     db.externalProduct.count({ where: filtered }),
     db.externalProduct.findMany({
       where: filtered,
@@ -199,6 +233,7 @@ export async function listExternalProducts(
         db.externalSyncRun.findFirst({ where: { source }, orderBy: { finishedAt: "desc" } }),
       ),
     ),
+    activeSyncRequests(db),
   ]);
   const counts = Object.fromEntries(EXTERNAL_STATUSES.map((s) => [s, 0])) as Record<
     ExternalProductStatus,
@@ -213,6 +248,8 @@ export async function listExternalProducts(
       source,
       ...SOURCE_INFO[source],
       lastRun: runSummary(runs[i] ?? undefined),
+      pending: pendingSummary(pending.get(source)),
+      availableAt: availableAt(runs[i] ?? null, now)?.toISOString() ?? null,
     })),
   };
 }

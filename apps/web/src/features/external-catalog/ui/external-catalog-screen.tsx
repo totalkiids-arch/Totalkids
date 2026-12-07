@@ -10,6 +10,7 @@ import { PaginationNav } from "@/shared/ui/admin/pagination-nav";
 import { AdminMuted, AdminPanel } from "@/shared/ui/admin/panel";
 import { StatCard, StatGrid } from "@/shared/ui/admin/stat-card";
 import { StatusBadge, type StatusTone } from "@/shared/ui/admin/status-badge";
+import { buttonClasses } from "@/shared/ui/button";
 import { formatPrice } from "@/shared/ui/format-price";
 import { SelectField, TextField } from "@/shared/ui/form";
 
@@ -29,7 +30,12 @@ import {
   type ExternalStatus,
   type SourceSummary,
 } from "../domain/external-product";
-import { draftFromExternalAction, setExternalStatusAction } from "./external-catalog-actions";
+import {
+  draftFromExternalAction,
+  requestSyncAction,
+  setExternalStatusAction,
+} from "./external-catalog-actions";
+import { RefreshWhilePending } from "./refresh-while-pending";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -49,10 +55,20 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
     tone: "warning",
   },
   "sin-categoria": {
-    message: "Activa la categoría «Línea JUNJI» en Categorías para pasar muebles a tu catálogo.",
+    message:
+      "Activa en Categorías «Línea JUNJI» (sitios institucionales) o «Montessori y Pikler» (sitios de hogar) para pasar muebles a tu catálogo.",
     tone: "warning",
   },
   "no-existe": { message: "Ese mueble ya no existe en el catálogo externo.", tone: "warning" },
+  "en-cola": {
+    message:
+      "Revisión en cola: se hace en segundo plano y puede tardar varios minutos. Esta página se actualiza sola.",
+    tone: "success",
+  },
+  "no-disponible": {
+    message: "Ese sitio ya está en cola o se revisó hace poco: espera la hora indicada.",
+    tone: "warning",
+  },
   "sin-permiso": {
     message: "Solo el Administrador gestiona el catálogo externo.",
     tone: "warning",
@@ -81,7 +97,7 @@ const SYNC_TONE: Record<"ok" | "error" | "blocked", StatusTone> = {
 const price = (amount: number | null) => (amount === null ? "A cotizar" : formatPrice(amount));
 
 /**
- * Panel administrativo · Catálogo externo Línea JUNJI. Solo Administrador: la
+ * Panel administrativo · Catálogo externo (Línea JUNJI y hogar). Solo Administrador: la
  * página la envuelve en AdminSectionGate. Referencia interna: nada de esto se
  * ve en la tienda.
  */
@@ -114,8 +130,8 @@ export function ExternalCatalogView({
   return (
     <>
       <AdminPageHeading
-        title="Catálogo externo JUNJI"
-        description="Muebles JUNJI de otros fabricantes, como referencia para tu catálogo."
+        title="Catálogo externo"
+        description="Muebles de otros fabricantes (Línea JUNJI y hogar), como referencia interna: sus fotos y textos no se publican en la tienda."
       />
       {notice ? <LiveNotice message={notice.message} tone={notice.tone} /> : null}
 
@@ -125,7 +141,7 @@ export function ExternalCatalogView({
         precio sugerido, y tú agregas fotos y descripción propias antes de publicarlo.
       </InfoNote>
 
-      <SourcesPanel sources={result.sources} />
+      <SourcesPanel sources={result.sources} volver={current} />
 
       <StatGrid label="Muebles por estado">
         <StatCard label="Nuevos" value={result.counts.new} note="Sin revisar" />
@@ -190,16 +206,20 @@ export function ExternalCatalogView({
             cells: {
               photo: <Photo product={product} />,
               product: (
-                <CellTitle
-                  title={product.name}
-                  meta={[
-                    product.sourceLabel,
-                    product.dimensions,
-                    `Visto el ${formatChileDateTime(product.lastSeenAt)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                />
+                <span className="flex flex-col gap-1">
+                  <CellTitle
+                    title={product.name}
+                    meta={[
+                      product.sourceLabel,
+                      product.originCategory,
+                      product.dimensions,
+                      `Visto el ${formatChileDateTime(product.lastSeenAt)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                  <ProductSheet product={product} />
+                </span>
               ),
               price: <PriceCell product={product} />,
               status: (
@@ -240,19 +260,39 @@ export function ExternalCatalogView({
   );
 }
 
-/** Última revisión de cada sitio: cuándo, cuántos muebles y si falló. */
-function SourcesPanel({ sources }: { sources: readonly SourceSummary[] }) {
+const PENDING_LABEL = { queued: "En cola", running: "Revisando…" } as const;
+
+/** Última revisión de cada sitio y «Revisar ahora» (cuándo, cuántos muebles y si falló). */
+function SourcesPanel({ sources, volver }: { sources: readonly SourceSummary[]; volver: string }) {
+  const back = <input type="hidden" name="volver" value={volver.replace(/^\?/, "")} />;
+  const anyPending = sources.some((s) => s.pending);
+  const anyAvailable = sources.some((s) => !s.pending && !s.availableAt);
   return (
     <AdminPanel
       title="Sitios revisados"
-      description="Revisados una vez por el equipo de desarrollo, respetando lo que cada sitio permite. La tienda no vuelve a consultarlos."
+      description="«Revisar ahora» lee el sitio en segundo plano respetando lo que permite (3 s entre páginas): puede tardar varios minutos. Para no cargarlo, un sitio revisado hace poco espera unas horas."
+      actions={
+        <form action={requestSyncAction}>
+          {back}
+          <button
+            type="submit"
+            disabled={!anyAvailable}
+            className={buttonClasses({ variant: "primary" })}
+          >
+            Revisar todos
+          </button>
+        </form>
+      }
     >
+      <RefreshWhilePending active={anyPending} />
       <ul className="grid gap-3 sm:grid-cols-2">
         {sources.map((s) => (
           <li key={s.source} className="flex flex-col gap-1 rounded-lg border border-border p-3">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <strong>{s.label}</strong>
-              {s.lastRun ? (
+              {s.pending ? (
+                <StatusBadge tone="blue">{PENDING_LABEL[s.pending.status]}</StatusBadge>
+              ) : s.lastRun ? (
                 <StatusBadge tone={SYNC_TONE[s.lastRun.status]}>
                   {s.lastRun.statusLabel}
                 </StatusBadge>
@@ -268,10 +308,87 @@ function SourcesPanel({ sources }: { sources: readonly SourceSummary[] }) {
             {s.lastRun?.error ? (
               <span className="text-[13px] text-text-secondary">{s.lastRun.error}</span>
             ) : null}
+            {s.pending ? null : s.availableAt ? (
+              <AdminMuted>
+                Podrás revisarlo de nuevo desde el {formatChileDateTime(s.availableAt)}.
+              </AdminMuted>
+            ) : (
+              <form action={requestSyncAction}>
+                {back}
+                <input type="hidden" name="source" value={s.source} />
+                <button
+                  type="submit"
+                  className={TEXT_ACTION}
+                  aria-label={`Revisar ahora ${s.label}`}
+                >
+                  Revisar ahora
+                </button>
+              </form>
+            )}
           </li>
         ))}
       </ul>
     </AdminPanel>
+  );
+}
+
+/**
+ * Ficha del sitio de origen: descripción, detalles y todas las fotos (enlazadas
+ * a su sitio). Plegada por defecto para que la tabla siga siendo compacta.
+ */
+function ProductSheet({ product }: { product: ExternalProduct }) {
+  const photos = product.imageUrls;
+  if (!product.description && product.details.length === 0 && photos.length <= 1) return null;
+  const paragraphs = (product.description ?? "").split(/\n{2,}/).filter(Boolean);
+  return (
+    <details className="max-w-xl text-sm">
+      <summary className="cursor-pointer font-extrabold text-brand-blue">
+        Ver ficha{photos.length > 1 ? ` (${String(photos.length)} fotos)` : ""}
+      </summary>
+      <div className="mt-2 flex flex-col gap-3 rounded-lg border border-border bg-background p-3">
+        <p className="text-[12px] font-bold text-text-secondary">
+          Contenido de {product.sourceLabel}: solo como referencia, no se publica en la tienda.
+        </p>
+        {photos.length > 0 ? (
+          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {photos.map((src, i) => (
+              <li key={src}>
+                <a
+                  href={src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Foto ${String(i + 1)} de ${product.name} (se abre en otra pestaña)`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- foto del sitio de origen: solo se enlaza */}
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="aspect-square w-full rounded-md border border-border bg-surface object-contain"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {product.details.length > 0 ? (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            {product.details.map((d) => (
+              <div key={d.label} className="contents">
+                <dt className="font-extrabold">{d.label}</dt>
+                <dd>{d.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {paragraphs.map((p, i) => (
+          <p key={i} className="whitespace-pre-line text-text-body">
+            {p}
+          </p>
+        ))}
+      </div>
+    </details>
   );
 }
 

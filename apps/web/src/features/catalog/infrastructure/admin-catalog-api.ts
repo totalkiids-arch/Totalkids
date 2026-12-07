@@ -66,6 +66,19 @@ const ApiProduct = z.object({
   additionalCategories: z.array(ApiCategoryRef),
   variants: z.array(ApiVariant),
   images: z.array(ApiImage),
+  reference: z
+    .object({
+      sourceLabel: z.string(),
+      url: z.string(),
+      name: z.string(),
+      price: z.number().int().nullable(),
+      dimensions: z.string().nullable(),
+      description: z.string().nullable(),
+      imageUrls: z.array(z.string()),
+      details: z.array(z.object({ label: z.string(), value: z.string() })),
+    })
+    .nullable()
+    .optional(),
   extras: z.array(ApiProductExtra),
 });
 
@@ -134,6 +147,14 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
  * a `/uploads/…` de Next (rewrite en next.config.ts), así el navegador no habla
  * con la API. Las rutas locales (`/productos/…`) y las de un CDN quedan igual.
  */
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function panelImageSrc(url: string, apiUrl: string): string {
   const prefix = `${apiUrl}/uploads/`;
   return url.startsWith(prefix) ? `/uploads/${url.slice(prefix.length)}` : url;
@@ -167,6 +188,14 @@ export function toAdminProduct(body: unknown, apiUrl: string): AdminProduct {
       })),
     extras: p.extras.map((e) => ({ code: e.code, price: e.price, textMaxLength: e.textMaxLength })),
     status: p.status,
+    // Solo enlaces https al sitio de origen (las fotos no se descargan).
+    reference: p.reference
+      ? {
+          ...p.reference,
+          url: isHttps(p.reference.url) ? p.reference.url : "",
+          imageUrls: p.reference.imageUrls.filter(isHttps),
+        }
+      : null,
     images: p.images.map((image) => ({
       id: image.id,
       src: panelImageSrc(image.url, apiUrl),

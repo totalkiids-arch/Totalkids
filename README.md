@@ -65,9 +65,9 @@ Para comprobar que todo funciona (pruebas, recorrido manual, pagos con Flow sand
 
 | Script                   | Qué hace                                                                 |
 | ------------------------ | ------------------------------------------------------------------------ |
-| `pnpm dev`               | Levanta web y API en paralelo (Next dev + `tsx watch`)                   |
+| `pnpm dev`               | Levanta web, API y worker en paralelo (Next dev + `tsx watch`)           |
 | `pnpm build`             | Build de producción de todas las apps                                    |
-| `pnpm start`             | Ejecuta los builds de producción                                         |
+| `pnpm start`             | Ejecuta los builds de producción (web, API y worker)                     |
 | `pnpm lint`              | ESLint en cada app + `prettier --check`                                  |
 | `pnpm format`            | Formatea todo con Prettier                                               |
 | `pnpm typecheck`         | `tsc --noEmit` en cada app                                               |
@@ -78,6 +78,18 @@ Para comprobar que todo funciona (pruebas, recorrido manual, pagos con Flow sand
 | `pnpm db:seed`           | Carga categorías, el catálogo importado y la configuración inicial       |
 
 Para crear una migración nueva: `pnpm db:migrate --name <descripcion>`.
+
+**Worker:** proceso aparte de la API (`apps/api/src/worker.ts`) que envía los correos, concilia pagos con Flow, vence pedidos, limpia carritos y ejecuta «Revisar ahora» del catálogo externo. `pnpm dev` y `pnpm start` ya lo levantan; sin él, los correos y las revisiones quedan en cola.
+
+**Producción (VPS):** `ecosystem.config.cjs` define los tres procesos para PM2 (API, worker y web), cada uno reiniciable por separado:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm db:migrate:deploy
+pnpm build
+pm2 start ecosystem.config.cjs
+pm2 save && pm2 startup
+```
 
 **Modelo de datos (LN-01):** `apps/api/prisma/schema.prisma` sigue la sección 4.5 del SRS. Las restricciones que Prisma no expresa (CHECK de importes y stock, índices únicos parciales de pagos y los triggers de reembolsos y de `audit_log`) están escritas a mano al final del `migration.sql` de cada migración: si se regenera una migración, hay que conservarlas.
 

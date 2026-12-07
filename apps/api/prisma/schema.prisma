@@ -1165,6 +1165,10 @@ enum ExternalSource {
   clic_innova
   mobiland
   bracace
+  monchy
+  crella
+  moos
+  kids_space
 
   @@map("external_source")
 }
@@ -1216,6 +1220,13 @@ model ExternalProduct {
   materials         String?               @db.VarChar(200)
   /// Foto principal en el sitio de origen: solo se enlaza.
   imageUrl          String?               @map("image_url") @db.VarChar(500)
+  /// Todas las fotos del sitio de origen, en su orden: solo se enlazan.
+  imageUrls         String[]              @default([]) @map("image_urls")
+  /// Descripción tal como la publica el sitio (texto plano, con párrafos).
+  /// Referencia interna: no se copia a la tienda.
+  description       String?
+  /// Detalles del sitio (atributos, opciones): [{ label, value }].
+  details           Json?
   status            ExternalProductStatus @default(new)
   firstSeenAt       DateTime              @map("first_seen_at") @db.Timestamptz(3)
   lastSeenAt        DateTime              @map("last_seen_at") @db.Timestamptz(3)
@@ -1264,4 +1275,32 @@ model ExternalSyncRun {
 
   @@index([source, startedAt])
   @@map("external_sync_runs")
+}
+
+enum ExternalSyncRequestStatus {
+  /// Pedida desde el panel, esperando al worker.
+  queued
+  running
+  done
+  /// El worker se detuvo a mitad de la revisión (queda el motivo en el log).
+  failed
+
+  @@map("external_sync_request_status")
+}
+
+/// Revisión de un sitio pedida desde el panel («Revisar ahora»). La ejecuta el
+/// worker, una a la vez; el resultado queda en external_sync_runs. Solo una
+/// pedida o en curso por sitio (índice parcial en la migración).
+model ExternalSyncRequest {
+  id          String                    @id @default(uuid(7)) @db.Uuid
+  source      ExternalSource
+  status      ExternalSyncRequestStatus @default(queued)
+  requestedAt DateTime                  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  /// Usuario del panel que la pidió (sin relación: el registro sobrevive al usuario).
+  requestedBy String?                   @map("requested_by") @db.Uuid
+  startedAt   DateTime?                 @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?                 @map("finished_at") @db.Timestamptz(3)
+
+  @@index([status, requestedAt])
+  @@map("external_sync_requests")
 }

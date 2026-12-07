@@ -156,7 +156,7 @@ export const adminNav = [
   },
   {
     href: "/admin/catalogo-externo",
-    label: "Catálogo externo JUNJI",
+    label: "Catálogo externo",
     group: "Tienda",
     icon: "box",
     section: "catalogo-externo",

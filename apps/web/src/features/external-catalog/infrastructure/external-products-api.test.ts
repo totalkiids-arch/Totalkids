@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toDraftProductId, toExternalPage } from "./external-products-api";
+import { toDraftProductId, toExternalPage, toQueuedCount } from "./external-products-api";
 
 const item = {
   id: "0195f3a0-0000-7000-8000-000000000001",
@@ -45,7 +45,14 @@ const body = {
         error: "pide verificación anti-bots",
       },
     },
-    { source: "bracace", label: "Bracace", domain: "bracace.cl", lastRun: null },
+    {
+      source: "bracace",
+      label: "Bracace",
+      domain: "bracace.cl",
+      lastRun: null,
+      pending: { status: "running", requestedAt: "2026-12-05T03:00:00.000Z" },
+      availableAt: null,
+    },
   ],
 };
 
@@ -55,6 +62,8 @@ describe("toExternalPage", () => {
     expect(page).toMatchObject({ total: 1, page: 1, pageCount: 1, counts: { new: 1 } });
     expect(page.rows[0]).toMatchObject({ name: "Mesa JUNJI", priceDropped: true });
     expect(page.sources.map((s) => s.lastRun?.status ?? null)).toEqual(["blocked", null]);
+    // Sin «pending» (API anterior) queda en null.
+    expect(page.sources.map((s) => s.pending?.status ?? null)).toEqual([null, "running"]);
   });
 
   it("no acepta enlaces que no sean https; una foto rara se omite", () => {
@@ -68,5 +77,10 @@ describe("toExternalPage", () => {
   it("lee el producto creado al pasarlo a tu catálogo", () => {
     expect(toDraftProductId({ productId: item.id, externalProduct: item })).toBe(item.id);
     expect(() => toDraftProductId({})).toThrow();
+  });
+
+  it("cuenta los sitios que quedaron en cola con «Revisar ahora»", () => {
+    expect(toQueuedCount({ queued: ["monchy", "moos"], skipped: [] })).toBe(2);
+    expect(() => toQueuedCount({ queued: ["otro"] })).toThrow();
   });
 });

@@ -41,6 +41,7 @@ const product: AdminProduct = {
   extras: [{ code: "nombre", price: 5000, textMaxLength: null }],
   status: "active",
   images: [{ id: "i1", src: "/a.webp", width: 10, height: 10, alt: "Mesa", maskSrc: null }],
+  reference: null,
 };
 
 describe("parseAmount", () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseSnapshot } from "../src/services/external-catalog/snapshot.js";
 import { cleanScraped, isFromSource } from "../src/services/external-catalog/sources.js";
-import { buildTestApp } from "./helpers.js";
+import { buildTestApp, csrfHeaders } from "./helpers.js";
 
 // Catálogo externo JUNJI sin base de datos: qué se acepta de un sitio y la
 // protección de las rutas. La sincronización y el panel: external-catalog.db.test.ts.
@@ -51,6 +51,9 @@ describe("rutas del catálogo externo", () => {
     expect((await request(app).get("/api/v1/admin/external-products")).status).toBe(401);
     const id = "0195f3a0-0000-7000-8000-000000000001";
     expect((await request(app).get(`/api/v1/admin/external-products/${id}`)).status).toBe(401);
+    expect(
+      (await request(app).post("/api/v1/admin/external-products/sync").set(csrfHeaders())).status,
+    ).toBe(401);
   });
 });
 

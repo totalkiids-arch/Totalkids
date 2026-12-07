@@ -14,6 +14,10 @@ import {
   setExternalStatus,
 } from "../services/external-catalog/admin.js";
 import { createDraftFromExternal } from "../services/external-catalog/draft.js";
+import {
+  externalSyncBody,
+  requestExternalSync,
+} from "../services/external-catalog/sync-requests.js";
 
 /**
  * Catálogo externo Línea JUNJI (muebles de otros fabricantes como referencia).
@@ -32,6 +36,19 @@ export function adminExternalCatalogRouter(prisma: PrismaClient): Router {
       }),
     )
     .all(methodNotAllowed("GET"));
+
+  // Antes de «:id»: si no, «sync» se tomaría como un id.
+  router
+    .route("/admin/external-products/sync")
+    .post(
+      admin,
+      validated({ body: externalSyncBody }, async ({ body }, req, res) => {
+        res
+          .status(202)
+          .json(await requestExternalSync(prisma, body.source, actorOf(req.panel), String(req.id)));
+      }),
+    )
+    .all(methodNotAllowed("POST"));
 
   router
     .route("/admin/external-products/:id")
