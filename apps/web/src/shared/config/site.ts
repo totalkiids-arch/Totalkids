@@ -23,5 +23,5 @@ export const site = {
   freeShippingThreshold: null as number | null,
   safetyCertification: "Cantos redondeados, pinturas [CERTIFICACIÓN]",
   /** Número de WhatsApp en formato internacional sin "+" (p. ej. "56912345678"). null = no se muestra. */
-  whatsapp: null as string | null,
+  whatsapp: "56942083896" as string | null,
 } as const;
