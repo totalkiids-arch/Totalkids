@@ -91,6 +91,10 @@ pm2 start ecosystem.config.cjs
 pm2 save && pm2 startup
 ```
 
+Despliegues siguientes, como el usuario de la app y dentro del repo: `./deploy/deploy.sh`. Compila y reinicia la API **antes** de compilar la web, porque el build de Next prerenderiza la portada y las fichas con datos de la API; si la API no responde, esas páginas quedan vacías en caché. La configuración de Nginx (proxy, `/uploads`, ruta de Flow y límite por IP del visitante) está en `deploy/nginx/`.
+
+El límite global de la API no cuenta las peticiones internas de Next (loopback sin `X-Forwarded-For`): si las contara, todos los visitantes compartirían el cupo de 127.0.0.1. El límite por visitante de las páginas lo aplica Nginx.
+
 **Modelo de datos (LN-01):** `apps/api/prisma/schema.prisma` sigue la sección 4.5 del SRS. Las restricciones que Prisma no expresa (CHECK de importes y stock, índices únicos parciales de pagos y los triggers de reembolsos y de `audit_log`) están escritas a mano al final del `migration.sql` de cada migración: si se regenera una migración, hay que conservarlas.
 
 ## Convenciones de la API

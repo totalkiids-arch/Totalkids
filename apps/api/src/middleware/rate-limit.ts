@@ -17,6 +17,8 @@ export interface RateLimiterOptions {
   skipSuccessfulRequests?: boolean;
   /** Mensaje del 429. */
   message?: string;
+  /** Peticiones que no cuentan ni se limitan. */
+  skip?: (req: Request) => boolean;
 }
 
 /** Clave por IP, agrupando IPv6 por /56 para que no se evada rotando direcciones. */
@@ -41,6 +43,7 @@ export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
     legacyHeaders: false,
     skipSuccessfulRequests: options.skipSuccessfulRequests ?? false,
     keyGenerator: options.keyGenerator ?? ipKey,
+    ...(options.skip ? { skip: options.skip } : {}),
     handler: (_req, res, next) => {
       const retryAfterSeconds = Number(res.getHeader("Retry-After")) || null;
       next(errors.rateLimited(message, { retryAfterSeconds }));
@@ -53,12 +56,35 @@ export interface GlobalLimitConfig {
   RATE_LIMIT_MAX: number;
 }
 
-/** Límite global por IP para todo /api/v1 (RNF-04). Configurable por env. */
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+/**
+ * Petición interna del servidor Next.js en la misma máquina: llega por loopback y
+ * sin X-Forwarded-For. Son las lecturas cacheadas del catálogo (build, ISR), que
+ * no llevan la IP de ningún visitante. Todo lo que entra desde internet pasa por
+ * el proxy (Nginx) o por Next reenviando la IP del navegador, y siempre trae
+ * X-Forwarded-For, así que nunca cae aquí.
+ */
+export function isInternalRequest(req: Request): boolean {
+  return (
+    LOOPBACK.has(req.socket.remoteAddress ?? "") && req.headers["x-forwarded-for"] === undefined
+  );
+}
+
+/**
+ * Límite global por IP para todo /api/v1 (RNF-04). Configurable por env.
+ *
+ * No cuenta las peticiones internas de Next.js: si lo hiciera, todos los
+ * visitantes compartirían un único cupo (el de 127.0.0.1) y bastaría agotarlo
+ * para dejar el catálogo vacío para todos. El límite por visitante de esas
+ * páginas lo aplica el proxy (Nginx) con la IP real.
+ */
 export function globalLimiter(config: GlobalLimitConfig): RequestHandler {
   return createRateLimiter({
     name: "global",
     windowMs: config.RATE_LIMIT_WINDOW_MS,
     limit: config.RATE_LIMIT_MAX,
+    skip: isInternalRequest,
   });
 }
 

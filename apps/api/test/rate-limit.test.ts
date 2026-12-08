@@ -14,14 +14,18 @@ describe("límite global por IP", () => {
   const app = buildTestApp({ env: { RATE_LIMIT_MAX: 2, RATE_LIMIT_WINDOW_MS: 60_000 } });
 
   it("responde 429 RATE_LIMITED con el formato de error y cabeceras estándar", async () => {
-    const first = await request(app).get("/api/v1/health");
+    const client = "203.0.113.9";
+    const first = await request(app).get("/api/v1/health").set("x-forwarded-for", client);
     expect(first.status).toBe(200);
     expect(first.headers.ratelimit).toMatch(/"global"; r=1; t=\d+/);
     expect(first.headers["ratelimit-policy"]).toMatch(/"global"; q=2; w=60/);
     expect(first.headers["x-ratelimit-limit"]).toBeUndefined();
 
-    await request(app).get("/api/v1/health");
-    const blocked = await request(app).get("/api/v1/health").set("x-request-id", "req-429");
+    await request(app).get("/api/v1/health").set("x-forwarded-for", client);
+    const blocked = await request(app)
+      .get("/api/v1/health")
+      .set("x-forwarded-for", client)
+      .set("x-request-id", "req-429");
 
     expect(blocked.status).toBe(429);
     expect(blocked.headers["retry-after"]).toMatch(/^\d+$/);
@@ -39,6 +43,19 @@ describe("límite global por IP", () => {
     const a2 = await request(proxied).get("/api/v1/health").set("x-forwarded-for", "203.0.113.1");
     const b1 = await request(proxied).get("/api/v1/health").set("x-forwarded-for", "203.0.113.2");
     expect([a1.status, a2.status, b1.status]).toEqual([200, 429, 200]);
+  });
+
+  it("no limita las peticiones internas de Next.js (loopback sin X-Forwarded-For)", async () => {
+    const limited = buildTestApp({ env: { RATE_LIMIT_MAX: 1 } });
+    for (let i = 0; i < 5; i++) {
+      const res = await request(limited).get("/api/v1/health");
+      expect(res.status).toBe(200);
+      expect(res.headers.ratelimit).toBeUndefined();
+    }
+    // Una visita real (con X-Forwarded-For) sigue contando aunque llegue por loopback.
+    const v1 = await request(limited).get("/api/v1/health").set("x-forwarded-for", "203.0.113.7");
+    const v2 = await request(limited).get("/api/v1/health").set("x-forwarded-for", "203.0.113.7");
+    expect([v1.status, v2.status]).toEqual([200, 429]);
   });
 });
 
