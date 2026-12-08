@@ -11,10 +11,10 @@ export const site = {
   tagline: "Aprender jugando",
   description:
     "Mobiliario infantil para hogares, jardines y colegios. Espacios a la medida de los niños.",
-  phone: "+56 9 [TU NÚMERO]",
+  phone: "+56 9 4208 3896",
   email: "[TU CORREO]",
-  address: "[TU DIRECCIÓN], [COMUNA]",
-  hours: "[HORARIO DE ATENCIÓN]",
+  address: "Pueblo Nuevo, Pasaje 4. 01695",
+  hours: "Lunes a domingo, 09:00 – 18:00 hrs.",
   installments: "Paga en cuotas [CONDICIONES]",
   shippingLeadTime: "Plazos: [TUS PLAZOS]",
   /** Plazo en que Totalmuebles emite y envía la boleta o la factura. */
