@@ -15,6 +15,9 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
+    // Interfaz en la que escucha. Vacía = todas. En el VPS, 127.0.0.1: solo la
+    // alcanzan Next.js y Nginx en la misma máquina.
+    HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),

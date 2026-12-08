@@ -17,7 +17,8 @@ module.exports = {
       name: "totalkids-api",
       cwd: "apps/api",
       script: "dist/server.js",
-      env: { NODE_ENV: "production" },
+      // Solo localhost: desde fuera se entra por Nginx.
+      env: { NODE_ENV: "production", HOST: "127.0.0.1" },
       max_memory_restart: "512M",
     },
     {
@@ -33,7 +34,8 @@ module.exports = {
       name: "totalkids-web",
       cwd: "apps/web",
       script: "node_modules/next/dist/bin/next",
-      args: "start --port 3000",
+      // Solo localhost: desde fuera se entra por Nginx.
+      args: "start --port 3000 --hostname 127.0.0.1",
       env: { NODE_ENV: "production" },
       max_memory_restart: "768M",
     },

@@ -21,10 +21,13 @@ const app = createApp({
   },
 });
 
-const server = app.listen(env.PORT, () => {
+const onListening = () => {
   logger.info(`API escuchando en http://localhost:${env.PORT}/api/v1`);
   logger.info(`Documentación en http://localhost:${env.PORT}/api/docs`);
-});
+};
+const server = env.HOST
+  ? app.listen(env.PORT, env.HOST, onListening)
+  : app.listen(env.PORT, onListening);
 
 async function shutdown(signal: string) {
   logger.info(`${signal} recibido, cerrando servidor`);
