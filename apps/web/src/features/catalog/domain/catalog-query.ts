@@ -3,6 +3,8 @@
  * mismo modelo sirve para leer la URL, armar enlaces y traducirse a la consulta
  * de la API (infrastructure/store-catalog-api.ts), que es quien la aplica.
  */
+import { CATALOG_PATH, categoryPath } from "@/shared/config/catalog-paths";
+
 import { LEVELS, MATERIALS, type LevelId, type MaterialSlug, type ProductSummary } from "./product";
 
 export const SORT_OPTIONS = [
@@ -79,7 +81,11 @@ export function sortOptions(q: string): (typeof SORT_OPTIONS)[number][] {
   return SORT_OPTIONS.filter((s) => q || s.id !== "relevancia");
 }
 
-/** Lee la consulta desde los searchParams de la URL. Ignora valores desconocidos. */
+/**
+ * Lee la consulta desde los searchParams de la URL. Ignora valores desconocidos.
+ * `categoria` solo llega en las URLs antiguas (`/catalogo?categoria=…`), que
+ * redirigen a `/catalogo/<slug>`.
+ */
 export function parseCatalogQuery(params: RawParams): CatalogQuery {
   const category = first(params.categoria);
   const sort = first(params.orden);
@@ -109,11 +115,33 @@ export function parseCatalogQuery(params: RawParams): CatalogQuery {
   };
 }
 
-/** Arma el query string ("?q=…&nivel=sala-cuna") de una consulta. Omite valores por defecto. */
+/**
+ * Slug de categoría que llega en la ruta (`/catalogo/<slug>`), validado como el
+ * de la consulta. null si no es un slug válido.
+ */
+export function parseCategorySlug(raw: string | undefined): string | null {
+  if (raw === undefined) return null;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return slug.length <= 80 && CATEGORY_SLUG.test(slug) ? slug : null;
+}
+
+/** Ruta del catálogo de una consulta: con categoría, `/catalogo/<slug>`. */
+export function catalogPath(query: Pick<CatalogQuery, "category">): `/catalogo${string}` {
+  return query.category ? categoryPath(query.category) : CATALOG_PATH;
+}
+
+/**
+ * Arma el query string ("?q=…&nivel=sala-cuna") de una consulta. Omite valores
+ * por defecto. La categoría no va aquí: va en la ruta (ver `catalogPath`).
+ */
 export function toQueryString(query: CatalogQuery): string {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
-  if (query.category) params.set("categoria", query.category);
   query.levels.forEach((v) => params.append("nivel", v));
   query.materials.forEach((v) => params.append("material", v));
   if (query.priceMin !== null) params.set("precio_min", String(query.priceMin));

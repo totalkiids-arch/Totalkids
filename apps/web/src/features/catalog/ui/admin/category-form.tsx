@@ -40,7 +40,7 @@ export function CategoryForm({
           error={state.errors.name}
           hint={
             editing
-              ? `Enlace: /catalogo?categoria=${editing.slug} (no cambia al renombrar, para no romper enlaces).`
+              ? `Enlace: /catalogo/${editing.slug} (no cambia al renombrar, para no romper enlaces).`
               : "El enlace se arma con el nombre (p. ej. «Línea JUNJI» → linea-junji). Nombre y enlace deben ser únicos."
           }
         />

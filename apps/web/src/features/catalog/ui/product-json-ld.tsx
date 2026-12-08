@@ -1,3 +1,4 @@
+import { categoryPath } from "@/shared/config/catalog-paths";
 import { site } from "@/shared/config/site";
 import { absoluteUrl } from "@/shared/config/site-url";
 
@@ -34,7 +35,7 @@ export function ProductJsonLd({ product }: { product: ProductDetail }) {
       ? [
           {
             name: category.label,
-            path: `/catalogo?categoria=${encodeURIComponent(category.slug)}` as const,
+            path: categoryPath(category.slug),
           },
         ]
       : []),

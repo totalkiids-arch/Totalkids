@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { categoryPath } from "@/shared/config/catalog-paths";
 import { SearchIcon } from "@/shared/ui/icons";
 import { ProductPhoto } from "@/shared/ui/product-photo";
 
@@ -95,7 +96,7 @@ export function SearchBox() {
     ? [
         ...data.categories.map((c) => ({
           id: `${baseId}-c-${c.slug}`,
-          href: `/catalogo?categoria=${encodeURIComponent(c.slug)}` as Route,
+          href: categoryPath(c.slug) as Route,
         })),
         ...data.products.map((p) => ({
           id: `${baseId}-p-${p.slug}`,
@@ -226,7 +227,7 @@ export function SearchBox() {
                       role="option"
                       aria-selected={id === activeId}
                       tabIndex={-1}
-                      href={`/catalogo?categoria=${encodeURIComponent(c.slug)}` as Route}
+                      href={categoryPath(c.slug) as Route}
                       className={`${optionClass(id)} font-extrabold text-text-primary`}
                     >
                       <span

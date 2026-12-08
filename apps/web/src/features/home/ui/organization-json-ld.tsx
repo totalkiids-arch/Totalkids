@@ -9,8 +9,10 @@ function defined(value: string): string | undefined {
 
 /**
  * Datos estructurados schema.org de la empresa (RNF-10), solo en la portada: le dicen a
- * Google quién es Total Kids, su logo y cómo contactarla. Los datos de contacto se
- * publican recién cuando el cliente los entrega.
+ * Google quién es Total Kids, su logo y cómo contactarla. Es una mueblería con taller
+ * en Temuco que atiende público (FurnitureStore es un LocalBusiness): dirección,
+ * ciudad y horario la hacen elegible para las búsquedas locales. Los datos de
+ * contacto se publican recién cuando el cliente los entrega.
  */
 export function OrganizationJsonLd() {
   const url = absoluteUrl("/");
@@ -33,8 +35,22 @@ export function OrganizationJsonLd() {
         ...(telephone ? { telephone } : {}),
         ...(email ? { email } : {}),
         ...(address
-          ? { address: { "@type": "PostalAddress", streetAddress: address, addressCountry: "CL" } }
+          ? {
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: site.street,
+                addressLocality: site.locality,
+                addressRegion: site.region,
+                addressCountry: "CL",
+              },
+            }
           : {}),
+        openingHoursSpecification: {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: site.openingHours.days.map((day) => `https://schema.org/${day}`),
+          opens: site.openingHours.opens,
+          closes: site.openingHours.closes,
+        },
       },
       {
         "@type": "WebSite",

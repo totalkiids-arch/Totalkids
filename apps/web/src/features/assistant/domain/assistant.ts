@@ -108,31 +108,31 @@ export function topicAnswer(topic: TopicId, contact: ContactInfo): Answer {
 const CATEGORIES: readonly (AnswerLink & { match: RegExp })[] = [
   {
     label: "Cunas y camas",
-    href: "/catalogo?categoria=cunas",
+    href: "/catalogo/cunas",
     match: /\b(cunas?|camas?|dormir|colchon(es)?)\b/,
   },
-  { label: "Mesas", href: "/catalogo?categoria=mesas", match: /\b(mesas?|mesitas?)\b/ },
+  { label: "Mesas", href: "/catalogo/mesas", match: /\b(mesas?|mesitas?)\b/ },
   {
     label: "Sillas",
-    href: "/catalogo?categoria=sillas",
+    href: "/catalogo/sillas",
     match: /\b(sillas?|sillitas?|asientos?)\b/,
   },
   {
     label: "Mudadores",
-    href: "/catalogo?categoria=mudadores",
+    href: "/catalogo/mudadores",
     match: /\b(mudador(es)?|cambiador(es)?)\b/,
   },
   {
     label: "Almacenamiento",
-    href: "/catalogo?categoria=almacenamiento",
+    href: "/catalogo/almacenamiento",
     match: /\b(almacen\w*|guardar|estantes?|repisas?|cajon\w*|baul(es)?|organizador(es)?)\b/,
   },
   {
     label: "Montessori y Pikler",
-    href: "/catalogo?categoria=montessori-pikler",
+    href: "/catalogo/montessori-pikler",
     match: /\b(montes+ori|pikler|trepar)\b/,
   },
-  { label: "Línea JUNJI", href: "/catalogo?categoria=junji", match: /\bjunji\b/ },
+  { label: "Línea JUNJI", href: "/catalogo/junji", match: /\bjunji\b/ },
   { label: "Ofertas", href: "/catalogo?ofertas=1", match: /\b(ofertas?|descuentos?|rebajas?)\b/ },
 ];
 

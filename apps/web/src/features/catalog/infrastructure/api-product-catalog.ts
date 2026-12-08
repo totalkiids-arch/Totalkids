@@ -139,4 +139,5 @@ export const apiProductCatalog: ProductCatalog = {
   listRelated: (slug, limit) => orEmpty(async () => pickRelated(await listAll(), slug, limit)),
 
   listSlugs: () => orEmpty(async () => (await listAll()).map((p) => p.slug)),
+  listAll: () => orEmpty(listAll),
 };

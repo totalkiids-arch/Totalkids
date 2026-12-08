@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 import { forgetVisit, startsVisit } from "../domain/visit";
 import { recordPageViewAction } from "./page-view-actions";
@@ -10,10 +10,23 @@ import { recordPageViewAction } from "./page-view-actions";
 const REPEAT_MS = 2_000;
 let last: { path: string; at: number } | null = null;
 
-/** La ruta que se cuenta: el catálogo lleva su categoría; el resto de la consulta no se envía. */
-export function trackedPath(pathname: string, category: string | null): string {
-  if (pathname === "/catalogo" && category) {
-    return `/catalogo?${new URLSearchParams({ categoria: category }).toString()}`;
+const CATEGORY_PAGE = /^\/catalogo\/([^/]+)$/;
+
+/**
+ * La ruta que se cuenta; la consulta (búsqueda, filtros) no se envía. Una
+ * categoría (`/catalogo/cunas`) se envía como `/catalogo?categoria=cunas`, la
+ * forma con que la API la reconoce y la agrupa en «Categorías más vistas».
+ */
+export function trackedPath(pathname: string): string {
+  const category = CATEGORY_PAGE.exec(pathname)?.[1];
+  if (category) {
+    let slug: string;
+    try {
+      slug = decodeURIComponent(category);
+    } catch {
+      return pathname;
+    }
+    return `/catalogo?${new URLSearchParams({ categoria: slug }).toString()}`;
   }
   return pathname;
 }
@@ -27,9 +40,7 @@ function sessionStore(): Storage | null {
 }
 
 function Tracker() {
-  const pathname = usePathname();
-  const category = useSearchParams().get("categoria");
-  const path = trackedPath(pathname, category);
+  const path = trackedPath(usePathname());
 
   useEffect(() => {
     const now = Date.now();
@@ -54,10 +65,5 @@ function Tracker() {
  * la pestaña.
  */
 export function PageViewTracker() {
-  // useSearchParams exige un Suspense: así no fuerza a renderizar toda la página en el cliente.
-  return (
-    <Suspense fallback={null}>
-      <Tracker />
-    </Suspense>
-  );
+  return <Tracker />;
 }

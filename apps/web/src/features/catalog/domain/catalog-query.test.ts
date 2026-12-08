@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { categoryNav } from "@/shared/config/routes";
 
 import {
+  catalogPath,
   countActiveFilters,
   EMPTY_QUERY,
   parseCatalogQuery,
+  parseCategorySlug,
   parsePrice,
   toQueryString,
   type CatalogQuery,
@@ -81,6 +83,29 @@ describe("toQueryString", () => {
   });
 });
 
+describe("URL de la categoría", () => {
+  it("la categoría va en la ruta y no en el query string", () => {
+    const q = query({ category: "cunas", levels: ["sala-cuna"], page: 2 });
+    expect(catalogPath(q)).toBe("/catalogo/cunas");
+    expect(toQueryString(q)).toBe("?nivel=sala-cuna&pagina=2");
+    expect(catalogPath(EMPTY_QUERY)).toBe("/catalogo");
+  });
+
+  it("una URL antigua (?categoria=) se traduce a la ruta conservando el resto", () => {
+    const old = parseCatalogQuery({ categoria: "mesas", orden: "menor-precio", ofertas: "1" });
+    expect(`${catalogPath(old)}${toQueryString(old)}`).toBe(
+      "/catalogo/mesas?ofertas=1&orden=menor-precio",
+    );
+  });
+
+  it("parseCategorySlug valida el slug de la ruta", () => {
+    expect(parseCategorySlug("montessori-pikler")).toBe("montessori-pikler");
+    expect(parseCategorySlug("Naves%20Espaciales!")).toBeNull();
+    expect(parseCategorySlug("%E0%A4%A")).toBeNull();
+    expect(parseCategorySlug(undefined)).toBeNull();
+  });
+});
+
 describe("orden por defecto", () => {
   it("con búsqueda ordena por relevancia; sin búsqueda, por más vendidos", () => {
     expect(parseCatalogQuery({ q: "mesa" }).sort).toBe("relevancia");
@@ -120,7 +145,7 @@ describe("categorías de la navegación", () => {
   it("cada categoría del encabezado existe en el catálogo", () => {
     const known = new Set<string>(CATEGORIES.map((c) => c.slug));
     for (const item of categoryNav) {
-      const slug = new URL(item.href, "https://x.cl").searchParams.get("categoria");
+      const slug = /^\/catalogo\/([a-z0-9-]+)$/.exec(item.href)?.[1];
       if (slug) expect(known, `categoría "${slug}"`).toContain(slug);
     }
   });

@@ -1,17 +1,18 @@
 "use client";
 
+import type { Route } from "next";
 import Form from "next/form";
 
 import { SelectField } from "@/shared/ui/form";
 
-import { sortOptions, type CatalogQuery } from "../domain/catalog-query";
+import { catalogPath, sortOptions, type CatalogQuery } from "../domain/catalog-query";
 import { QueryHiddenFields } from "./query-hidden-fields";
 
 /** Orden del listado. Aplica al cambiar; conserva búsqueda, categoría y filtros. */
 export function SortSelect({ query }: { query: CatalogQuery }) {
   return (
-    <Form action="/catalogo" className="flex items-center gap-2">
-      <QueryHiddenFields query={query} keep={["q", "category", "filters"]} />
+    <Form action={catalogPath(query) as Route} className="flex items-center gap-2">
+      <QueryHiddenFields query={query} keep={["q", "filters"]} />
       <SelectField
         inline
         hideLabel="mobile"

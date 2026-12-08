@@ -16,7 +16,7 @@ export interface Banner {
   id: string;
   title: string;
   text: string;
-  /** Ruta interna, p. ej. "/catalogo?categoria=junji". */
+  /** Ruta interna, p. ej. "/catalogo/junji". */
   href: string;
   /** Orden de aparición: 1 primero. Puede repetirse (se desempata por título). */
   order: number;

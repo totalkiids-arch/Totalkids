@@ -1,10 +1,11 @@
 import { defaultSort, type CatalogQuery } from "../domain/catalog-query";
 
-type Field = "q" | "category" | "filters" | "sort";
+type Field = "q" | "filters" | "sort";
 
 /**
  * Campos ocultos que conservan partes de la consulta al enviar un formulario GET
- * (p. ej. el orden mantiene búsqueda, categoría y filtros).
+ * (p. ej. el orden mantiene búsqueda y filtros). La categoría no va aquí: el
+ * formulario se envía a su ruta (`action={catalogPath(query)}`).
  */
 export function QueryHiddenFields({
   query,
@@ -15,7 +16,6 @@ export function QueryHiddenFields({
 }) {
   const fields: [string, string][] = [];
   if (keep.includes("q") && query.q) fields.push(["q", query.q]);
-  if (keep.includes("category") && query.category) fields.push(["categoria", query.category]);
   if (keep.includes("filters")) {
     query.levels.forEach((v) => fields.push(["nivel", v]));
     query.materials.forEach((v) => fields.push(["material", v]));

@@ -1,5 +1,7 @@
 import type { Route } from "next";
 
+import { categoryPath } from "./catalog-paths";
+
 export interface NavItem {
   href: Route;
   label: string;
@@ -59,7 +61,7 @@ const NEW_CATEGORY_TONES: readonly CategoryTone[] = [
 export function buildCategoryNav(categories: readonly HeaderCategory[]): CategoryNavItem[] {
   return [
     ...categories.map((category, index): CategoryNavItem => ({
-      href: `/catalogo?categoria=${encodeURIComponent(category.slug)}` as Route,
+      href: categoryPath(category.slug) as Route,
       label: category.label,
       tone:
         CATEGORY_TONE[category.slug] ??
@@ -76,12 +78,12 @@ export const categoryNav = buildCategoryNav(DEFAULT_HEADER_CATEGORIES);
 
 /** Columna "Categorías" del pie de página. */
 export const footerCategoryNav = [
-  { href: "/catalogo?categoria=cunas", label: "Cunas y camas" },
-  { href: "/catalogo?categoria=mesas", label: "Mesas" },
-  { href: "/catalogo?categoria=sillas", label: "Sillas" },
-  { href: "/catalogo?categoria=mudadores", label: "Mudadores" },
-  { href: "/catalogo?categoria=almacenamiento", label: "Almacenamiento" },
-  { href: "/catalogo?categoria=montessori-pikler", label: "Montessori y Pikler" },
+  { href: "/catalogo/cunas" as Route, label: "Cunas y camas" },
+  { href: "/catalogo/mesas" as Route, label: "Mesas" },
+  { href: "/catalogo/sillas" as Route, label: "Sillas" },
+  { href: "/catalogo/mudadores" as Route, label: "Mudadores" },
+  { href: "/catalogo/almacenamiento" as Route, label: "Almacenamiento" },
+  { href: "/catalogo/montessori-pikler" as Route, label: "Montessori y Pikler" },
 ] as const satisfies readonly NavItem[];
 
 /** Columna "Ayuda" del pie de página. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import robots from "@/app/robots";
 
-import { categoryPaths, NOINDEX_PATHS, PUBLIC_PAGES } from "./indexing";
+import { NOINDEX_PATHS, PUBLIC_PAGES } from "./indexing";
 
 describe("indexación (RNF-10)", () => {
   it("el sitemap fijo no incluye carrito, checkout, cuenta ni panel", () => {
@@ -17,14 +17,6 @@ describe("indexación (RNF-10)", () => {
 
   it("incluye las páginas institucionales públicas, como Quiénes somos", () => {
     expect(PUBLIC_PAGES.map((page) => page.path as string)).toContain("/nosotros");
-  });
-
-  it("las categorías del encabezado entran como catálogo filtrado por categoría", () => {
-    const paths = categoryPaths();
-    expect(paths.length).toBeGreaterThan(0);
-    expect(paths.every((path) => /^\/catalogo\?categoria=[a-z0-9-]+$/.test(path))).toBe(true);
-    // Servicios y ofertas no son categorías.
-    expect(paths).not.toContain("/servicios");
   });
 
   it("robots.txt bloquea las rutas privadas y apunta al sitemap absoluto", () => {

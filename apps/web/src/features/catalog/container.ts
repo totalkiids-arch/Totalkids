@@ -42,6 +42,11 @@ export function listProductSlugs() {
   return productCatalog.listSlugs();
 }
 
+/** Caso de uso: todos los productos publicados, con su foto principal (sitemap). */
+export function listPublishedProducts() {
+  return productCatalog.listAll();
+}
+
 // ── Panel administrativo (LN-12 en la API) ───────────────────────────────────
 export const adminCatalog: AdminCatalog = apiAdminCatalog;
 

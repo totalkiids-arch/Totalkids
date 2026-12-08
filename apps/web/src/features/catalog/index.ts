@@ -4,17 +4,22 @@ export {
   listFeaturedProducts,
   listStoreCategories,
   listProductSlugs,
+  listPublishedProducts,
   searchCatalog,
   suggestProducts,
 } from "./container";
 export {
   parseCatalogQuery,
+  parseCategorySlug,
+  catalogPath,
+  toQueryString,
   countActiveFilters,
   EMPTY_SUGGESTIONS,
   SUGGEST_MIN_LENGTH,
   type CatalogQuery,
   type SearchSuggestions,
 } from "./domain/catalog-query";
+export { categoryCopy } from "./domain/category-copy";
 export type { ProductSummary, StoreCategory } from "./domain/product";
 export type { ProductDetail } from "./domain/product-detail";
 export { CatalogScreen } from "./ui/catalog-screen";

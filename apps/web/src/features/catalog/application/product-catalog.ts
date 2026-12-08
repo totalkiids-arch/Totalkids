@@ -15,6 +15,8 @@ export interface ProductCatalog {
   getBySlug(slug: string): Promise<ProductDetail | null>;
   /** Productos que complementan al indicado, sin incluirlo. */
   listRelated(slug: string, limit: number): Promise<ProductSummary[]>;
-  /** Slugs de los productos activos, para prerenderizar fichas y el sitemap. */
+  /** Slugs de los productos activos, para prerenderizar fichas. */
   listSlugs(): Promise<string[]>;
+  /** Todos los productos activos (el sitemap, con su foto principal). */
+  listAll(): Promise<ProductSummary[]>;
 }

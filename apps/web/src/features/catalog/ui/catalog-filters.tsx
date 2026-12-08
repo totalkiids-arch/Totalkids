@@ -1,12 +1,13 @@
 "use client";
 
+import type { Route } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import type { FormEvent } from "react";
 
 import { Checkbox, TextField } from "@/shared/ui/form";
 
-import { countActiveFilters, type CatalogQuery } from "../domain/catalog-query";
+import { catalogPath, countActiveFilters, type CatalogQuery } from "../domain/catalog-query";
 import { LEVELS, MATERIALS } from "../domain/product";
 import { catalogHref } from "./catalog-href";
 import { QueryHiddenFields } from "./query-hidden-fields";
@@ -42,7 +43,7 @@ export function CatalogFilters({ query, variant, onApply }: CatalogFiltersProps)
 
   return (
     <Form
-      action="/catalogo"
+      action={catalogPath(query) as Route}
       onSubmit={(event) => {
         skipEmptyFields(event);
         onApply?.();
@@ -55,7 +56,7 @@ export function CatalogFilters({ query, variant, onApply }: CatalogFiltersProps)
       }}
       className="flex flex-col gap-5"
     >
-      <QueryHiddenFields query={query} keep={["q", "category", "sort"]} />
+      <QueryHiddenFields query={query} keep={["q", "sort"]} />
 
       <fieldset className="flex flex-col">
         <legend className="mb-1 font-extrabold">Nivel</legend>

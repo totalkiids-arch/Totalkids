@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 import type { CatalogQuery } from "../domain/catalog-query";
+import { CATALOG_LEAD, categoryCopy } from "../domain/category-copy";
 import type { StoreCategory } from "../domain/product";
 
-function title(query: CatalogQuery, categories: readonly StoreCategory[]) {
+function title(query: CatalogQuery, category: StoreCategory | undefined) {
   if (query.q) return `Resultados para «${query.q}»`;
-  const category = categories.find((c) => c.slug === query.category);
   return category?.label ?? "¡Elige tu mueble favorito!";
 }
 
@@ -67,6 +67,7 @@ export function CatalogHero({
   query: CatalogQuery;
   categories: readonly StoreCategory[];
 }) {
+  const category = categories.find((c) => c.slug === query.category);
   return (
     <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
       <div className="on-dark relative flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[28px] bg-brand-blue px-6 py-7 text-white sm:rounded-[36px] sm:px-11 sm:py-9">
@@ -79,16 +80,30 @@ export function CatalogHero({
                 </Link>
               </li>
               <li aria-hidden>/</li>
-              <li aria-current="page" className="text-white">
-                Productos
-              </li>
+              {category ? (
+                <>
+                  <li>
+                    <Link href="/catalogo" className="rounded hover:underline">
+                      Productos
+                    </Link>
+                  </li>
+                  <li aria-hidden>/</li>
+                  <li aria-current="page" className="text-white">
+                    {category.label}
+                  </li>
+                </>
+              ) : (
+                <li aria-current="page" className="text-white">
+                  Productos
+                </li>
+              )}
             </ol>
           </nav>
           <h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-none font-extrabold text-white">
-            {title(query, categories)}
+            {title(query, category)}
           </h1>
           <p className="max-w-140 text-lg text-on-blue">
-            Mesas, camas, libreros y organizadores pensados para aprender jugando.
+            {category ? categoryCopy(category).lead : CATALOG_LEAD}
           </p>
         </div>
         <Blocks />

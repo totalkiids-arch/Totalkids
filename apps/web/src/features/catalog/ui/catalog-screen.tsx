@@ -3,6 +3,7 @@ import type { CatalogQuery } from "../domain/catalog-query";
 import { AdviceCard } from "./advice-card";
 import { CatalogFilters } from "./catalog-filters";
 import { CatalogHero } from "./catalog-hero";
+import { CategoryIntro } from "./category-intro";
 import { CategoryLinks } from "./category-links";
 import { EmptyResults } from "./empty-results";
 import { MobileFilters } from "./mobile-filters";
@@ -13,6 +14,7 @@ import { SortSelect } from "./sort-select";
 /** Tienda y compra · Catálogo y búsqueda (RF-01, RF-02). El estado vive en la URL. */
 export async function CatalogScreen({ query }: { query: CatalogQuery }) {
   const [result, categories] = await Promise.all([searchCatalog(query), listStoreCategories()]);
+  const category = categories.find((c) => c.slug === query.category);
   const count =
     result.total === 1 ? "1 producto encontrado" : `${result.total} productos encontrados`;
 
@@ -60,6 +62,9 @@ export async function CatalogScreen({ query }: { query: CatalogQuery }) {
           <Pagination query={query} page={result.page} pageCount={result.pageCount} />
         </section>
       </div>
+
+      {/* Solo en la página propia de la categoría, no en una búsqueda dentro de ella. */}
+      {category && !query.q ? <CategoryIntro category={category} /> : null}
     </>
   );
 }

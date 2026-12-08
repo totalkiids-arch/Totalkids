@@ -4,13 +4,18 @@ import { useState } from "react";
 
 import { Modal } from "@/shared/ui/modal";
 
-import { countActiveFilters, toQueryString, type CatalogQuery } from "../domain/catalog-query";
+import {
+  catalogPath,
+  countActiveFilters,
+  toQueryString,
+  type CatalogQuery,
+} from "../domain/catalog-query";
 import { CatalogFilters } from "./catalog-filters";
 
 /** Botón "Filtrar" de móvil y tablet: abre los filtros en un modal desde abajo. */
 export function MobileFilters({ query }: { query: CatalogQuery }) {
   const active = countActiveFilters(query);
-  const current = toQueryString(query);
+  const current = `${catalogPath(query)}${toQueryString(query)}`;
   // El modal recuerda la URL con que se abrió: cuando la navegación cambia la URL
   // (filtros aplicados), queda cerrado solo, sin competir con la navegación.
   const [openedAt, setOpenedAt] = useState<string | null>(null);

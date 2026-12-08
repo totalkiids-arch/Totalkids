@@ -28,7 +28,7 @@ const PILLARS: {
     tint: "bg-cream",
     title: "Aprender jugando: Montessori y Pikler",
     text: "Un espacio a su medida les da libertad para elegir, ordenar y crear. Así cada mueble se convierte en una herramienta de aprendizaje.",
-    link: { href: "/catalogo?categoria=montessori-pikler", label: "Ver Montessori y Pikler" },
+    link: { href: "/catalogo/montessori-pikler" as Route, label: "Ver Montessori y Pikler" },
   },
   {
     icon: <HeartIcon size={28} className="text-brand-red" />,
@@ -41,7 +41,7 @@ const PILLARS: {
     tint: "bg-soft-blue",
     title: "Línea JUNJI",
     text: "Mesas, sillas y libreros resistentes para jardines infantiles, salas cuna y colegios, con cotización a medida.",
-    link: { href: "/catalogo?categoria=junji", label: "Ver línea JUNJI" },
+    link: { href: "/catalogo/junji" as Route, label: "Ver línea JUNJI" },
   },
   {
     icon: <LeafIcon size={28} className="text-brand-green" />,

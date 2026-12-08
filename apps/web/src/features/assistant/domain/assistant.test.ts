@@ -39,8 +39,8 @@ describe("Tito", () => {
   });
 
   it("no confunde «silla de comedor» con el correo ni «mesa» con «mes»", () => {
-    expect(hrefs("sillas")[0]).toBe("/catalogo?categoria=sillas");
-    expect(hrefs("quiero una mesa")[0]).toBe("/catalogo?categoria=mesas");
+    expect(hrefs("sillas")[0]).toBe("/catalogo/sillas");
+    expect(hrefs("quiero una mesa")[0]).toBe("/catalogo/mesas");
   });
 
   it("lo que no entiende lo busca en el catálogo, codificado", () => {

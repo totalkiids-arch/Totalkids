@@ -1,7 +1,5 @@
 import type { Route } from "next";
 
-import { categoryNav } from "./routes";
-
 /**
  * Qué se indexa (RNF-10). Las páginas públicas van al sitemap; carrito,
  * checkout, seguimiento de pedidos, baja del newsletter, panel y rutas internas
@@ -29,11 +27,3 @@ export const NOINDEX_PATHS = [
   "/api",
   "/dev",
 ] as const;
-
-/** Catálogo por categoría (las del encabezado), como URLs del sitemap. */
-export function categoryPaths(): `/${string}`[] {
-  return categoryNav
-    .map((item) => item.href as string)
-    .filter((href) => href.startsWith("/catalogo?categoria="))
-    .map((href) => href as `/${string}`);
-}

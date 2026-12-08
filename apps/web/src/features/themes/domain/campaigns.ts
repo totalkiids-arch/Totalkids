@@ -48,7 +48,7 @@ const CAMPAIGNS: Record<CampaignThemeId, StoreCampaign> = {
       "Cubos, baúles y repisas a su altura: el escondite perfecto para los huevitos y para todo lo que viene después.",
     bubble: "¡Encontré otro huevito!",
     sceneLabel: "Un animalito con orejas de conejo rodeado de huevos de Pascua",
-    cta: { href: "/catalogo?categoria=almacenamiento", label: "Ver almacenamiento" },
+    cta: { href: "/catalogo/almacenamiento", label: "Ver almacenamiento" },
   },
   "ano-nuevo": {
     id: "ano-nuevo",
@@ -87,7 +87,7 @@ const CAMPAIGNS: Record<CampaignThemeId, StoreCampaign> = {
       "Mesas para dibujar, camas casita y rincones de lectura para que los días de lluvia también sean de juego.",
     bubble: "¡Brr! Mejor jugamos adentro.",
     sceneLabel: "Un animalito con gorro de lana bajo copos de nieve",
-    cta: { href: "/catalogo?categoria=cunas", label: "Ver camas casita" },
+    cta: { href: "/catalogo/cunas", label: "Ver camas casita" },
   },
   primavera: {
     id: "primavera",
