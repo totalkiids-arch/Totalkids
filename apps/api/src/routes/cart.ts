@@ -20,6 +20,7 @@ import {
   updateItem,
   writeCart,
 } from "../services/cart/cart.js";
+import { assertPurchasesOpen } from "../services/admin-config/store-status.js";
 import { MAX_QUANTITY_PER_LINE } from "../services/cart/pricing.js";
 import { createCart, findCart, touchCart } from "../services/cart/session.js";
 
@@ -109,6 +110,7 @@ export function cartRouter(options: CartRouterOptions): Router {
     .route("/cart/items")
     .post(
       validated({ body: addBody }, async ({ body }, req, res) => {
+        await assertPurchasesOpen(prisma);
         const cart = await cartForWrite(req, res);
         const view = await writeCart(prisma, cart.id, (tx) => addItem(tx, cart.id, body));
         res.status(201).json(view);

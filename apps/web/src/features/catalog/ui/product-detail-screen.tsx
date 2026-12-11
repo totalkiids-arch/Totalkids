@@ -23,10 +23,13 @@ const LEARNING_TINTS = ["bg-cream", "bg-soft-purple", "bg-soft-green"] as const;
 export async function ProductDetailScreen({
   slug,
   addToCart,
+  purchasesPaused = false,
 }: {
   slug: string;
   /** Server Action del carrito (feature cart), inyectada por la página. */
   addToCart: AddToCart;
+  /** Compras pausadas desde el panel: la ficha se ve, pero no se puede comprar. */
+  purchasesPaused?: boolean;
 }) {
   const product = await loadProductDetail(slug);
   if (!product) notFound();
@@ -38,7 +41,11 @@ export async function ProductDetailScreen({
       <Breadcrumbs product={product} />
 
       <section aria-label="Producto" className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-        <ProductShowcase product={product} addToCart={addToCart} />
+        <ProductShowcase
+          product={product}
+          addToCart={addToCart}
+          purchasesPaused={purchasesPaused}
+        />
       </section>
 
       <section aria-labelledby="info-producto" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">

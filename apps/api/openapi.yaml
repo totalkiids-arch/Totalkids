@@ -376,6 +376,11 @@ paths:
               schema: { $ref: "#/components/schemas/Cart" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "Compras pausadas desde el panel (`details.reason` = `purchases_paused`)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorBody" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /cart/items/{id}:
@@ -564,8 +569,8 @@ paths:
             `details.notices` (revisar GET /cart antes de pagar); `cart_unpriced`
             (un producto quedó sin precio); `coupon_exhausted` (otra
             compra se llevó el último uso); `total_changed` (el total de hoy no es
-            `expectedTotal`; `details.totals` trae el vigente); `pickup_disabled`; `idempotency_mismatch`
-            o `in_progress`.
+            `expectedTotal`; `details.totals` trae el vigente); `pickup_disabled`; `idempotency_mismatch`;
+            `in_progress` o `purchases_paused` (compras pausadas desde el panel).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorBody" }
@@ -650,7 +655,8 @@ paths:
         a Flow. Tras un rechazo vuelve a reservar el stock liberado.
         `details.reason` del 409: `payment_uncertain`, `already_paid`,
         `order_not_payable`, `payment_expired`, `nothing_to_charge`,
-        `stock_unavailable` o `payment_unavailable`.
+        `stock_unavailable`, `payment_unavailable` o `purchases_paused` (compras
+        pausadas desde el panel).
       tags: [Pagos]
       security: [{ orderAccess: [], csrfCookie: [] }]
       parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
@@ -1038,6 +1044,27 @@ paths:
                 properties:
                   theme: { $ref: "#/components/schemas/StoreThemeId" }
               example: { theme: navidad }
+  /store-status:
+    get:
+      operationId: getStoreStatus
+      summary: Si la tienda está recibiendo compras
+      description: |
+        El Administrador puede pausar las compras desde el panel: la tienda sigue
+        mostrando los productos pero no deja agregar al carrito, crear pedidos ni
+        pagar (409 `purchases_paused`). `true` si no hay configuración guardada. Sin sesión.
+      tags: [Tienda]
+      security: []
+      responses:
+        "200":
+          description: Estado de las compras
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [purchasesEnabled]
+                properties:
+                  purchasesEnabled: { type: boolean }
+              example: { purchasesEnabled: false }
   /banners:
     get:
       operationId: listBanners
@@ -2688,6 +2715,53 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdminStoreTheme" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /admin/store-status:
+    get:
+      operationId: adminGetStoreStatus
+      summary: Si la tienda está recibiendo compras
+      x-roles: [admin]
+      tags: [Panel - Configuración]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Estado de las compras
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminStoreStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      operationId: adminSetStoreStatus
+      summary: Pausar o reactivar las compras de la tienda
+      description: |
+        Con `purchasesEnabled: false` la tienda queda solo para ver productos.
+        Auditoría `settings.purchases_paused` / `settings.purchases_resumed`.
+        La tienda lo lee en `GET /store-status`.
+      x-roles: [admin]
+      tags: [Panel - Configuración]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [purchasesEnabled]
+              properties:
+                purchasesEnabled: { type: boolean }
+            example: { purchasesEnabled: false }
+      responses:
+        "200":
+          description: Estado guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminStoreStatus" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -5106,6 +5180,12 @@ components:
       properties:
         theme: { $ref: "#/components/schemas/StoreThemeId" }
         themes: { type: array, items: { $ref: "#/components/schemas/StoreThemeId" } }
+        updatedAt: { type: [string, "null"], format: date-time }
+    AdminStoreStatus:
+      type: object
+      required: [purchasesEnabled, updatedAt]
+      properties:
+        purchasesEnabled: { type: boolean }
         updatedAt: { type: [string, "null"], format: date-time }
     ServiceRequestStatus:
       type: string

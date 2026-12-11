@@ -23,6 +23,7 @@ import {
   createZoneBody,
   idParams,
   shippingSettingsBody,
+  storeStatusBody,
   storeThemeBody,
   updateBannerBody,
   updateCouponBody,
@@ -38,11 +39,12 @@ import {
   setStoreTheme,
   updateZone,
 } from "../services/admin-config/shipping.js";
+import { getAdminStoreStatus, setPurchasesEnabled } from "../services/admin-config/store-status.js";
 import { actorOf } from "../services/audit.js";
 
 /**
  * Configuración del panel (LN-16, RF-28): cupones, banners, zonas de despacho,
- * condiciones de retiro y plantilla de la tienda. Montado después de
+ * condiciones de retiro y plantilla de la tienda y la pausa de las compras. Montado después de
  * `requirePanel` en /admin; todo es solo para el Administrador (el Operador no
  * modifica configuración, RF-31), también las lecturas.
  */
@@ -183,6 +185,27 @@ export function adminConfigRouter(prisma: PrismaClient): Router {
       admin,
       validated({ body: storeThemeBody }, async ({ body }, req, res) => {
         res.json(await setStoreTheme(prisma, body.theme, actorOf(req.panel), String(req.id)));
+      }),
+    )
+    .all(methodNotAllowed("GET", "PUT"));
+
+  // ── Pausar las compras (la tienda queda solo de vitrina) ───────────────────
+  router
+    .route("/admin/store-status")
+    .get(admin, async (_req, res) => {
+      res.json(await getAdminStoreStatus(prisma));
+    })
+    .put(
+      admin,
+      validated({ body: storeStatusBody }, async ({ body }, req, res) => {
+        res.json(
+          await setPurchasesEnabled(
+            prisma,
+            body.purchasesEnabled,
+            actorOf(req.panel),
+            String(req.id),
+          ),
+        );
       }),
     )
     .all(methodNotAllowed("GET", "PUT"));

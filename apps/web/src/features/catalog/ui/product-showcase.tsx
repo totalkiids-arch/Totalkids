@@ -56,9 +56,12 @@ export type AddToCart = (request: {
 export function ProductShowcase({
   product,
   addToCart,
+  purchasesPaused = false,
 }: {
   product: ProductDetail;
   addToCart: AddToCart;
+  /** Compras pausadas desde el panel: botones deshabilitados y un aviso. */
+  purchasesPaused?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -271,7 +274,7 @@ export function ProductShowcase({
             type="submit"
             name="intencion"
             value="agregar"
-            disabled={pending}
+            disabled={pending || purchasesPaused}
             size="lg"
             className="min-h-13.5 flex-[1_1_200px]"
           >
@@ -305,11 +308,18 @@ export function ProductShowcase({
           value="comprar"
           variant="accent"
           size="lg"
-          disabled={pending}
+          disabled={pending || purchasesPaused}
           className="min-h-13.5"
         >
           {madeToOrder ? "Reservar ahora" : "Comprar ahora"}
         </Button>
+
+        {purchasesPaused ? (
+          <p className="rounded-[20px] bg-cream px-4 py-3 font-bold text-text-body">
+            Por ahora no estamos recibiendo compras. Puedes revisar el producto y escribirnos si te
+            interesa.
+          </p>
+        ) : null}
 
         <div role="status" className="empty:hidden">
           {serverError ? (

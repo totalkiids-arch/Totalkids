@@ -8,6 +8,7 @@ import type { PrismaClient } from "../lib/prisma.js";
 import { hashToken } from "../lib/secrets.js";
 import { validated } from "../lib/validation.js";
 import { methodNotAllowed } from "../middleware/method-not-allowed.js";
+import { assertPurchasesOpen } from "../services/admin-config/store-status.js";
 import { FlowRejectedError } from "../services/flow/client.js";
 import { settlePayment, type SettleResult } from "../services/flow/settle.js";
 import { startPayment, type FlowGateway } from "../services/flow/start.js";
@@ -50,6 +51,7 @@ export function paymentsRouter(deps: {
             reason: "payment_unavailable",
           });
         }
+        await assertPurchasesOpen(prisma);
         res.json(
           await startPayment(prisma, flow, { orderNumber, credential, accessSecret, adminEmail }),
         );

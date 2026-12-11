@@ -9,6 +9,7 @@ import {
   ORDER_STATUSES,
 } from "@/features/orders";
 import { REVIEW_REASON_LABEL, type ReviewReason } from "@/features/payments";
+import { PurchasesTogglePanel } from "@/features/store-status";
 import { HealthStatus } from "@/features/system";
 import { canAccessSection, type AdminRole, type AdminSection } from "@/features/users";
 import { CellTitle, DataTable } from "@/shared/ui/admin/data-table";
@@ -65,9 +66,10 @@ const formatPeriodDay = (day: string) => {
 
 /**
  * Panel administrativo · Resumen (UI-14). Solo lectura, desde GET /admin/summary.
- * Los cobros del mes y el stock bajo solo llegan para el Administrador.
+ * Los cobros del mes y el stock bajo solo llegan para el Administrador, igual
+ * que el interruptor para pausar las compras de la tienda.
  */
-export async function DashboardScreen() {
+export async function DashboardScreen({ purchasesNotice }: { purchasesNotice?: string } = {}) {
   const [session, overview] = await Promise.all([getAdminSession(), getPanelSummary()]);
   const role: AdminRole = session?.role ?? "operator";
   const recent = overview.recentOrders;
@@ -81,6 +83,8 @@ export async function DashboardScreen() {
         description={`Aquí tienes el resumen de tu tienda. ${today}.`}
         actions={<ButtonLink href="/admin/pedidos">Ver pedidos</ButtonLink>}
       />
+
+      {role === "admin" ? <PurchasesTogglePanel notice={purchasesNotice} /> : null}
 
       {toReconcile > 0 && canAccessSection(role, "pagos") ? (
         <InfoNote>

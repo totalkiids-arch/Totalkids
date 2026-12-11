@@ -425,6 +425,8 @@ model Setting {
   reservationMinutes    Int      @default(30) @map("reservation_minutes")
   /// Plantilla visual activa de la tienda (UI-13): "clasica", "navidad"…
   activeTheme           String   @default("clasica") @map("active_theme") @db.VarChar(30)
+  /// Interruptor del panel: false = la tienda solo muestra productos (no se puede comprar).
+  purchasesEnabled      Boolean  @default(true) @map("purchases_enabled")
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")

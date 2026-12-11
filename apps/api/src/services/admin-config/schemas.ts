@@ -110,6 +110,10 @@ export const STORE_THEMES = [
 export type StoreThemeId = (typeof STORE_THEMES)[number];
 export const DEFAULT_STORE_THEME: StoreThemeId = "clasica";
 
+export const storeStatusBody = z.strictObject({
+  purchasesEnabled: z.boolean("Indica si las compras quedan abiertas o pausadas."),
+});
+
 export const storeThemeBody = z.strictObject({
   theme: z.enum(STORE_THEMES, "Elige una plantilla de la lista."),
 });

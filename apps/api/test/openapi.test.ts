@@ -53,6 +53,7 @@ const LN16_ROLES: Record<string, string[]> = {
   "/admin/shipping-zones/{id}": ["admin"],
   "/admin/shipping-settings": ["admin"],
   "/admin/store-theme": ["admin"],
+  "/admin/store-status": ["admin"],
   "/admin/service-requests": ["admin", "operator"],
   "/admin/service-requests/{id}": ["admin", "operator"],
   "/admin/newsletter": ["admin"],
@@ -72,7 +73,7 @@ const LN16_ROLES: Record<string, string[]> = {
 };
 const LN16_PATHS = Object.keys(LN16_ROLES);
 /** Lecturas públicas de la tienda que se configuran en el panel (LN-16). */
-const LN16_PUBLIC_PATHS = ["/store-theme", "/banners", "/works"];
+const LN16_PUBLIC_PATHS = ["/store-theme", "/store-status", "/banners", "/works"];
 /** Monitoreo: vistas de la tienda (registro público y lectura del Administrador). */
 /** Catálogo externo Línea JUNJI: solo Administrador. */
 const EXTERNAL_CATALOG_PATHS = [

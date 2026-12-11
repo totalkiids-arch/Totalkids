@@ -4,6 +4,7 @@ import { DashboardScreen } from "@/features/dashboard";
 
 export const metadata: Metadata = { title: "Resumen" };
 
-export default function Page() {
-  return <DashboardScreen />;
+export default async function Page({ searchParams }: PageProps<"/admin">) {
+  const { compras } = await searchParams;
+  return <DashboardScreen purchasesNotice={typeof compras === "string" ? compras : undefined} />;
 }

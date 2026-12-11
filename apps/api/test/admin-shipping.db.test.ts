@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createPrismaClient, type PrismaClient } from "../src/lib/prisma.js";
 import { STORE_THEMES } from "../src/services/admin-config/schemas.js";
-import { buildTestApp } from "./helpers.js";
+import { buildTestApp, csrfHeaders } from "./helpers.js";
 import { createOrder } from "./order-fixtures.js";
 import { inRollback, panelHeaders, panelSession } from "./panel-helpers.js";
 
@@ -20,7 +20,7 @@ const issueAt = (body: { details?: { issues?: Issue[] } }, path: string) =>
   body.details?.issues?.find((i) => i.path === path)?.message;
 
 describe.skipIf(!url)(
-  "/admin/shipping-*, /admin/store-theme y /store-theme (PostgreSQL real)",
+  "/admin/shipping-*, /admin/store-theme, /admin/store-status y la tienda (PostgreSQL real)",
   () => {
     const prisma = createPrismaClient(url ?? "");
     let admin = "";
@@ -65,6 +65,7 @@ describe.skipIf(!url)(
         "/admin/shipping-zones",
         "/admin/shipping-settings",
         "/admin/store-theme",
+        "/admin/store-status",
       ]) {
         expect((await request(app).get(api(path))).status, path).toBe(401);
         expect((await request(app).get(api(path)).set(panelHeaders(operator))).status, path).toBe(
@@ -254,6 +255,37 @@ describe.skipIf(!url)(
         expect((await db.setting.findUniqueOrThrow({ where: { id: 1 } })).pickupEnabled).toBe(
           false,
         );
+      });
+    });
+
+    it("pausa las compras: la tienda lo lee y el carrito responde 409", async () => {
+      await scenario(async ({ db, app, send }) => {
+        const bad = await send("put", "/admin/store-status", { purchasesEnabled: "no" });
+        expect(bad.status).toBe(422);
+
+        const paused = await send("put", "/admin/store-status", { purchasesEnabled: false });
+        expect(paused.status).toBe(200);
+        expect(paused.body.purchasesEnabled).toBe(false);
+        expect((await request(app).get(api("/store-status"))).body).toEqual({
+          purchasesEnabled: false,
+        });
+        const add = await request(app)
+          .post(api("/cart/items"))
+          .set(csrfHeaders())
+          .send({ sku: "CUALQUIERA", quantity: 1 });
+        expect(add.status).toBe(409);
+        expect(add.body.details).toEqual({ reason: "purchases_paused" });
+        expect(
+          await db.auditLog.count({ where: { action: "settings.purchases_paused" } }),
+        ).toBeGreaterThan(0);
+
+        const resumed = await send("put", "/admin/store-status", { purchasesEnabled: true });
+        expect(resumed.body.purchasesEnabled).toBe(true);
+        const add2 = await request(app)
+          .post(api("/cart/items"))
+          .set(csrfHeaders())
+          .send({ sku: "CUALQUIERA", quantity: 1 });
+        expect(add2.status).toBe(404);
       });
     });
 

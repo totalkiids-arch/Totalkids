@@ -7,6 +7,7 @@ import { formatOrderNumber } from "../domain/checkout.js";
 import { errors } from "../lib/errors.js";
 import { issueOrderAccess } from "../lib/order-access.js";
 import type { PrismaClient } from "../lib/prisma.js";
+import { PURCHASES_PAUSED_MESSAGE } from "./admin-config/store-status.js";
 import { cleanupCart, readCart } from "./cart/cart.js";
 import type { CartNotice } from "./cart/pricing.js";
 import { findCart } from "./cart/session.js";
@@ -273,6 +274,10 @@ async function createInTransaction(
 
   // 2. Entrega y totales (RN-01). El despacho por confirmar no suma ni se cobra.
   const settings = await tx.setting.findUnique({ where: { id: 1 } });
+  // Compras pausadas desde el panel: la tienda queda solo de vitrina.
+  if (settings && !settings.purchasesEnabled) {
+    throw conflict(PURCHASES_PAUSED_MESSAGE, "purchases_paused");
+  }
   const delivery = input.delivery;
   const quote = await options.quoter.quote({
     method: delivery.method,

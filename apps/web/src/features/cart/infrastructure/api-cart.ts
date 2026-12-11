@@ -39,7 +39,7 @@ export class CartUnavailableError extends Error {
   }
 }
 
-/** La API rechazó la operación (422/404) con un mensaje para el comprador. */
+/** La API rechazó la operación (422/404, o 409 por compras pausadas) con un mensaje para el comprador. */
 export class CartRejectedError extends Error {
   constructor(
     message: string,
@@ -119,7 +119,11 @@ async function call(method: Method, path: `/${string}`, body?: unknown): Promise
   }
 
   const json: unknown = await response.json().catch(() => null);
-  if (response.status === 404 || response.status === 422) {
+  // 409 purchases_paused: el Administrador pausó las compras; su mensaje es para el comprador.
+  const paused =
+    response.status === 409 &&
+    (json as { details?: { reason?: unknown } } | null)?.details?.reason === "purchases_paused";
+  if (response.status === 404 || response.status === 422 || paused) {
     throw new CartRejectedError(
       apiMessage(json) ?? "No pudimos actualizar tu carrito.",
       response.status,

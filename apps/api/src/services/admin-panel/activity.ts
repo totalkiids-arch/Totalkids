@@ -235,6 +235,8 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
     const c = ((d.changes ?? {}) as Details).activeTheme as Details | undefined;
     return `Plantilla de la tienda: ${str(c?.before) ?? ""} → ${str(c?.after) ?? ""}`;
   },
+  "settings.purchases_paused": "Compras pausadas: la tienda queda solo para ver productos",
+  "settings.purchases_resumed": "Compras reactivadas en la tienda",
   "service_request.updated": "Seguimiento de solicitud",
   "email.resent": "Reenvío manual de correo",
   "newsletter.unsubscribed": "Baja de suscriptor registrada",
