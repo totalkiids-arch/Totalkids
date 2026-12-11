@@ -4,11 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 
+import { site } from "@/shared/config/site";
 import { StateSupplierSeal } from "@/shared/ui/brand/state-supplier-seal";
 import { Button, ButtonLink } from "@/shared/ui/button";
 import { notifyCartChanged } from "@/shared/ui/cart-signal";
 import { Checkbox, TextField } from "@/shared/ui/form";
-import { BagPlusIcon, CheckIcon, ChildIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
+import {
+  BagPlusIcon,
+  CheckIcon,
+  ChildIcon,
+  MailIcon,
+  PhoneIcon,
+  StarIcon,
+  TruckIcon,
+} from "@/shared/ui/icons";
 import { Modal } from "@/shared/ui/modal";
 
 import { formatClp, isOnSale, levelsLabel } from "../domain/product";
@@ -144,6 +153,7 @@ export function ProductShowcase({
         {product.summary ? <p className="text-[17px] text-text-body">{product.summary}</p> : null}
 
         <PriceBox product={product} variant={variant} />
+        <CustomOrderContact />
         <input type="hidden" name="sku" value={variant.sku} />
 
         {product.optionName && product.variants.length > 1 ? (
@@ -402,9 +412,7 @@ function PriceBox({ product, variant }: { product: ProductDetail; variant: Produ
           </strong>
         </p>
       )}
-      <p className="text-sm text-text-secondary">
-        Hasta {product.installments ?? "[N]"} cuotas sin interés · SKU {variant.sku}
-      </p>
+      <p className="text-sm text-text-secondary">SKU {variant.sku}</p>
       <p
         aria-live="polite"
         className={`flex items-center gap-2 text-sm font-extrabold ${stock.kind === "made-to-order" ? "text-brand-blue" : "text-brand-green"}`}
@@ -418,6 +426,37 @@ function PriceBox({ product, variant }: { product: ProductDetail; variant: Produ
           : stock.kind === "low"
             ? `En stock: ${stock.units} ${stock.units === 1 ? "unidad terminada" : "unidades terminadas"}`
             : "A pedido: se fabrica al reservar"}
+      </p>
+    </div>
+  );
+}
+
+/** Muebles a medida: contacto directo por correo o WhatsApp, y plazo de envío. */
+function CustomOrderContact() {
+  const phoneDigits = site.phone.replace(/\s/g, "");
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface px-5 py-4 text-center shadow-[0_2px_0_var(--color-border)]">
+      <p className="text-[15px] text-text-secondary">
+        Diseñamos muebles a medida, solo contáctanos por WhatsApp o al correo.
+      </p>
+      <a
+        href={`mailto:${site.email}`}
+        className="inline-flex items-center gap-2 text-lg font-extrabold break-all text-text-primary sm:text-xl"
+      >
+        <MailIcon className="shrink-0" />
+        {site.email}
+      </a>
+      <a
+        href={site.whatsapp ? `https://wa.me/${site.whatsapp}` : `tel:${phoneDigits}`}
+        target={site.whatsapp ? "_blank" : undefined}
+        rel={site.whatsapp ? "noopener noreferrer" : undefined}
+        className="inline-flex items-center gap-2 text-lg font-extrabold text-text-primary sm:text-xl"
+      >
+        <PhoneIcon className="shrink-0" />
+        {phoneDigits}
+      </a>
+      <p className="text-[15px] text-text-secondary">
+        Envíos para todo Chile. Tiempo de entrega de 3 – 5 días hábiles.
       </p>
     </div>
   );

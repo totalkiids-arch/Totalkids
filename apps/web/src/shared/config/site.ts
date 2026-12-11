@@ -16,7 +16,7 @@ export const site = {
   description:
     "Mobiliario infantil para hogares, jardines y colegios. Espacios a la medida de los niños.",
   phone: "+56 9 4208 3896",
-  email: "[TU CORREO]",
+  email: "contacto@totalkids.cl",
   /** Dirección visible, con la ciudad. */
   address: `${STREET}, ${LOCALITY}`,
   street: STREET,
