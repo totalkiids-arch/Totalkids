@@ -28,11 +28,17 @@ export const INITIAL_STOCK = 0;
 export const DEFAULT_LEAD_TIME = "3 a 5 días hábiles";
 
 /**
- * Extras que ofrece cada producto. "Armado a domicilio" queda con precio por
- * confirmar (null): no suma al total hasta que el cliente lo defina en el panel.
+ * Extras de cada producto. "Armado a domicilio" se crea sin precio y no disponible:
+ * por ahora no se ofrece en la ficha.
  */
 export const SEED_EXTRAS = [
-  { code: "armado", name: "Armado a domicilio", price: null, requiresText: false },
+  {
+    code: "armado",
+    name: "Armado a domicilio",
+    price: null,
+    requiresText: false,
+    available: false,
+  },
 ] as const;
 
 const LabelValue = z.object({ label: z.string(), value: z.string() });

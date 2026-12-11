@@ -103,9 +103,15 @@ describe("additionalCategories", () => {
 });
 
 describe("SEED_EXTRAS", () => {
-  it("ofrece el armado a domicilio con precio por confirmar", () => {
+  it("crea el armado a domicilio sin precio y sin ofrecerlo", () => {
     expect(SEED_EXTRAS).toEqual([
-      { code: "armado", name: "Armado a domicilio", price: null, requiresText: false },
+      {
+        code: "armado",
+        name: "Armado a domicilio",
+        price: null,
+        requiresText: false,
+        available: false,
+      },
     ]);
   });
 });

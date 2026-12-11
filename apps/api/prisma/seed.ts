@@ -46,6 +46,7 @@ async function main() {
         name: extra.name,
         price: extra.price,
         requiresText: extra.requiresText,
+        available: extra.available,
       },
       update: { name: extra.name },
     });
