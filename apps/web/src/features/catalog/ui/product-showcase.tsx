@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { site } from "@/shared/config/site";
 import { StateSupplierSeal } from "@/shared/ui/brand/state-supplier-seal";
@@ -51,14 +51,18 @@ export type AddToCart = (request: {
 /**
  * Galería + información y compra de la ficha (RF-03, RF-04). La variante elegida
  * define precio, SKU y stock. Todo se fabrica a pedido: sin unidades terminadas
- * (o si se piden más de las que hay) la compra queda como reserva.
+ * (o si se piden más de las que hay) la compra queda como reserva. Con las
+ * compras pausadas desde el panel, el aviso reemplaza a los botones de compra.
  */
 export function ProductShowcase({
   product,
   addToCart,
+  pausedNotice = null,
 }: {
   product: ProductDetail;
   addToCart: AddToCart;
+  /** Aviso de compras pausadas; null = se puede comprar. */
+  pausedNotice?: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -98,6 +102,7 @@ export function ProductShowcase({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pausedNotice) return;
 
     const found: Record<string, string> = {};
     for (const extra of extras) {
@@ -258,58 +263,62 @@ export function ProductShowcase({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <QuantityStepper
-            value={quantity}
-            max={maxQuantity()}
-            onChange={(q) => {
-              setQuantity(q);
-              setAdded(null);
-            }}
-          />
-          <Button
-            type="submit"
-            name="intencion"
-            value="agregar"
-            disabled={pending}
-            size="lg"
-            className="min-h-13.5 flex-[1_1_200px]"
-          >
-            <BagPlusIcon size={22} />
-            {madeToOrder ? "Reservar a pedido" : "Agregar al carrito"}
-          </Button>
-        </div>
+        {pausedNotice ?? (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <QuantityStepper
+                value={quantity}
+                max={maxQuantity()}
+                onChange={(q) => {
+                  setQuantity(q);
+                  setAdded(null);
+                }}
+              />
+              <Button
+                type="submit"
+                name="intencion"
+                value="agregar"
+                disabled={pending}
+                size="lg"
+                className="min-h-13.5 flex-[1_1_200px]"
+              >
+                <BagPlusIcon size={22} />
+                {madeToOrder ? "Reservar a pedido" : "Agregar al carrito"}
+              </Button>
+            </div>
 
-        {madeToOrder ? (
-          <p className="rounded-[20px] bg-soft-blue px-4 py-3 text-[15px] text-text-body">
-            <strong className="text-text-primary">
-              {variant.available > 0
-                ? `Tenemos ${variant.available} ${variant.available === 1 ? "unidad terminada" : "unidades terminadas"}; el resto se fabrica a pedido.`
-                : "Se fabrica a pedido."}
-            </strong>{" "}
-            Reservas ahora y lo fabricamos
-            {product.leadTime ? ` en ${product.leadTime}` : ""}. Luego coordinamos contigo el
-            despacho o el retiro en el taller.
-          </p>
-        ) : null}
+            {madeToOrder ? (
+              <p className="rounded-[20px] bg-soft-blue px-4 py-3 text-[15px] text-text-body">
+                <strong className="text-text-primary">
+                  {variant.available > 0
+                    ? `Tenemos ${variant.available} ${variant.available === 1 ? "unidad terminada" : "unidades terminadas"}; el resto se fabrica a pedido.`
+                    : "Se fabrica a pedido."}
+                </strong>{" "}
+                Reservas ahora y lo fabricamos
+                {product.leadTime ? ` en ${product.leadTime}` : ""}. Luego coordinamos contigo el
+                despacho o el retiro en el taller.
+              </p>
+            ) : null}
 
-        {total !== null && quantity > 1 ? (
-          <p aria-live="polite" className="text-right font-extrabold">
-            Total: <span className="font-heading text-2xl">{formatClp(total)}</span>
-          </p>
-        ) : null}
+            {total !== null && quantity > 1 ? (
+              <p aria-live="polite" className="text-right font-extrabold">
+                Total: <span className="font-heading text-2xl">{formatClp(total)}</span>
+              </p>
+            ) : null}
 
-        <Button
-          type="submit"
-          name="intencion"
-          value="comprar"
-          variant="accent"
-          size="lg"
-          disabled={pending}
-          className="min-h-13.5"
-        >
-          {madeToOrder ? "Reservar ahora" : "Comprar ahora"}
-        </Button>
+            <Button
+              type="submit"
+              name="intencion"
+              value="comprar"
+              variant="accent"
+              size="lg"
+              disabled={pending}
+              className="min-h-13.5"
+            >
+              {madeToOrder ? "Reservar ahora" : "Comprar ahora"}
+            </Button>
+          </>
+        )}
 
         <div role="status" className="empty:hidden">
           {serverError ? (

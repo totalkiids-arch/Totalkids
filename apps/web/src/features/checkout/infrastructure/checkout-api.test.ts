@@ -105,6 +105,17 @@ describe("respuesta de POST /orders", () => {
     expect(toPlaceOrderResult(200, body).ok).toBe(true);
   });
 
+  it("compras pausadas: 409 purchases_paused con el aviso de la API", () => {
+    expect(
+      toPlaceOrderResult(409, {
+        code: "CONFLICT",
+        message: "Volvemos el lunes.",
+        details: { reason: "purchases_paused" },
+        requestId: "r",
+      }),
+    ).toEqual({ ok: false, reason: "purchases_paused", message: "Volvemos el lunes." });
+  });
+
   it("agrupa los motivos del 409", () => {
     for (const reason of ["empty_cart", "cart_blocked", "cart_changed", "coupon_exhausted"]) {
       expect(toPlaceOrderResult(409, conflict(reason))).toMatchObject({ reason: "cart" });

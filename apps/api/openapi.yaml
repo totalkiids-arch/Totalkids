@@ -376,6 +376,11 @@ paths:
               schema: { $ref: "#/components/schemas/Cart" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Compras en línea pausadas por el Administrador (`details.reason` `purchases_paused`); `message` trae el aviso para el cliente.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorBody" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /cart/items/{id}:
@@ -564,8 +569,8 @@ paths:
             `details.notices` (revisar GET /cart antes de pagar); `cart_unpriced`
             (un producto quedó sin precio); `coupon_exhausted` (otra
             compra se llevó el último uso); `total_changed` (el total de hoy no es
-            `expectedTotal`; `details.totals` trae el vigente); `pickup_disabled`; `idempotency_mismatch`
-            o `in_progress`.
+            `expectedTotal`; `details.totals` trae el vigente); `pickup_disabled`; `idempotency_mismatch`;
+            `in_progress`; o `purchases_paused` (el Administrador pausó las compras en línea).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorBody" }
@@ -1038,6 +1043,28 @@ paths:
                 properties:
                   theme: { $ref: "#/components/schemas/StoreThemeId" }
               example: { theme: navidad }
+  /store-purchases:
+    get:
+      operationId: getStorePurchases
+      summary: Si las compras en línea están habilitadas
+      description: |
+        El Administrador las pausa y reanuda en el panel. Mientras están pausadas,
+        `POST /cart/items` y `POST /orders` responden 409 con `details.reason`
+        `purchases_paused`, y la tienda muestra `message` en lugar de los botones
+        de compra. Sin sesión.
+      tags: [Tienda]
+      security: []
+      responses:
+        "200":
+          description: Estado de las compras
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorePurchases" }
+              example:
+                {
+                  enabled: false,
+                  message: "Las compras en línea están pausadas por ahora. Escríbenos por WhatsApp o correo y te ayudamos con tu pedido.",
+                }
   /banners:
     get:
       operationId: listBanners
@@ -2688,6 +2715,53 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdminStoreTheme" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/store-purchases:
+    get:
+      operationId: adminGetStorePurchases
+      summary: Estado de las compras en línea y el aviso para los clientes
+      x-roles: [admin]
+      tags: [Panel - Configuración]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Estado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminStorePurchases" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      operationId: adminSetStorePurchases
+      summary: Pausar o reanudar las compras en línea
+      description: |
+        Auditoría `settings.purchases_changed`. Pausadas, nadie agrega al carrito
+        ni crea pedidos; los pedidos ya creados se pueden pagar y gestionar.
+        `message` vacío o null usa el aviso por defecto.
+      x-roles: [admin]
+      tags: [Panel - Configuración]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                message: { type: [string, "null"], maxLength: 300 }
+            example: { enabled: false, message: "Volvemos a vender el 5 de enero." }
+      responses:
+        "200":
+          description: Estado guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminStorePurchases" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -5106,6 +5180,20 @@ components:
       properties:
         theme: { $ref: "#/components/schemas/StoreThemeId" }
         themes: { type: array, items: { $ref: "#/components/schemas/StoreThemeId" } }
+        updatedAt: { type: [string, "null"], format: date-time }
+    StorePurchases:
+      type: object
+      required: [enabled, message]
+      properties:
+        enabled: { type: boolean }
+        message: { type: string, description: Aviso para los clientes mientras están pausadas }
+    AdminStorePurchases:
+      type: object
+      required: [enabled, message, defaultMessage, updatedAt]
+      properties:
+        enabled: { type: boolean }
+        message: { type: [string, "null"], description: Aviso propio; null = el por defecto }
+        defaultMessage: { type: string }
         updatedAt: { type: [string, "null"], format: date-time }
     ServiceRequestStatus:
       type: string

@@ -96,6 +96,7 @@ const ORDER_REASONS: Record<string, PlaceOrderFailure> = {
   pickup_disabled: "pickup_disabled",
   idempotency_mismatch: "idempotency_mismatch",
   in_progress: "in_progress",
+  purchases_paused: "purchases_paused",
 };
 
 const ORDER_MESSAGES: Record<PlaceOrderFailure, string> = {
@@ -105,6 +106,7 @@ const ORDER_MESSAGES: Record<PlaceOrderFailure, string> = {
   idempotency_mismatch: "Tus datos cambiaron. Intenta pagar de nuevo.",
   in_progress: "Estamos creando tu pedido. Espera unos segundos e inténtalo otra vez.",
   pickup_disabled: "El retiro en taller no está disponible por ahora. Elige despacho.",
+  purchases_paused: "Las compras en línea están pausadas por ahora. Escríbenos y te ayudamos.",
   unavailable: "No pudimos crear tu pedido. Intenta de nuevo en unos minutos.",
 };
 

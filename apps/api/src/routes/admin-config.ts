@@ -29,6 +29,11 @@ import {
   updateZoneBody,
 } from "../services/admin-config/schemas.js";
 import {
+  getAdminPurchaseStatus,
+  purchaseStatusBody,
+  setPurchaseStatus,
+} from "../services/admin-config/purchases.js";
+import {
   createZone,
   deactivateZone,
   getAdminStoreTheme,
@@ -183,6 +188,20 @@ export function adminConfigRouter(prisma: PrismaClient): Router {
       admin,
       validated({ body: storeThemeBody }, async ({ body }, req, res) => {
         res.json(await setStoreTheme(prisma, body.theme, actorOf(req.panel), String(req.id)));
+      }),
+    )
+    .all(methodNotAllowed("GET", "PUT"));
+
+  // ── Compras en línea (pausar / reanudar) ───────────────────────────────────
+  router
+    .route("/admin/store-purchases")
+    .get(admin, async (_req, res) => {
+      res.json(await getAdminPurchaseStatus(prisma));
+    })
+    .put(
+      admin,
+      validated({ body: purchaseStatusBody }, async ({ body }, req, res) => {
+        res.json(await setPurchaseStatus(prisma, body, actorOf(req.panel), String(req.id)));
       }),
     )
     .all(methodNotAllowed("GET", "PUT"));

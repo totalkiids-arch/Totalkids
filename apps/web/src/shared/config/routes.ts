@@ -171,6 +171,13 @@ export const adminNav = [
     icon: "truck",
     section: "despacho",
   },
+  {
+    href: "/admin/compras",
+    label: "Compras en línea",
+    group: "Tienda",
+    icon: "bag",
+    section: "compras",
+  },
   { href: "/admin/banners", label: "Banners", group: "Tienda", icon: "image", section: "banners" },
   {
     href: "/admin/trabajos",

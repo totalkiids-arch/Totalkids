@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { getPurchaseStatus, PurchasesPausedNotice } from "@/features/purchases";
 import { Tito } from "@/shared/ui/brand/tito";
 import { Tabs, type TabItem } from "@/shared/ui/tabs";
 
@@ -30,7 +31,7 @@ export async function ProductDetailScreen({
 }) {
   const product = await loadProductDetail(slug);
   if (!product) notFound();
-  const related = await listRelatedProducts(slug);
+  const [related, purchases] = await Promise.all([listRelatedProducts(slug), getPurchaseStatus()]);
 
   return (
     <>
@@ -38,7 +39,13 @@ export async function ProductDetailScreen({
       <Breadcrumbs product={product} />
 
       <section aria-label="Producto" className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-        <ProductShowcase product={product} addToCart={addToCart} />
+        <ProductShowcase
+          product={product}
+          addToCart={addToCart}
+          pausedNotice={
+            purchases.enabled ? null : <PurchasesPausedNotice message={purchases.message} />
+          }
+        />
       </section>
 
       <section aria-labelledby="info-producto" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">

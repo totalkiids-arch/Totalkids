@@ -9,6 +9,7 @@ import { cartToken } from "../middleware/cart-session.js";
 import { methodNotAllowed } from "../middleware/method-not-allowed.js";
 import { publicFormLimiter } from "../middleware/rate-limit.js";
 import { getGuestOrder, lookupOrder } from "../services/order-query.js";
+import { assertPurchasesEnabled } from "../services/admin-config/purchases.js";
 import { createOrder, type CreateOrderInput } from "../services/orders.js";
 import type { ShippingQuoter } from "../services/shipping/quoter.js";
 
@@ -129,9 +130,12 @@ export function ordersRouter({
             ],
           });
         }
+        const token = cartToken(req, isProduction);
+        // Sin carrito no hay nada que comprar: responde empty_cart sin consultar la base.
+        if (token) await assertPurchasesEnabled(prisma);
         const { termsAccepted: _accepted, ...input } = body;
         const { status, order } = await createOrder(prisma, {
-          cartToken: cartToken(req, isProduction),
+          cartToken: token,
           idempotencyKey: key,
           input: input as CreateOrderInput,
           accessSecret,

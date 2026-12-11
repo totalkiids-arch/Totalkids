@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_NAV_GROUPS, adminNav, footerHelpNav, isActiveAdminHref } from "./routes";
 
 describe("adminNav", () => {
-  it("tiene las 19 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados y Catálogo externo)", () => {
-    expect(adminNav).toHaveLength(19);
+  it("tiene las 20 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados, Catálogo externo y Compras en línea)", () => {
+    expect(adminNav).toHaveLength(20);
     const groups = [...new Set(adminNav.map((item) => item.group))];
     expect(groups).toEqual([...ADMIN_NAV_GROUPS]);
   });
@@ -15,6 +15,17 @@ describe("adminNav", () => {
     expect(adminNav.find((item) => item.section === "trabajos")).toMatchObject({
       href: "/admin/trabajos",
       label: "Trabajos realizados",
+      group: "Tienda",
+    });
+  });
+});
+
+describe("Compras en línea", () => {
+  it("va en Tienda, después de Despacho y retiro", () => {
+    const sections = adminNav.map((item) => item.section);
+    expect(sections.indexOf("compras")).toBe(sections.indexOf("despacho") + 1);
+    expect(adminNav.find((item) => item.section === "compras")).toMatchObject({
+      href: "/admin/compras",
       group: "Tienda",
     });
   });

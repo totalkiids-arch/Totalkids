@@ -415,17 +415,21 @@ model ShippingZone {
 
 /// Configuración general de la tienda. Una sola fila (id = 1).
 model Setting {
-  id                    Int      @id @default(1)
+  id                     Int      @id @default(1)
   /// Dirección y horario de retiro en tienda (el retiro es gratis).
-  pickupDetails         String   @map("pickup_details") @db.VarChar(200)
-  pickupEnabled         Boolean  @default(true) @map("pickup_enabled")
+  pickupDetails          String   @map("pickup_details") @db.VarChar(200)
+  pickupEnabled          Boolean  @default(true) @map("pickup_enabled")
   /// Despacho gratis desde este subtotal en CLP; null = sin umbral.
-  freeShippingThreshold Int?     @map("free_shipping_threshold")
+  freeShippingThreshold  Int?     @map("free_shipping_threshold")
   /// Minutos que el stock queda reservado mientras se paga (RN-04).
-  reservationMinutes    Int      @default(30) @map("reservation_minutes")
+  reservationMinutes     Int      @default(30) @map("reservation_minutes")
   /// Plantilla visual activa de la tienda (UI-13): "clasica", "navidad"…
-  activeTheme           String   @default("clasica") @map("active_theme") @db.VarChar(30)
-  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  activeTheme            String   @default("clasica") @map("active_theme") @db.VarChar(30)
+  /// Interruptor de compras en línea: en false nadie agrega al carrito ni crea pedidos.
+  purchasesEnabled       Boolean  @default(true) @map("purchases_enabled")
+  /// Aviso para los clientes mientras las compras están pausadas; null = texto por defecto.
+  purchasesPausedMessage String?  @map("purchases_paused_message") @db.VarChar(300)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
 }
