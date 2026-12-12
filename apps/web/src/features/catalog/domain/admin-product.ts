@@ -12,6 +12,8 @@
  * - RN-01: importes en CLP, enteros y no negativos.
  * - RN-03: disponible = físico − reservado; un ajuste no deja físico < reservas.
  */
+import type { CategoryColor } from "@/shared/config/routes";
+
 import { LOW_STOCK_THRESHOLD } from "./product-detail";
 
 /** Borrador (nunca publicado), publicado o desactivado. */
@@ -130,6 +132,8 @@ export interface AdminCategory {
   slug: string;
   name: string;
   active: boolean;
+  /** Color de su píldora en la tienda; null = la tienda elige uno libre. */
+  color: CategoryColor | null;
 }
 
 /** Ajuste de inventario tal como lo registra el historial (audit_log). */
@@ -312,7 +316,7 @@ export function slugify(text: string): string {
  */
 export function validateCategoryName(
   name: string,
-  existing: readonly AdminCategory[],
+  existing: readonly Pick<AdminCategory, "id" | "slug" | "name">[],
   editingId: string | null,
 ): string | null {
   const value = name.trim();

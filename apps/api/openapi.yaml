@@ -3662,11 +3662,14 @@ components:
                       - type: "null"
     Category:
       type: object
-      required: [slug, name, description, productCount]
+      required: [slug, name, description, color, productCount]
       properties:
         slug: { type: string }
         name: { type: string }
         description: { type: [string, "null"] }
+        color:
+          type: [string, "null"]
+          description: Color de la píldora en el encabezado; null = la tienda elige uno libre.
         productCount: { type: integer, minimum: 0 }
     PanelUser:
       type: object
@@ -3977,12 +3980,14 @@ components:
           required: [name, description, categoryId, variants]
     AdminCategory:
       type: object
-      required: [id, slug, name, description, sortOrder, active, productCount, createdAt, updatedAt]
+      required:
+        [id, slug, name, description, color, sortOrder, active, productCount, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         slug: { type: string }
         name: { type: string }
         description: { type: [string, "null"] }
+        color: { type: [string, "null"] }
         sortOrder: { type: integer }
         active: { type: boolean }
         productCount:
@@ -3997,6 +4002,10 @@ components:
       description: Al crear, `name` es obligatorio. Al editar, campos parciales.
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
+        color:
+          type: [string, "null"]
+          enum: [blue, purple, green, yellow, red, navy, outline, orange, sky, lime, lavender, null]
+          description: Color de la píldora. Cada color lo usa una sola categoría activa.
         description: { type: [string, "null"], maxLength: 500 }
         sortOrder: { type: integer, minimum: 0 }
         active: { type: boolean }

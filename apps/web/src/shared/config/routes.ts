@@ -7,19 +7,61 @@ export interface NavItem {
   label: string;
 }
 
-/** Color de cada píldora de categoría (ver StoreHeader). */
-export type CategoryTone =
-  "blue" | "purple" | "green" | "yellow" | "red" | "navy" | "outline" | "offer";
+/**
+ * Paleta de las píldoras de categoría: los colores de la marca y del logo. El
+ * panel elige uno por categoría (la API acepta estos mismos ids) y cada color
+ * lo usa una sola categoría activa. Todas las combinaciones cumplen AA.
+ */
+export const CATEGORY_COLORS = [
+  { id: "blue", label: "Azul" },
+  { id: "purple", label: "Morado" },
+  { id: "green", label: "Verde" },
+  { id: "yellow", label: "Amarillo" },
+  { id: "red", label: "Rojo" },
+  { id: "navy", label: "Azul marino" },
+  { id: "outline", label: "Blanco con borde" },
+  { id: "orange", label: "Naranjo" },
+  { id: "sky", label: "Celeste" },
+  { id: "lime", label: "Verde claro" },
+  { id: "lavender", label: "Lila" },
+] as const;
+
+export type CategoryColor = (typeof CATEGORY_COLORS)[number]["id"];
+
+/** Color de cada píldora del encabezado: los de categoría más el de «Ofertas». */
+export type CategoryTone = CategoryColor | "offer";
+
+/** Clases de cada color (encabezado de la tienda y vista previa del panel). */
+export const CATEGORY_TONE_CLASS: Record<CategoryTone, string> = {
+  blue: "bg-brand-blue text-white",
+  purple: "bg-brand-purple text-white",
+  green: "bg-brand-green text-white",
+  yellow: "bg-brand-yellow text-brand-navy",
+  red: "bg-brand-red text-white",
+  navy: "bg-brand-navy text-white",
+  outline: "border-2 border-brand-navy bg-surface text-brand-navy",
+  orange: "bg-logo-orange text-brand-navy",
+  sky: "bg-logo-sky text-brand-navy",
+  lime: "bg-logo-green text-brand-navy",
+  lavender: "bg-soft-purple text-brand-purple",
+  offer: "bg-offer text-offer-ink",
+};
+
+export function isCategoryColor(value: unknown): value is CategoryColor {
+  return CATEGORY_COLORS.some((c) => c.id === value);
+}
 
 export interface CategoryNavItem extends NavItem {
   tone: CategoryTone;
   icon?: "star";
 }
 
-/** Categoría de la barra del encabezado: slug del panel y nombre visible. */
+/** Categoría de la barra del encabezado: slug del panel, nombre visible y color elegido. */
 export interface HeaderCategory {
   slug: string;
   label: string;
+  /** Color elegido en el panel; null o ausente = uno libre de la paleta. */
+  color?: CategoryColor | null;
 }
 
 /** Categorías de partida: la barra las usa si la API no responde. */
@@ -33,8 +75,8 @@ export const DEFAULT_HEADER_CATEGORIES: readonly HeaderCategory[] = [
   { slug: "junji", label: "Línea JUNJI" },
 ];
 
-/** Color fijo de las categorías de partida, como en la maqueta. */
-const CATEGORY_TONE: Readonly<Record<string, CategoryTone>> = {
+/** Color de partida de las categorías de la maqueta, si nadie más lo tomó. */
+const DEFAULT_CATEGORY_COLOR: Readonly<Record<string, CategoryColor>> = {
   cunas: "purple",
   mesas: "blue",
   sillas: "red",
@@ -44,29 +86,40 @@ const CATEGORY_TONE: Readonly<Record<string, CategoryTone>> = {
   junji: "outline",
 };
 
-/** Colores que se turnan las categorías nuevas agregadas desde el panel. */
-const NEW_CATEGORY_TONES: readonly CategoryTone[] = [
-  "blue",
-  "purple",
-  "green",
-  "yellow",
-  "red",
-  "navy",
-];
+/**
+ * Color de cada categoría, en el mismo orden: el elegido en el panel; si no
+ * tiene, el de partida o el primero de la paleta que nadie usa. Así dos
+ * categorías no repiten color mientras queden colores libres.
+ */
+export function resolveCategoryColors(
+  categories: readonly Pick<HeaderCategory, "slug" | "color">[],
+): CategoryColor[] {
+  const used = new Set<CategoryColor>(categories.flatMap((c) => (c.color ? [c.color] : [])));
+  return categories.map((category, index) => {
+    if (category.color) return category.color;
+    const preferred = DEFAULT_CATEGORY_COLOR[category.slug];
+    const color =
+      preferred && !used.has(preferred)
+        ? preferred
+        : (CATEGORY_COLORS.find((c) => !used.has(c.id))?.id ??
+          CATEGORY_COLORS[index % CATEGORY_COLORS.length]?.id ??
+          "blue");
+    used.add(color);
+    return color;
+  });
+}
 
 /**
  * Píldoras del encabezado: las categorías activas del panel (las nuevas
  * aparecen solas, en su orden) más "Servicios especiales" y "Ofertas".
  */
 export function buildCategoryNav(categories: readonly HeaderCategory[]): CategoryNavItem[] {
+  const colors = resolveCategoryColors(categories);
   return [
     ...categories.map((category, index): CategoryNavItem => ({
       href: categoryPath(category.slug) as Route,
       label: category.label,
-      tone:
-        CATEGORY_TONE[category.slug] ??
-        NEW_CATEGORY_TONES[index % NEW_CATEGORY_TONES.length] ??
-        "blue",
+      tone: colors[index] ?? "blue",
     })),
     { href: "/servicios", label: "Servicios especiales", tone: "green", icon: "star" },
     { href: "/catalogo?ofertas=1" as Route, label: "Ofertas", tone: "offer" },
@@ -92,7 +145,7 @@ export const footerHelpNav = [
   { href: "/politicas#despacho", label: "Despachos y retiro" },
   { href: "/politicas#compra", label: "Medios de pago" },
   { href: "/politicas#cambios", label: "Cambios y garantía" },
-  { href: "/servicios", label: "Guía de armado" },
+  { href: "/servicios", label: "Servicios especiales" },
   { href: "/politicas", label: "Preguntas frecuentes" },
 ] as const satisfies readonly NavItem[];
 

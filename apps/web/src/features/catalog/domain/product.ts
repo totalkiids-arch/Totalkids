@@ -4,6 +4,8 @@
  * Categorías y niveles siguen el catálogo del cliente (totalmuebles.cl).
  */
 
+import type { CategoryColor } from "@/shared/config/routes";
+
 export const CATEGORIES = [
   { slug: "cunas", label: "Cunas y camas" },
   { slug: "mesas", label: "Mesas" },
@@ -22,6 +24,8 @@ export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
 export interface StoreCategory {
   slug: string;
   label: string;
+  /** Color de su píldora elegido en el panel; null = la tienda elige uno libre. */
+  color?: CategoryColor | null;
 }
 
 /** Niveles educativos (JUNJI) para los que se recomienda el mueble. */

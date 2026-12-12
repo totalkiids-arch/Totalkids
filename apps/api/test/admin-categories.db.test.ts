@@ -122,6 +122,49 @@ describe.skipIf(!url)("/admin/categories (PostgreSQL real)", () => {
       expect(missing.status).toBe(404);
     }));
 
+  it("guarda el color; cada color lo usa una sola categoría activa", () =>
+    scenario(async ({ db, tag, post, patch, del }) => {
+      // Parte sin colores tomados, para no depender de los datos de otras pruebas.
+      await db.category.updateMany({ data: { color: null } });
+      const sky = await post({ name: `Celeste ${tag}`, color: "sky" });
+      expect(sky.status).toBe(201);
+      expect(sky.body.color).toBe("sky");
+
+      const taken = await post({ name: `Otra ${tag}`, color: "sky" });
+      expect(taken.status).toBe(422);
+      expect(taken.body.details.issues).toEqual([
+        {
+          location: "body",
+          path: "color",
+          message: `Ese color ya lo usa «Celeste ${tag}». Elige otro.`,
+        },
+      ]);
+      const unknown = await post({ name: `Rosada ${tag}`, color: "pink" });
+      expect(unknown.status).toBe(422);
+      expect(unknown.body.details.issues[0].message).toBe("Elige un color de la paleta.");
+
+      // Sin color también se puede (la tienda elige uno libre), y editar puede cambiarlo.
+      const plain = await post({ name: `Sin color ${tag}` });
+      expect(plain.body.color).toBeNull();
+      expect((await patch(plain.body.id, { color: "sky" })).status).toBe(422);
+      expect((await patch(plain.body.id, { color: "lime" })).body.color).toBe("lime");
+      // Volver a guardar su propio color no choca consigo misma.
+      expect((await patch(sky.body.id, { color: "sky", name: `Celeste 2 ${tag}` })).status).toBe(
+        200,
+      );
+
+      // Una inactiva libera su color, pero al reactivarla se revisa que siga libre.
+      await del(sky.body.id);
+      expect((await patch(plain.body.id, { color: "sky" })).status).toBe(200);
+      expect((await patch(sky.body.id, { active: true })).status).toBe(422);
+
+      const audit = await db.auditLog.findFirst({
+        where: { action: "category.updated", resourceId: plain.body.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(audit?.details).toMatchObject({ fields: { color: { before: "lime", after: "sky" } } });
+    }));
+
   it("lista activas e inactivas con el conteo de productos (principal o adicional)", () =>
     scenario(async ({ db, app, tag }) => {
       const mesas = await db.category.create({

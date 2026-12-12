@@ -218,7 +218,7 @@ export const apiAdminCatalog: AdminCatalog = {
     const categories = await apiAdminCatalog.listCategories();
     const error = validateCategoryName(input.name, categories, id);
     if (error) return fail({ name: error });
-    const body = { name: input.name.trim(), active: input.active };
+    const body = { name: input.name.trim(), active: input.active, color: input.color };
     try {
       const response = id
         ? await panelSend(`/admin/categories/${enc(id)}`, { method: "PATCH", body })

@@ -20,6 +20,8 @@ export interface AdminCategoryDto {
   slug: string;
   name: string;
   description: string | null;
+  /** Color de la píldora en la tienda; null = la tienda elige uno libre. */
+  color: string | null;
   sortOrder: number;
   active: boolean;
   /** Productos que la usan como principal o adicional, en cualquier estado (cada uno una vez). */
@@ -50,6 +52,7 @@ function toDto(c: Row, productCount: number): AdminCategoryDto {
     slug: c.slug,
     name: c.name,
     description: c.description,
+    color: c.color,
     sortOrder: c.sortOrder,
     active: c.active,
     productCount,
@@ -104,6 +107,21 @@ async function checkName(
   return slug;
 }
 
+/** Cada color lo usa una sola categoría activa, para que las píldoras no se repitan. */
+async function checkColor(
+  tx: Tx,
+  color: string | null | undefined,
+  editingId: string | null,
+  issues: Issues,
+): Promise<void> {
+  if (!color) return;
+  const other = await tx.category.findFirst({
+    where: { color, active: true, ...(editingId ? { id: { not: editingId } } : {}) },
+    select: { name: true },
+  });
+  if (other) issues.add("color", `Ese color ya lo usa «${other.name}». Elige otro.`);
+}
+
 export async function createCategory(
   prisma: Pick<PrismaClient, "$transaction">,
   input: CreateCategoryInput,
@@ -115,12 +133,14 @@ export async function createCategory(
       await lockCategories(tx);
       const issues = new Issues();
       const slug = await checkName(tx, input.name, null, issues);
+      await checkColor(tx, input.color, null, issues);
       issues.throwIfAny();
       const category = await tx.category.create({
         data: {
           name: input.name,
           slug,
           description: input.description ?? null,
+          color: input.color ?? null,
           sortOrder: input.sortOrder ?? 0,
           active: input.active ?? true,
         },
@@ -132,7 +152,7 @@ export async function createCategory(
           action: "category.created",
           resourceType: "category",
           resourceId: category.id,
-          details: { name: category.name, slug, active: category.active },
+          details: { name: category.name, slug, active: category.active, color: category.color },
         },
         requestId,
       );
@@ -157,6 +177,11 @@ export function updateCategory(
     if (!before) throw errors.notFound("Categoría no encontrada");
     const issues = new Issues();
     if (input.name !== undefined) await checkName(tx, input.name, id, issues);
+    // Al reactivar con su color de siempre, también se revisa que siga libre.
+    const reactivating = input.active === true && !before.active;
+    if (input.color !== undefined || reactivating) {
+      await checkColor(tx, input.color === undefined ? before.color : input.color, id, issues);
+    }
     issues.throwIfAny();
 
     const category = await tx.category.update({
@@ -164,11 +189,18 @@ export function updateCategory(
       data: {
         name: input.name,
         description: input.description,
+        color: input.color,
         sortOrder: input.sortOrder,
         active: input.active,
       },
     });
-    const fields = changedFields(before, input, ["name", "description", "sortOrder", "active"]);
+    const fields = changedFields(before, input, [
+      "name",
+      "description",
+      "color",
+      "sortOrder",
+      "active",
+    ]);
     if (Object.keys(fields).length > 0) {
       await writeAudit(
         tx,

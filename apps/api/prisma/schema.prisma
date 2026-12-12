@@ -127,6 +127,8 @@ model Category {
   name        String   @db.VarChar(80)
   slug        String   @unique @db.VarChar(80)
   description String?  @db.VarChar(500)
+  /// Color de la píldora en el encabezado ("purple", "sky"…). null = la tienda elige uno libre.
+  color       String?  @db.VarChar(20)
   sortOrder   Int      @default(0) @map("sort_order")
   active      Boolean  @default(true)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

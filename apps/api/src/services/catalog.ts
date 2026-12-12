@@ -121,6 +121,8 @@ export interface CategoryDto {
   slug: string;
   name: string;
   description: string | null;
+  /** Color de la píldora del encabezado; null = la tienda elige uno libre. */
+  color: string | null;
   /** Productos visibles en la tienda. */
   productCount: number;
 }
@@ -483,6 +485,7 @@ export async function listCategories(db: Db): Promise<CategoryDto[]> {
     slug: c.slug,
     name: c.name,
     description: c.description,
+    color: c.color,
     productCount: counts[i] ?? 0,
   }));
 }
