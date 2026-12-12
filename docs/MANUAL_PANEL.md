@@ -10,6 +10,20 @@ Guía para el equipo que atiende la tienda. Los nombres entre «comillas» son l
 4. **Los pedidos hechos no cambian.** Editar precios, cupones o tarifas solo afecta a compras nuevas.
 5. **Los cambios importantes quedan registrados** con responsable y fecha. Usa siempre tu propia cuenta.
 
+## Moverse por el panel
+
+El menú de la izquierda agrupa las secciones por tarea:
+
+- **Ventas:** Resumen, Pedidos, Pagos y conciliación, Solicitudes.
+- **Catálogo:** Productos, Categorías, Inventario, Catálogo externo.
+- **Tienda online:** Banners, Trabajos realizados, Cupones, Apariencia de la tienda.
+- **Configuración:** Despacho y retiro, Compras en línea, Usuarios y roles.
+- **Informes:** Reportes, Monitoreo, Correos, Suscriptores, Historial de actividad.
+
+Pulsa el título de un grupo para plegarlo o desplegarlo; el panel lo recuerda en ese navegador. El grupo de la página en que estás siempre se ve abierto.
+
+**«Ir a…»** (arriba del menú, o **Ctrl+K**): escribe lo que buscas y pulsa Enter. Entiende sinónimos («stock» lleva a Inventario, «envío» a Despacho), acciones («nuevo producto», «pausar compras») y busca en pedidos o productos («TK-1053», «Camila»).
+
 ## 1. Entrar y salir
 
 - Entra en `/admin` con tu correo y contraseña. La contraseña tiene al menos 12 caracteres; puede ser una frase.
