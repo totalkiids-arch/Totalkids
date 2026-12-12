@@ -86,7 +86,7 @@ export function topicAnswer(topic: TopicId, contact: ContactInfo): Answer {
       };
     case "services":
       return {
-        text: "Hacemos armado, diseño de espacios, personalización y proyectos para jardines y colegios.",
+        text: "Hacemos diseño de espacios, personalización y proyectos para jardines y colegios.",
         links: [
           { label: "Ver servicios", href: "/servicios" },
           { label: "Pedir una cotización", href: "/servicios/solicitar" },

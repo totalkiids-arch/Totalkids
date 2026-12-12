@@ -185,13 +185,6 @@ function infoTabs(product: ProductDetail): TabItem[] {
           {product.care.map((step) => (
             <li key={step}>{step}</li>
           ))}
-          <li>
-            ¿Prefieres que lo armemos nosotros?{" "}
-            <Link href="/servicios" className="font-extrabold">
-              Agenda el armado a domicilio
-            </Link>
-            .
-          </li>
         </ol>
       ),
     },

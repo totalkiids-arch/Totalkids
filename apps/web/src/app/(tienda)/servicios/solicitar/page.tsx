@@ -4,7 +4,8 @@ import { ServiceRequestScreen } from "@/features/services";
 
 export const metadata: Metadata = {
   title: "Solicitar servicio",
-  description: "Cuéntanos qué necesitas: armado, diseño de espacios, personalización y más.",
+  description:
+    "Cuéntanos qué necesitas: diseño de espacios, personalización, equipamiento para instituciones y más.",
   alternates: { canonical: "/servicios/solicitar" },
 };
 
