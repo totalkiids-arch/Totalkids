@@ -10,6 +10,7 @@ import {
   SeasonalParticles,
   SeasonalRibbon,
 } from "@/features/themes";
+import { GoogleTagManager } from "@/shared/ui/analytics/google-tag-manager";
 import { StoreShell } from "@/shared/ui/layout/store-shell";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
@@ -25,6 +26,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <TitoAssistant />
           <WhatsAppButton />
           <PageViewTracker />
+          <GoogleTagManager />
         </>
       }
       seasonalBanner={<SeasonalRibbon theme={theme} />}

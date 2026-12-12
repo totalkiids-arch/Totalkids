@@ -39,6 +39,8 @@ export const site = {
   safetyCertification: "Cantos redondeados, pinturas [CERTIFICACIÓN]",
   /** Número de WhatsApp en formato internacional sin "+" (p. ej. "56912345678"). null = no se muestra. */
   whatsapp: "56942083896" as string | null,
+  /** Contenedor de Google Tag Manager (Google Analytics). null = no se carga. Solo en la tienda. */
+  googleTagManagerId: "GTM-PQS3LMNV" as string | null,
   /** Redes sociales: dirección completa (https://…). null = el ícono se ve, pero sin enlace. */
   instagram: null as string | null,
   facebook: null as string | null,
