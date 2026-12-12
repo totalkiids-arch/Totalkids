@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -12,8 +13,14 @@ import {
 } from "react";
 
 import { isActiveAdminHref, type AdminNavIcon, type AdminNavItem } from "@/shared/config/routes";
-import { openGroups, parseClosedGroups } from "@/shared/lib/admin-nav-search";
+import {
+  openGroups,
+  parseClosedGroups,
+  type AdminSearchTarget,
+} from "@/shared/lib/admin-nav-search";
 import { Logo } from "@/shared/ui/brand/logo";
+
+import { AdminQuickSearch } from "./admin-quick-search";
 import {
   ArrowRightIcon,
   BagIcon,
@@ -101,13 +108,15 @@ export interface AdminNavGroupView {
 
 interface AdminFrameProps {
   groups: readonly AdminNavGroupView[];
+  /** Destinos del buscador «Ir a…», ya filtrados por rol. */
+  search: { targets: readonly AdminSearchTarget[]; allowedSections: readonly string[] };
   roleLabel: string;
   signOut: ReactNode;
   children: ReactNode;
 }
 
 /** Parte interactiva del panel: enlace activo y menú móvil accesible. */
-export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameProps) {
+export function AdminFrame({ groups, search, roleLabel, signOut, children }: AdminFrameProps) {
   const pathname = usePathname();
   const isMobile = useSyncExternalStore(
     subscribeMobile,
@@ -115,6 +124,7 @@ export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameP
     () => false,
   );
   const [open, setOpen] = useState(false);
+  const openMenu = useCallback(() => setOpen(true), []);
   const closed = parseClosedGroups(useSyncExternalStore(subscribeClosed, readClosed, () => "[]"));
   const activeGroup =
     groups.find(({ items }) => items.some((item) => isActiveAdminHref(pathname, item.href)))
@@ -144,7 +154,8 @@ export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameP
     const current =
       sidebar.current?.querySelector<HTMLElement>('nav [aria-current="page"]') ??
       sidebar.current?.querySelector<HTMLElement>("nav a");
-    current?.focus();
+    // Si se abrió con Ctrl+K, el foco ya está en el buscador.
+    if (!sidebar.current?.contains(document.activeElement)) current?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
@@ -181,6 +192,11 @@ export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameP
         >
           <Logo size="sm" />
         </Link>
+        <AdminQuickSearch
+          targets={search.targets}
+          allowedSections={search.allowedSections}
+          onOpenRequest={openMenu}
+        />
         <nav aria-label="Administración">
           {groups.map(({ group, items }, index) => (
             <div key={group}>

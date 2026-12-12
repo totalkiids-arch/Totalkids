@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { ADMIN_NAV_GROUPS, type AdminNavItem } from "@/shared/config/routes";
+import { ADMIN_NAV_GROUPS, adminQuickActions, type AdminNavItem } from "@/shared/config/routes";
+import { buildSearchTargets } from "@/shared/lib/admin-nav-search";
 
 import { AdminFrame } from "./admin-frame";
 
@@ -22,9 +23,14 @@ export function AdminShell({ items, roleLabel, signOut, children }: AdminShellPr
       .filter((item) => item.group === group)
       .map(({ href, label, icon }) => ({ href, label, icon })),
   })).filter((group) => group.items.length > 0);
+  // El buscador solo ofrece lo que el rol ya ve en el menú.
+  const search = {
+    targets: buildSearchTargets(items, adminQuickActions),
+    allowedSections: items.map((item) => item.section),
+  };
 
   return (
-    <AdminFrame groups={groups} roleLabel={roleLabel} signOut={signOut}>
+    <AdminFrame groups={groups} search={search} roleLabel={roleLabel} signOut={signOut}>
       {children}
     </AdminFrame>
   );
