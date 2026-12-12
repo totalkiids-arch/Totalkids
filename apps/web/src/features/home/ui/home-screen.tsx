@@ -7,12 +7,12 @@ import { listHomeWorks } from "@/features/works";
 
 import { Clients } from "./sections/clients";
 import { Hero, type HeroSlideData } from "./sections/hero";
-import { Ideas } from "./sections/ideas";
 import { Institutions } from "./sections/institutions";
 import { Philosophy } from "./sections/philosophy";
 import { ShopByLevel } from "./sections/shop-by-level";
 import { StateSupplier } from "./sections/state-supplier";
 import { TrustStrip } from "./sections/trust-strip";
+import { WorkshopMap } from "./sections/workshop-map";
 
 /** Tienda y compra · Inicio. Réplica de la portada de la maqueta aprobada. */
 export async function HomeScreen() {
@@ -35,7 +35,7 @@ export async function HomeScreen() {
       <FeaturedProducts products={featured} />
       <Philosophy />
       <Institutions />
-      <Ideas />
+      <WorkshopMap />
     </>
   );
 }

@@ -60,53 +60,6 @@ export function Classroom({ className, label }: IllustrationProps) {
   );
 }
 
-/** Cama casita. */
-export function BlogMontessori({ className, label }: IllustrationProps) {
-  return (
-    <svg viewBox="0 0 200 120" className={className} {...a11y(label)}>
-      <path
-        d="M50 60 L100 22 L150 60"
-        stroke="#C98B4E"
-        strokeWidth="8"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M50 60V106M150 60V106" stroke="#C98B4E" strokeWidth="8" strokeLinecap="round" />
-      <rect x="56" y="86" width="88" height="16" rx="6" fill="#AA7FD0" />
-      <rect x="44" y="100" width="112" height="10" rx="4" fill="#E8B77A" />
-    </svg>
-  );
-}
-
-/** Mesa, silla y regla de altura. */
-export function BlogHeight({ className, label }: IllustrationProps) {
-  return (
-    <svg viewBox="0 0 200 120" className={className} {...a11y(label)}>
-      <rect x="60" y="56" width="90" height="10" rx="4" fill="#1A5299" />
-      <rect x="68" y="66" width="8" height="44" rx="3" fill="#103B70" />
-      <rect x="134" y="66" width="8" height="44" rx="3" fill="#103B70" />
-      <path d="M170 20v90" stroke="#1F2A44" strokeWidth="3" />
-      <path d="M164 20h12M164 50h8M164 80h8M164 110h12" stroke="#1F2A44" strokeWidth="3" />
-      <rect x="24" y="80" width="30" height="8" rx="3" fill="#D0352A" />
-      <rect x="24" y="56" width="8" height="32" rx="3" fill="#D0352A" />
-    </svg>
-  );
-}
-
-/** Organizador de cubos. */
-export function BlogOrder({ className, label }: IllustrationProps) {
-  return (
-    <svg viewBox="0 0 200 120" className={className} {...a11y(label)}>
-      <rect x="50" y="16" width="100" height="96" rx="8" fill="#E8B77A" />
-      <rect x="58" y="24" width="40" height="40" rx="5" fill="#D0352A" />
-      <rect x="102" y="24" width="40" height="40" rx="5" fill="#FFC21F" />
-      <rect x="58" y="66" width="40" height="40" rx="5" fill="#1A5299" />
-      <rect x="102" y="66" width="40" height="40" rx="5" fill="#2F7A1F" />
-    </svg>
-  );
-}
-
 /** Bloques decorativos de fondo. */
 export function PhilosophyBlocks({ className, label }: IllustrationProps) {
   return (
