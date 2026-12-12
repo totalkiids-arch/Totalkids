@@ -30,7 +30,6 @@ export const ADMIN_SECTIONS = [
   "cupones",
   "despacho",
   "compras",
-  "banners",
   "trabajos",
   "solicitudes",
   "suscriptores",

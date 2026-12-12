@@ -252,14 +252,6 @@ export const adminNav = [
     keywords: ["importar", "proveedores", "junji"],
   },
   {
-    href: "/admin/banners",
-    label: "Banners",
-    group: "Tienda online",
-    icon: "image",
-    section: "banners",
-    keywords: ["anuncios", "portada", "avisos"],
-  },
-  {
     href: "/admin/trabajos",
     label: "Trabajos realizados",
     group: "Tienda online",
@@ -376,12 +368,6 @@ export const adminQuickActions: readonly AdminQuickAction[] = [
     href: "/admin/cupones#editor" as Route,
     section: "cupones",
     keywords: ["crear cupón", "descuento"],
-  },
-  {
-    label: "Nuevo banner",
-    href: "/admin/banners#editor" as Route,
-    section: "banners",
-    keywords: ["crear banner", "anuncio"],
   },
   {
     label: "Nuevo trabajo realizado",

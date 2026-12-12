@@ -9,11 +9,10 @@ import { toStoreBanners } from "./banners-api";
 
 /**
  * Banners de la portada desde la API pública (GET /banners, sin sesión).
- * Se guardan 60 s con la etiqueta STORE_BANNERS_TAG, que el panel invalida al
- * crear, editar, activar o desactivar un banner. Si la API no responde, la
+ * Se guardan 60 s con la etiqueta STORE_BANNERS_TAG. Si la API no responde, la
  * portada se muestra sin banners.
  */
-export const STORE_BANNERS_TAG = "tienda-banners";
+const STORE_BANNERS_TAG = "tienda-banners";
 
 export const apiPublishedBanners: PublishedBanners = {
   async list() {
