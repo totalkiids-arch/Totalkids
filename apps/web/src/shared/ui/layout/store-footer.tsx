@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { footerCategoryNav, footerHelpNav, type NavItem } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
+import { CookieSettingsButton } from "@/shared/ui/analytics/google-tag-manager";
 import { Logo } from "@/shared/ui/brand/logo";
 import { FacebookLogo, InstagramLogo, WhatsAppLogo } from "@/shared/ui/brand/social-icons";
 import { ClockIcon, MailIcon, PhoneIcon, PinIcon } from "@/shared/ui/icons";
@@ -179,6 +180,7 @@ export function StoreFooter() {
             <Link href="/politicas#privacidad" className="rounded hover:underline">
               Política de privacidad
             </Link>
+            <CookieSettingsButton className="cursor-pointer rounded hover:underline" />
           </p>
         </div>
       </div>

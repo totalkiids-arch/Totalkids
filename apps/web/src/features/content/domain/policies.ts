@@ -288,7 +288,7 @@ export const POLICY_SECTIONS = [
         list: [
           "Usamos una cookie para recordar tu carrito, que vence tras 30 días sin uso, y otra que protege los formularios. Ninguna guarda tu nombre, dirección ni datos bancarios.",
           "Para contar visitas, el navegador guarda en la pestaña una marca que es igual para todos, no te identifica y se borra al cerrarla.",
-          "Usamos Google Analytics, a través de Google Tag Manager, para saber cuántas personas visitan la tienda y qué páginas ven. Google guarda sus propias cookies para distinguir visitas, según su política de privacidad. No lo usamos en el seguimiento de pedidos ni con tus datos de compra.",
+          "Usamos Google Analytics, a través de Google Tag Manager, para saber cuántas personas visitan la tienda y qué páginas ven. Solo se activa si lo aceptas en el aviso de cookies, y puedes cambiar tu respuesta cuando quieras con «Preferencias de cookies», al pie de cada página. Google guarda sus propias cookies para distinguir visitas, según su política de privacidad. No lo usamos en el seguimiento de pedidos ni con tus datos de compra.",
           "No usamos cookies de publicidad.",
           "El mapa de nuestro taller lo muestra Google Maps, que puede usar sus propias cookies según la política de privacidad de Google.",
           "Puedes bloquear las cookies en tu navegador, pero entonces el carrito y el pago no funcionarán.",
