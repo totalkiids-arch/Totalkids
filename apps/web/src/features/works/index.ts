@@ -1,5 +1,5 @@
 // API pública de la feature "works". app/ y otras features importan solo desde aquí.
-export { listHomeWorks } from "./container";
+export { listAboutWorks, listHomeWorks } from "./container";
 export type { StoreWork } from "./domain/work";
 export { WorkCard } from "./ui/work-card";
 export { WorkEditorScreen } from "./ui/work-editor-screen";

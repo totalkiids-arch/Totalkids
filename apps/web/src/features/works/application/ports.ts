@@ -35,5 +35,6 @@ export interface WorkAdmin {
  * no responde devuelve una lista vacía: el inicio nunca se cae por esto.
  */
 export interface PublishedWorks {
-  list(): Promise<StoreWork[]>;
+  /** Como máximo `limit` trabajos, en el orden de la API. */
+  list(limit: number): Promise<StoreWork[]>;
 }
