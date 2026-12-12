@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isActiveAdminHref, type AdminNavIcon, type AdminNavItem } from "@/shared/config/routes";
+import { openGroups, parseClosedGroups } from "@/shared/lib/admin-nav-search";
 import { Logo } from "@/shared/ui/brand/logo";
 import {
   ArrowRightIcon,
@@ -19,6 +20,7 @@ import {
   BoxIcon,
   CardIcon,
   ChartIcon,
+  ChevronRightIcon,
   ClockIcon,
   CloseIcon,
   GridIcon,
@@ -45,7 +47,43 @@ const ICONS: Record<AdminNavIcon, ComponentType<{ size?: number; className?: str
 };
 
 /** Cuadrito de color de cada grupo (como en la maqueta). */
-const GROUP_DOT = ["bg-brand-blue", "bg-brand-yellow", "bg-brand-green", "bg-brand-purple"];
+const GROUP_DOT = [
+  "bg-brand-blue",
+  "bg-brand-yellow",
+  "bg-brand-green",
+  "bg-brand-purple",
+  "bg-brand-red",
+];
+
+/** Grupos que la persona plegó; se recuerdan solo en este navegador. */
+const CLOSED_KEY = "tk-panel-grupos-cerrados";
+const closedListeners = new Set<() => void>();
+
+function readClosed(): string {
+  try {
+    return window.localStorage.getItem(CLOSED_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function subscribeClosed(onChange: () => void) {
+  closedListeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    closedListeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function saveClosed(groups: string[]) {
+  try {
+    window.localStorage.setItem(CLOSED_KEY, JSON.stringify(groups));
+  } catch {
+    // Sin almacenamiento (modo privado estricto): todo sigue abierto.
+  }
+  for (const listener of closedListeners) listener();
+}
 
 /** Mismo corte que la maqueta: en ≤760 px el menú se vuelve un panel desplegable. */
 const MOBILE_QUERY = "(max-width: 760px)";
@@ -77,6 +115,17 @@ export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameP
     () => false,
   );
   const [open, setOpen] = useState(false);
+  const closed = parseClosedGroups(useSyncExternalStore(subscribeClosed, readClosed, () => "[]"));
+  const activeGroup =
+    groups.find(({ items }) => items.some((item) => isActiveAdminHref(pathname, item.href)))
+      ?.group ?? null;
+  const visibleGroups = openGroups(
+    groups.map(({ group }) => group),
+    closed,
+    activeGroup,
+  );
+  const toggleGroup = (group: string) =>
+    saveClosed(closed.includes(group) ? closed.filter((g) => g !== group) : [...closed, group]);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
@@ -135,14 +184,30 @@ export function AdminFrame({ groups, roleLabel, signOut, children }: AdminFrameP
         <nav aria-label="Administración">
           {groups.map(({ group, items }, index) => (
             <div key={group}>
-              <p
+              <button
+                type="button"
                 id={`grupo-${index}`}
-                className="flex items-center gap-2 px-3 pt-5 pb-2 text-[11px] font-extrabold tracking-[1.5px] text-text-secondary uppercase"
+                aria-expanded={visibleGroups.includes(group)}
+                aria-controls={`grupo-lista-${index}`}
+                onClick={() => toggleGroup(group)}
+                className="flex min-h-11 w-full items-center gap-2 rounded-full px-3 pt-3 pb-1 text-left text-[11px] font-extrabold tracking-[1.5px] text-text-secondary uppercase hover:text-text-primary"
               >
-                <span aria-hidden className={`size-[9px] rounded-[3px] ${GROUP_DOT[index % 4]}`} />
-                {group}
-              </p>
-              <ul aria-labelledby={`grupo-${index}`} className="flex flex-col gap-0.5">
+                <span
+                  aria-hidden
+                  className={`size-[9px] rounded-[3px] ${GROUP_DOT[index % GROUP_DOT.length]}`}
+                />
+                <span className="flex-1">{group}</span>
+                <ChevronRightIcon
+                  size={14}
+                  className={`motion-safe:transition-transform ${visibleGroups.includes(group) ? "rotate-90" : ""}`}
+                />
+              </button>
+              <ul
+                id={`grupo-lista-${index}`}
+                aria-labelledby={`grupo-${index}`}
+                hidden={!visibleGroups.includes(group)}
+                className="flex flex-col gap-0.5"
+              >
                 {items.map((item) => {
                   const Icon = ICONS[item.icon];
                   const active = isActiveAdminHref(pathname, item.href);
