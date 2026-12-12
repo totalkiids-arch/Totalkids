@@ -160,7 +160,7 @@ export function CheckoutDetailsForm({ cart, initialValues }: CheckoutDetailsForm
               {
                 value: "domicilio",
                 label: "Despacho a coordinar",
-                description: `Coordinamos contigo la fecha de entrega. ${site.shippingLeadTime}`,
+                description: `Coordinamos contigo la fecha de entrega. Plazo: ${site.shippingLeadTime}.`,
               },
               { value: "retiro", label: "Retiro en taller", description: "Sin costo" },
             ]}

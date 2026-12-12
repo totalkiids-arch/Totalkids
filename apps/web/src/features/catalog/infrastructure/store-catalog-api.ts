@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isCategoryColor } from "@/shared/config/routes";
+
 import {
   PAGE_SIZE,
   type CatalogPage,
@@ -67,12 +69,16 @@ export type ApiProductPage = z.infer<typeof ApiProductPage>;
 
 /** GET /categories: categorías activas en el orden del panel. */
 export const ApiCategories = z.object({
-  items: z.array(z.object({ slug: z.string(), name: z.string() })),
+  items: z.array(z.object({ slug: z.string(), name: z.string(), color: z.string().nullish() })),
 });
 
-/** Categorías de la API como las muestra la tienda. */
+/** Categorías de la API como las muestra la tienda (un color desconocido queda en null). */
 export function toStoreCategories(body: z.infer<typeof ApiCategories>): StoreCategory[] {
-  return body.items.map((c) => ({ slug: c.slug, label: c.name }));
+  return body.items.map((c) => ({
+    slug: c.slug,
+    label: c.name,
+    color: isCategoryColor(c.color) ? c.color : null,
+  }));
 }
 
 export const ApiSuggestions = z.object({
@@ -292,9 +298,9 @@ export function toDetail(body: z.infer<typeof ApiProductDetail>, apiUrl = ""): P
           }
         : null,
     })),
-    installments: null,
     leadTime: body.leadTime ?? STORE_LEAD_TIME,
-    warrantyMonths: null,
+    /** Garantía legal de la Ley 19.496 (ver /politicas#garantia). */
+    warrantyMonths: 6,
     highlight: productHighlight([...description, ...specs.map((s) => s.value)].join(" ")),
   };
 }

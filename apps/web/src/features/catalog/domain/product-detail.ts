@@ -62,8 +62,6 @@ export interface ProductDetail extends ProductSummary {
   beeswaxFinish: boolean;
   variants: readonly ProductVariant[];
   extras: readonly ProductExtra[];
-  /** Cuotas sin interés; null mientras no esté definido. */
-  installments: number | null;
   /** Plazo para mostrar ("3 a 5 días hábiles"); null = pendiente. */
   leadTime: string | null;
   warrantyMonths: number | null;
