@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_NAV_GROUPS,
   adminNav,
+  adminQuickActions,
   buildCategoryNav,
   CATEGORY_COLORS,
   CATEGORY_TONE_CLASS,
@@ -13,31 +14,54 @@ import {
 } from "./routes";
 
 describe("adminNav", () => {
-  it("tiene las 20 secciones agrupadas en el orden de la maqueta (con Monitoreo, Trabajos realizados, Catálogo externo y Compras en línea)", () => {
+  it("agrupa las 20 secciones por tareas, en orden", () => {
+    expect(ADMIN_NAV_GROUPS).toEqual([
+      "Ventas",
+      "Catálogo",
+      "Tienda online",
+      "Configuración",
+      "Informes",
+    ]);
     expect(adminNav).toHaveLength(20);
-    const groups = [...new Set(adminNav.map((item) => item.group))];
-    expect(groups).toEqual([...ADMIN_NAV_GROUPS]);
+    const byGroup = (group: string) =>
+      adminNav.filter((i) => i.group === group).map((i) => i.section);
+    expect(byGroup("Ventas")).toEqual(["resumen", "pedidos", "pagos", "solicitudes"]);
+    expect(byGroup("Catálogo")).toEqual([
+      "productos",
+      "categorias",
+      "inventario",
+      "catalogo-externo",
+    ]);
+    expect(byGroup("Tienda online")).toEqual(["banners", "trabajos", "cupones", "apariencia"]);
+    expect(byGroup("Configuración")).toEqual(["despacho", "compras", "usuarios"]);
+    expect(byGroup("Informes")).toEqual([
+      "reportes",
+      "monitoreo",
+      "correos",
+      "suscriptores",
+      "actividad",
+    ]);
   });
 
-  it("Trabajos realizados va en Tienda, después de Banners", () => {
-    const sections = adminNav.map((item) => item.section);
-    expect(sections.indexOf("trabajos")).toBe(sections.indexOf("banners") + 1);
-    expect(adminNav.find((item) => item.section === "trabajos")).toMatchObject({
-      href: "/admin/trabajos",
-      label: "Trabajos realizados",
-      group: "Tienda",
-    });
+  it("conserva rutas y secciones", () => {
+    expect(adminNav.find((i) => i.section === "trabajos")?.href).toBe("/admin/trabajos");
+    expect(adminNav.find((i) => i.section === "compras")?.href).toBe("/admin/compras");
+    expect(new Set(adminNav.map((i) => i.href)).size).toBe(20);
+  });
+
+  it("cada sección tiene sinónimos para el buscador", () => {
+    for (const item of adminNav) expect(item.keywords.length).toBeGreaterThan(0);
   });
 });
 
-describe("Compras en línea", () => {
-  it("va en Tienda, después de Despacho y retiro", () => {
-    const sections = adminNav.map((item) => item.section);
-    expect(sections.indexOf("compras")).toBe(sections.indexOf("despacho") + 1);
-    expect(adminNav.find((item) => item.section === "compras")).toMatchObject({
-      href: "/admin/compras",
-      group: "Tienda",
-    });
+describe("adminQuickActions", () => {
+  it("cada acción pertenece a una sección del menú", () => {
+    const sections = new Set<string>(adminNav.map((i) => i.section));
+    for (const action of adminQuickActions) {
+      expect(sections.has(action.section)).toBe(true);
+      expect(action.href.startsWith("/admin")).toBe(true);
+    }
+    expect(adminQuickActions.map((a) => a.label)).toContain("Nuevo producto");
   });
 });
 
