@@ -15,7 +15,7 @@ export const JSON_BODY_LIMIT = "100kb";
 
 /**
  * Subidas de imágenes del panel (LN-12): fotos de productos y de trabajos
- * realizados y la máscara de color, las únicas rutas que aceptan multipart/form-data. El cuerpo lo
+ * realizados, la máscara de color y la foto de la portada, las únicas rutas que aceptan multipart/form-data. El cuerpo lo
  * lee la propia ruta (lib/multipart.ts) con su tope de 2 MB; la protección CSRF
  * no cambia (va en cabecera + cookie).
  */
@@ -24,6 +24,8 @@ const IMAGE_UPLOAD_PATHS: readonly (readonly [method: string, path: RegExp])[] =
   ["POST", /^\/admin\/works\/[^/]+\/photos\/?$/],
   // Máscara de color de una foto (PNG generado por el editor del panel).
   ["PUT", /^\/admin\/products\/[^/]+\/images\/[^/]+\/mask\/?$/],
+  // Foto de una diapositiva de la portada.
+  ["PUT", /^\/admin\/home-slides\/[^/]+\/image\/?$/],
 ];
 
 export function isImageUploadPath(method: string, path: string): boolean {
