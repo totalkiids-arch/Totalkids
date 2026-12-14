@@ -10,7 +10,7 @@ import {
 } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
 import { Logo } from "@/shared/ui/brand/logo";
-import { MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
+import { MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon, UsersIcon } from "@/shared/ui/icons";
 
 /** Franja arcoíris superior con los colores del logo. */
 function RainbowStripe() {
@@ -34,7 +34,12 @@ function TopBar() {
   return (
     <div className="on-dark bg-brand-navy text-[13px] font-bold text-white">
       <div className="mx-auto scrollbar-none flex max-w-7xl items-center justify-between gap-x-6 gap-y-2 overflow-x-auto px-4 py-2 sm:flex-wrap sm:px-6">
-        <ul className="flex shrink-0 gap-4 whitespace-nowrap sm:gap-5">
+        {/* En móvil cada aviso va en su línea: juntos no caben en 360px. */}
+        <ul className="flex shrink-0 flex-col gap-1 whitespace-nowrap sm:flex-row sm:gap-5">
+          <li className="flex items-center gap-1.5">
+            <UsersIcon size={16} className="text-brand-yellow" />
+            Ventas a particulares e instituciones
+          </li>
           <li className="flex items-center gap-1.5">
             <TruckIcon size={16} className="text-brand-yellow" />
             Despacho a convenir o retiro en taller
