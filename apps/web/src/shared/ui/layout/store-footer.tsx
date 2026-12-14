@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -80,6 +81,32 @@ function SocialLinks() {
   );
 }
 
+/**
+ * Totalmuebles y Total Kids son empresas hermanas. La imagen tiene fondo
+ * blanco, así que va en una tarjeta blanca para no cortar contra el pie oscuro.
+ * Ancho: el de la columna, hasta 336px (en 360px llena la columna sin desbordar).
+ */
+function SisterCompanies() {
+  return (
+    <a
+      href="https://totalmuebles.cl"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block w-full max-w-84 rounded-2xl bg-white p-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
+    >
+      <Image
+        src="/brand/empresas-hermanas.webp"
+        width={1200}
+        height={522}
+        alt="Totalmuebles y Total Kids, empresas hermanas"
+        sizes="(max-width: 384px) calc(100vw - 48px), 320px"
+        className="h-auto w-full"
+      />
+      <span className="sr-only">(se abre en una pestaña nueva)</span>
+    </a>
+  );
+}
+
 const DEVELOPER = { name: "Cosmo Software", url: "https://portafolioweb-inky.vercel.app/" };
 
 /**
@@ -147,6 +174,7 @@ export function StoreFooter() {
           <Logo size="footer" />
           <p className="text-[15px]">{site.description}</p>
           <SocialLinks />
+          <SisterCompanies />
         </div>
         <LinkColumn title="Categorías" items={footerCategoryNav} />
         <LinkColumn title="Ayuda" items={footerHelpNav} />
