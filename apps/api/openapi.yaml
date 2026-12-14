@@ -5401,6 +5401,7 @@ components:
           tint,
           illustration,
           image,
+          product,
           updatedAt,
         ]
       properties:
@@ -5408,11 +5409,13 @@ components:
         sortOrder: { type: integer, minimum: 1, maximum: 99 }
         active: { type: boolean }
         eyebrow: { type: string }
-        title: { type: string }
-        highlight: { type: string, description: Palabras destacadas en la tarjeta inclinada }
-        body: { type: string }
-        primaryLabel: { type: string }
-        primaryHref: { type: string, description: Ruta interna de la tienda }
+        title: { type: [string, "null"], description: Con producto, null = nombre del producto }
+        highlight:
+          type: [string, "null"]
+          description: Palabras destacadas en la tarjeta inclinada; con producto se muestra el precio
+        body: { type: [string, "null"], description: Con producto, null = resumen del producto }
+        primaryLabel: { type: [string, "null"], description: Con producto, null = «Ver producto» }
+        primaryHref: { type: [string, "null"], description: Ruta interna; con producto se ignora }
         secondaryLabel: { type: [string, "null"] }
         secondaryHref: { type: [string, "null"] }
         bubble: { type: [string, "null"], description: Globo de diálogo junto a la imagen }
@@ -5430,18 +5433,51 @@ components:
                 alt: { type: string }
                 width: { type: [integer, "null"] }
                 height: { type: [integer, "null"] }
+        product:
+          oneOf: [{ $ref: "#/components/schemas/HomeSlideProduct" }, { type: "null" }]
         updatedAt: { type: string, format: date-time }
+    HomeSlideProduct:
+      type: object
+      description: Producto vinculado a una diapositiva (datos del catálogo).
+      required: [id, slug, name, summary, price, compareAtPrice, priceVaries, onSale, image]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        summary: { type: [string, "null"] }
+        price: { type: [integer, "null"], description: Menor precio entre las variantes activas }
+        compareAtPrice: { type: [integer, "null"] }
+        priceVaries: { type: boolean, description: true = el precio es un «desde» }
+        onSale: { type: boolean }
+        image:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [url, alt, width, height]
+              properties:
+                url: { type: string }
+                alt: { type: string }
+                width: { type: [integer, "null"] }
+                height: { type: [integer, "null"] }
+        visible:
+          type: boolean
+          description: Solo en /admin/home-slides. false = la tienda no muestra la diapositiva.
     HomeSlideInput:
       type: object
       additionalProperties: false
-      required: [eyebrow, title, highlight, body, primaryLabel, primaryHref]
+      description: Sin productId, title, highlight, body, primaryLabel y primaryHref son obligatorios.
+      required: [eyebrow]
       properties:
+        productId:
+          type: [string, "null"]
+          format: uuid
+          description: Producto del catálogo. Máximo 3 diapositivas de producto visibles (422).
         eyebrow: { type: string, minLength: 1, maxLength: 60 }
-        title: { type: string, minLength: 1, maxLength: 60 }
-        highlight: { type: string, minLength: 1, maxLength: 40 }
-        body: { type: string, minLength: 1, maxLength: 300 }
-        primaryLabel: { type: string, minLength: 1, maxLength: 40 }
-        primaryHref: { type: string, maxLength: 200, example: /catalogo }
+        title: { type: [string, "null"], minLength: 1, maxLength: 60 }
+        highlight: { type: [string, "null"], minLength: 1, maxLength: 40 }
+        body: { type: [string, "null"], minLength: 1, maxLength: 300 }
+        primaryLabel: { type: [string, "null"], minLength: 1, maxLength: 40 }
+        primaryHref: { type: [string, "null"], maxLength: 200, example: /catalogo }
         secondaryLabel: { type: [string, "null"], maxLength: 40 }
         secondaryHref: { type: [string, "null"], maxLength: 200 }
         bubble: { type: [string, "null"], maxLength: 80 }
@@ -5455,12 +5491,16 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        productId:
+          type: [string, "null"]
+          format: uuid
+          description: Producto del catálogo. Máximo 3 diapositivas de producto visibles (422).
         eyebrow: { type: string, minLength: 1, maxLength: 60 }
-        title: { type: string, minLength: 1, maxLength: 60 }
-        highlight: { type: string, minLength: 1, maxLength: 40 }
-        body: { type: string, minLength: 1, maxLength: 300 }
-        primaryLabel: { type: string, minLength: 1, maxLength: 40 }
-        primaryHref: { type: string, maxLength: 200 }
+        title: { type: [string, "null"], minLength: 1, maxLength: 60 }
+        highlight: { type: [string, "null"], minLength: 1, maxLength: 40 }
+        body: { type: [string, "null"], minLength: 1, maxLength: 300 }
+        primaryLabel: { type: [string, "null"], minLength: 1, maxLength: 40 }
+        primaryHref: { type: [string, "null"], maxLength: 200 }
         secondaryLabel: { type: [string, "null"], maxLength: 40 }
         secondaryHref: { type: [string, "null"], maxLength: 200 }
         bubble: { type: [string, "null"], maxLength: 80 }
