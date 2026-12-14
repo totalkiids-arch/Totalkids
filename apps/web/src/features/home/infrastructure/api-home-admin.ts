@@ -5,7 +5,7 @@ import { panelGet, panelSend, panelSendForm } from "@/shared/infrastructure/pane
 import { businessFieldErrors, isPanelApiError } from "@/shared/lib/panel-errors";
 
 import type { HomeAdmin, SlideResult } from "../application/ports";
-import { toAdminHome } from "./home-content-api";
+import { toAdminHome, toProductOptions } from "./home-content-api";
 
 /**
  * Portada en la API (/admin/home-slides, /admin/home-settings). La API valida,
@@ -72,6 +72,11 @@ export const apiHomeAdmin: HomeAdmin = {
 
   removeImage(id) {
     return attempt(() => panelSend(`/admin/home-slides/${enc(id)}/image`, { method: "DELETE" }));
+  },
+
+  async searchProducts(q) {
+    const params = new URLSearchParams({ page: "1", pageSize: "8", q });
+    return toProductOptions(await panelGet(`/admin/products?${params.toString()}`));
   },
 
   async setShowWorkshopMap(show) {

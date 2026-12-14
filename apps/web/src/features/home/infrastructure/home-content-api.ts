@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { unavailableError } from "@/shared/lib/panel-errors";
 
+import type { ProductOption } from "../application/ports";
 import {
   isInternalPath,
   SLIDE_ILLUSTRATIONS,
@@ -131,4 +132,25 @@ export function toAdminHome(body: unknown, apiUrl: string): HomeContent {
     slides: parsed.data.items.map((s) => toSlide(s, apiUrl)),
     showWorkshopMap: parsed.data.showWorkshopMap,
   };
+}
+
+const ApiProductOption = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+  price: z.number().int().nullable(),
+  category: z.object({ name: z.string() }),
+});
+
+/** Resultado de GET /admin/products para el buscador de la Portada. */
+export function toProductOptions(body: unknown): ProductOption[] {
+  const parsed = z.object({ items: z.array(ApiProductOption) }).safeParse(body);
+  if (!parsed.success) throw unavailableError(parsed.error);
+  return parsed.data.items.map((p) => ({
+    id: p.id,
+    name: p.name,
+    categoryName: p.category.name,
+    price: p.price,
+    published: p.status === "active",
+  }));
 }

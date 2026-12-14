@@ -6,12 +6,15 @@ export interface HomeContentSource {
 }
 
 export interface SlideDraft {
+  /** Producto vinculado; null = diapositiva de eslogan. */
+  productId: string | null;
   eyebrow: string;
-  title: string;
-  highlight: string;
-  body: string;
-  primaryLabel: string;
-  primaryHref: string;
+  /** Con producto, null = se usa el dato del producto. */
+  title: string | null;
+  highlight: string | null;
+  body: string | null;
+  primaryLabel: string | null;
+  primaryHref: string | null;
   secondaryLabel: string | null;
   secondaryHref: string | null;
   bubble: string | null;
@@ -19,6 +22,16 @@ export interface SlideDraft {
   illustration: SlideIllustration | null;
   sortOrder: number;
   active: boolean;
+}
+
+/** Producto para elegir en el alta de una diapositiva de producto. */
+export interface ProductOption {
+  id: string;
+  name: string;
+  categoryName: string;
+  price: number | null;
+  /** Publicado: si no, la diapositiva queda guardada pero no se ve hasta publicarlo. */
+  published: boolean;
 }
 
 /** Errores por campo ("form" = general). */
@@ -35,4 +48,6 @@ export interface HomeAdmin {
   setImage(id: string, file: File, alt: string): Promise<SlideResult>;
   removeImage(id: string): Promise<SlideResult>;
   setShowWorkshopMap(show: boolean): Promise<boolean>;
+  /** Hasta 8 productos por nombre o SKU (GET /admin/products?q=). */
+  searchProducts(q: string): Promise<ProductOption[]>;
 }

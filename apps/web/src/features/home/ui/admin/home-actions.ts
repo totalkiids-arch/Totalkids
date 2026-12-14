@@ -9,14 +9,12 @@ import { getAdminSession } from "@/features/auth";
 import { canAccessSection } from "@/features/users";
 import { attemptPanel, isPanelFailure } from "@/shared/lib/panel-errors";
 
-import type { FieldErrors, SlideDraft } from "../../application/ports";
+import type { FieldErrors } from "../../application/ports";
 import { HOME_CONTENT_TAG, homeAdmin } from "../../container";
-import {
-  isInternalPath,
-  isSlideIllustration,
-  isSlideTint,
-  SLIDE_LIMITS,
-} from "../../domain/home-slide";
+import { SLIDE_LIMITS } from "../../domain/home-slide";
+import { squash, toDraft, type SlideFormValues } from "./slide-draft";
+
+export type { SlideFormValues } from "./slide-draft";
 
 /*
  * Mutaciones de la sección Portada. Cada acción comprueba el rol (una acción
@@ -48,22 +46,6 @@ const back = (notice: string, id?: string) =>
 
 // ── Diapositiva ──────────────────────────────────────────────────────────────
 
-export interface SlideFormValues {
-  eyebrow: string;
-  title: string;
-  highlight: string;
-  body: string;
-  primaryLabel: string;
-  primaryHref: string;
-  secondaryLabel: string;
-  secondaryHref: string;
-  bubble: string;
-  tint: string;
-  illustration: string;
-  order: string;
-  active: boolean;
-}
-
 export interface SlideFormState {
   values: SlideFormValues;
   errors: FieldErrors;
@@ -74,6 +56,7 @@ const text = (max: number) => z.string().max(max * 4);
 
 const SlideForm = z.object({
   id: z.string().max(40),
+  productId: z.string().max(40),
   eyebrow: text(SLIDE_LIMITS.eyebrow),
   title: text(SLIDE_LIMITS.title),
   highlight: text(SLIDE_LIMITS.highlight),
@@ -88,69 +71,6 @@ const SlideForm = z.object({
   order: z.string().max(10),
 });
 
-const squash = (v: string) => v.replace(/\s+/g, " ").trim();
-
-/** Mismas reglas que la API, con mensajes por campo antes de llamar. */
-function toDraft(values: SlideFormValues): { draft: SlideDraft } | { errors: FieldErrors } {
-  const errors: FieldErrors = {};
-  const need = (key: keyof SlideFormValues, label: string, max: number) => {
-    const value = squash(String(values[key]));
-    if (value === "") errors[key] = `Escribe ${label}.`;
-    else if (value.length > max) errors[key] = `Usa hasta ${String(max)} caracteres.`;
-    return value;
-  };
-  const optional = (key: keyof SlideFormValues, max: number) => {
-    const value = squash(String(values[key]));
-    if (value.length > max) errors[key] = `Usa hasta ${String(max)} caracteres.`;
-    return value === "" ? null : value;
-  };
-  const eyebrow = need("eyebrow", "la etiqueta superior", SLIDE_LIMITS.eyebrow);
-  const title = need("title", "el título", SLIDE_LIMITS.title);
-  const highlight = need("highlight", "el texto destacado", SLIDE_LIMITS.highlight);
-  const body = need("body", "el texto de la diapositiva", SLIDE_LIMITS.body);
-  const primaryLabel = need("primaryLabel", "el texto del botón", SLIDE_LIMITS.label);
-  const primaryHref = values.primaryHref.trim();
-  if (!isInternalPath(primaryHref)) {
-    errors.primaryHref = "Escribe una página de la tienda que empiece con «/», p. ej. /catalogo.";
-  }
-  const secondaryLabel = optional("secondaryLabel", SLIDE_LIMITS.label);
-  const secondaryHref = values.secondaryHref.trim() || null;
-  if (secondaryHref !== null && !isInternalPath(secondaryHref)) {
-    errors.secondaryHref = "Escribe una página de la tienda que empiece con «/».";
-  } else if (secondaryLabel !== null && secondaryHref === null) {
-    errors.secondaryHref = "Escribe el destino del segundo botón o borra su texto.";
-  } else if (secondaryLabel === null && secondaryHref !== null) {
-    errors.secondaryLabel = "Escribe el texto del segundo botón o borra su destino.";
-  }
-  const bubble = optional("bubble", SLIDE_LIMITS.bubble);
-  const order = Number(values.order.trim());
-  if (!Number.isInteger(order) || order < 1 || order > 99) {
-    errors.order = "El orden debe ser un número entero de 1 a 99.";
-  }
-  if (!isSlideTint(values.tint)) errors.tint = "Elige un color de fondo de la lista.";
-  if (values.illustration !== "" && !isSlideIllustration(values.illustration)) {
-    errors.illustration = "Elige un animalito de la lista.";
-  }
-  if (Object.keys(errors).length > 0) return { errors };
-  return {
-    draft: {
-      eyebrow,
-      title,
-      highlight,
-      body,
-      primaryLabel,
-      primaryHref,
-      secondaryLabel,
-      secondaryHref,
-      bubble,
-      tint: values.tint as SlideDraft["tint"],
-      illustration: isSlideIllustration(values.illustration) ? values.illustration : null,
-      sortOrder: order,
-      active: values.active,
-    },
-  };
-}
-
 /** Crea (sin id) o guarda una diapositiva. */
 export async function saveSlideAction(
   previous: SlideFormState,
@@ -159,6 +79,7 @@ export async function saveSlideAction(
   if (!(await canEdit())) return { ...previous, errors: { form: FORBIDDEN }, saved: false };
   const parsed = SlideForm.safeParse({
     id: formData.get("id") ?? "",
+    productId: formData.get("productId") ?? "",
     eyebrow: formData.get("eyebrow") ?? "",
     title: formData.get("title") ?? "",
     highlight: formData.get("highlight") ?? "",

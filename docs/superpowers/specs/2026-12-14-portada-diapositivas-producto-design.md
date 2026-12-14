@@ -98,10 +98,11 @@ visible }`, armado con el mismo `toSummary` del catálogo (se exporta desde
   diapositivas visibles · 2 de 3 de producto».
 - Cada tarjeta lleva una etiqueta «Producto» o «Eslogan» junto a «Visible».
 - **Formulario de producto**:
-  - Buscador de productos que usa la lista de productos del panel con su filtro `q`
-    (`GET /admin/products?q=`). Muestra foto
-    en miniatura, nombre y precio; al elegir uno queda una vista previa con «Cambiar
-    producto».
+  - Buscador de productos en el alta, con la lista de productos del panel y su
+    filtro `q` (`GET /admin/products?q=`, hasta 8 resultados). Todo va en la URL
+    (`?buscar=` y `?producto=`), así que funciona sin JavaScript. Cada resultado
+    muestra nombre, categoría, precio y si no está publicado; al elegir uno aparece
+    el formulario de la diapositiva.
   - Campos: etiqueta superior (propone «Nuevo»), título, texto y texto del botón.
     Los tres últimos están vacíos, con el dato del producto como texto de ayuda
     (`placeholder`) y la nota «Vacío = se usa el del producto».
@@ -153,3 +154,4 @@ visible }`, armado con el mismo `toSummary` del catálogo (se exporta desde
 - Marcar productos como «nuevos» en el catálogo o una sección aparte de novedades.
 - Diapositivas con varios productos a la vez.
 - Cambiar el límite de 3 desde el panel.
+- Cambiar el producto de una diapositiva ya creada (para otro producto se crea otra).

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PANEL_MESSAGES } from "@/shared/lib/panel-errors";
 
-import { toAdminHome, toHomeContent } from "./home-content-api";
+import { toAdminHome, toHomeContent, toProductOptions } from "./home-content-api";
 
 const API = "http://api:4000";
 const slide = {
@@ -88,5 +88,19 @@ describe("home-content-api", () => {
     expect(
       toHomeContent({ slides: [store], showWorkshopMap: true }, API)?.slides[0]?.product?.visible,
     ).toBe(true);
+  });
+
+  it("opciones de producto del buscador del panel", () => {
+    const options = toProductOptions({
+      items: [
+        { id: "p1", name: "Mesa", status: "active", price: 129990, category: { name: "Mesas" } },
+        { id: "p2", name: "Silla", status: "draft", price: null, category: { name: "Sillas" } },
+      ],
+    });
+    expect(options).toEqual([
+      { id: "p1", name: "Mesa", categoryName: "Mesas", price: 129990, published: true },
+      { id: "p2", name: "Silla", categoryName: "Sillas", price: null, published: false },
+    ]);
+    expect(() => toProductOptions({})).toThrow(PANEL_MESSAGES.unavailable);
   });
 });

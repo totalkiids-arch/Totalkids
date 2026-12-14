@@ -5,12 +5,16 @@ import { LiveNotice } from "@/shared/ui/admin/notice";
 import { AdminPageHeading } from "@/shared/ui/admin/page-heading";
 import { AdminMuted, AdminPanel } from "@/shared/ui/admin/panel";
 import { Button, ButtonLink } from "@/shared/ui/button";
+import { TextField } from "@/shared/ui/form";
 
 import { homeAdmin } from "../../container";
 import {
+  formatSlidePrice,
   HOME_SLIDES_MAX,
+  PRODUCT_SLIDES_MAX,
   SLIDE_ILLUSTRATION_LABEL,
   SLIDE_TINT_CLASS,
+  slideHeading,
   type HomeSlide,
 } from "../../domain/home-slide";
 import {
@@ -57,6 +61,11 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
   const notice = NOTICES[param(searchParams, "aviso")];
   const nextOrder = Math.min(99, Math.max(0, ...home.slides.map((s) => s.sortOrder)) + 1);
   const visible = home.slides.filter((s) => s.active).length;
+  const visibleProducts = home.slides.filter((s) => s.active && s.product).length;
+  // Buscador del alta de producto: todo en la URL (?buscar=&producto=), sin JavaScript.
+  const q = param(searchParams, "buscar").trim().slice(0, 80);
+  const options = q ? await homeAdmin.searchProducts(q) : [];
+  const chosen = options.find((o) => o.id === param(searchParams, "producto")) ?? null;
   const deleting = home.slides.find((s) => s.id === param(searchParams, "eliminar")) ?? null;
 
   return (
@@ -70,7 +79,7 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
       {deleting ? (
         <AdminPanel
           id="eliminar"
-          title={`¿Eliminar «${deleting.title} ${deleting.highlight}»?`}
+          title={`¿Eliminar «${slideHeading(deleting)}»?`}
           description="Se borra también su foto. Si solo quieres sacarla un tiempo, mejor ocúltala."
         >
           <div className="flex flex-wrap gap-3">
@@ -117,7 +126,7 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
           ? "No hay diapositivas: la portada muestra las de siempre hasta que crees una."
           : visible === 0
             ? "Todas están ocultas: la portada muestra las de siempre hasta que actives una."
-            : `${String(visible)} de ${String(home.slides.length)} diapositivas visibles, en orden de menor a mayor.`}
+            : `${String(visible)} de ${String(home.slides.length)} diapositivas visibles, en orden de menor a mayor · ${String(visibleProducts)} de ${String(PRODUCT_SLIDES_MAX)} de producto.`}
       </AdminMuted>
 
       <div className="mt-4 flex flex-col">
@@ -127,13 +136,66 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
       </div>
 
       {home.slides.length < HOME_SLIDES_MAX ? (
-        <AdminPanel
-          id="nueva"
-          title="Nueva diapositiva"
-          description="Después de crearla puedes subirle una foto."
-        >
-          <SlideForm slide={null} nextOrder={nextOrder} />
-        </AdminPanel>
+        <>
+          <AdminPanel
+            id="nueva"
+            title="Nueva diapositiva de eslogan"
+            description="Textos y botones propios. Después de crearla puedes subirle una foto."
+          >
+            <SlideForm slide={null} nextOrder={nextOrder} />
+          </AdminPanel>
+          <AdminPanel
+            id="nuevo-producto"
+            title="Nueva diapositiva de producto"
+            description={`Muestra un producto del catálogo con su foto, nombre y precio. Hasta ${String(PRODUCT_SLIDES_MAX)} visibles a la vez.`}
+          >
+            <div className="flex flex-col gap-4">
+              {visibleProducts >= PRODUCT_SLIDES_MAX ? (
+                <AdminMuted>
+                  Ya hay {PRODUCT_SLIDES_MAX} diapositivas de producto visibles: la nueva se puede
+                  crear oculta (desmarca «Mostrar en la portada»).
+                </AdminMuted>
+              ) : null}
+              <form method="get" action="/admin/portada" className="flex flex-wrap items-end gap-3">
+                <TextField
+                  label="Buscar producto"
+                  name="buscar"
+                  defaultValue={q}
+                  maxLength={80}
+                  hint="Nombre o SKU."
+                />
+                <Button type="submit" variant="outline">
+                  Buscar
+                </Button>
+              </form>
+              {q && options.length === 0 ? (
+                <AdminMuted>No encontramos productos con «{q}».</AdminMuted>
+              ) : null}
+              {options.length > 0 ? (
+                <ul className="flex flex-col gap-2" aria-label="Productos encontrados">
+                  {options.map((o) => (
+                    <li key={o.id}>
+                      <ButtonLink
+                        variant={o.id === chosen?.id ? "primary" : "ghost"}
+                        aria-current={o.id === chosen?.id ? "true" : undefined}
+                        href={
+                          `/admin/portada?buscar=${encodeURIComponent(q)}&producto=${encodeURIComponent(o.id)}#nuevo-producto` as Route
+                        }
+                      >
+                        {o.name} · {o.categoryName} ·{" "}
+                        {o.price === null ? "Sin precio" : formatSlidePrice(o.price)}
+                        {o.published ? "" : " · No publicado"}
+                      </ButtonLink>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {chosen ? (
+                <SlideForm key={chosen.id} slide={null} nextOrder={nextOrder} product={chosen} />
+              ) : null}
+            </div>
+          </AdminPanel>
+        </>
       ) : (
         <AdminMuted>
           Llegaste al máximo de {HOME_SLIDES_MAX} diapositivas. Elimina una para crear otra.
@@ -145,12 +207,18 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
 
 function SlidePanel({ slide, position }: { slide: HomeSlide; position: number }) {
   const tint = SLIDE_TINT_CLASS[slide.tint];
+  const preview = slide.image ?? slide.product?.image ?? null;
   return (
     <AdminPanel
       id={`diapositiva-${slide.id}`}
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {position}. {slide.title} {slide.highlight}
+          {position}. {slideHeading(slide)}
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-extrabold ${slide.product ? "bg-soft-blue text-brand-blue" : "bg-background text-text-secondary"}`}
+          >
+            {slide.product ? "Producto" : "Eslogan"}
+          </span>
           <span
             className={`rounded-full px-3 py-1 text-sm font-extrabold ${slide.active ? "bg-soft-green text-brand-green" : "bg-background text-text-secondary"}`}
           >
@@ -170,31 +238,44 @@ function SlidePanel({ slide, position }: { slide: HomeSlide; position: number })
           <ButtonLink
             href={`/admin/portada?eliminar=${encodeURIComponent(slide.id)}#eliminar` as Route}
             variant="ghost"
-            aria-label={`Eliminar ${slide.title} ${slide.highlight}`}
+            aria-label={`Eliminar ${slideHeading(slide)}`}
           >
             Eliminar
           </ButtonLink>
         </>
       }
     >
+      {slide.product && !slide.product.visible ? (
+        <p className="mb-4 rounded-xl bg-soft-yellow p-4 text-sm font-bold">
+          Oculta en la tienda: el producto no está publicado o está desactivado.
+        </p>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <SlideForm slide={slide} nextOrder={slide.sortOrder} />
         <div className="flex flex-col gap-4">
           <div className={`rounded-xl p-4 ${tint.background}`}>
-            {slide.image ? (
-              <Image
-                src={slide.image.src}
-                alt={slide.image.alt}
-                width={slide.image.width ?? 800}
-                height={slide.image.height ?? 600}
-                sizes="320px"
-                unoptimized={!slide.image.src.startsWith("/")}
-                className="h-auto w-full rounded-lg"
-              />
+            {preview ? (
+              <>
+                <Image
+                  src={preview.src}
+                  alt={preview.alt}
+                  width={preview.width ?? 800}
+                  height={preview.height ?? 600}
+                  sizes="320px"
+                  unoptimized={!preview.src.startsWith("/")}
+                  className="h-auto w-full rounded-lg"
+                />
+                {slide.image ? null : (
+                  <p className="mt-2 text-sm font-bold">
+                    Sin foto propia: se usa la foto del producto.
+                  </p>
+                )}
+              </>
             ) : (
               <p className="text-sm font-bold">
+                {slide.product ? "Sin foto propia y el producto no tiene foto. " : ""}
                 {slide.illustration
-                  ? `Sin foto: se muestra «${SLIDE_ILLUSTRATION_LABEL[slide.illustration]}».`
+                  ? `${slide.product ? "Se muestra" : "Sin foto: se muestra"} «${SLIDE_ILLUSTRATION_LABEL[slide.illustration]}».`
                   : "Sin foto ni animalito: la diapositiva es solo texto."}
               </p>
             )}
