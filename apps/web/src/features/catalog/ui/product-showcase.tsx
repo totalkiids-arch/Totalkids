@@ -440,7 +440,7 @@ function PriceBox({ product, variant }: { product: ProductDetail; variant: Produ
   );
 }
 
-/** Muebles a medida: contacto directo por correo o WhatsApp, y plazo de envío. */
+/** Muebles a medida: contacto directo por correo o WhatsApp, y plazo de fabricación. */
 function CustomOrderContact() {
   const phoneDigits = site.phone.replace(/\s/g, "");
   return (
@@ -465,7 +465,7 @@ function CustomOrderContact() {
         {phoneDigits}
       </a>
       <p className="text-[15px] text-text-secondary">
-        Envíos para todo Chile. Tiempo de entrega de 3 – 5 días hábiles.
+        Envíos para todo Chile. Tiempo de fabricación de 3 – 5 días hábiles.
       </p>
     </div>
   );
