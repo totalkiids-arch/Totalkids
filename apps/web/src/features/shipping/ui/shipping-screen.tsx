@@ -47,7 +47,7 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
 };
 
 const priceLabel = (zone: ShippingZone) =>
-  zone.price === null ? "A coordinar" : zone.price === 0 ? "Sin costo" : formatPrice(zone.price);
+  zone.price === null ? "A convenir" : zone.price === 0 ? "Sin costo" : formatPrice(zone.price);
 
 /** Panel administrativo · Despacho y retiro (RF-08, RF-11, RF-27). */
 export async function ShippingScreen({ searchParams = {} }: { searchParams?: Params }) {

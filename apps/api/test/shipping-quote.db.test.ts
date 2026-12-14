@@ -162,7 +162,8 @@ describe.skipIf(!url)("GET /shipping/quote (PostgreSQL real)", () => {
       expect(quoteOf(res)).toMatchObject({
         cost: null,
         reason: "pending_rate",
-        message: "Tarifa por confirmar: te contactaremos para coordinar el despacho.",
+        message:
+          "Despacho a convenir: el envío lo pagas aparte y te contactamos para acordar el costo.",
         totals: { shipping: null, total: 10_000 },
       });
 
@@ -173,7 +174,8 @@ describe.skipIf(!url)("GET /shipping/quote (PostgreSQL real)", () => {
           reason: "coordinate",
           zone: null,
           freeShipping: null,
-          message: "Coordinaremos contigo el despacho a tu comuna.",
+          message:
+            "Despacho a convenir: el envío lo pagas aparte y te contactamos para acordar el costo.",
         });
       }
     }),

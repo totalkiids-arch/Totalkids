@@ -131,7 +131,7 @@ function amountRows(amounts: Amounts, pickup: boolean): Row[] {
     pickup
       ? "Gratis"
       : amounts.shippingCost === null
-        ? "A coordinar"
+        ? "A convenir"
         : formatClp(amounts.shippingCost),
   ]);
   rows.push(["Total", formatClp(amounts.total), "total"]);
@@ -225,7 +225,7 @@ function shippingToCoordinateNote(amounts: Amounts, pickup: boolean): Block[] {
     ? [
         {
           kind: "note",
-          text: "El costo del despacho no está incluido en el total: lo coordinamos contigo antes de enviarlo.",
+          text: "El envío se paga aparte y no está incluido en el total: te contactamos para acordar el costo antes de enviarlo.",
         },
       ]
     : [];

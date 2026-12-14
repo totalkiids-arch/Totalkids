@@ -37,7 +37,7 @@ function TopBar() {
         <ul className="flex shrink-0 gap-4 whitespace-nowrap sm:gap-5">
           <li className="flex items-center gap-1.5">
             <TruckIcon size={16} className="text-brand-yellow" />
-            Despacho a coordinar o retiro en taller
+            Despacho a convenir o retiro en taller
           </li>
         </ul>
         {/* En móvil y tablet el contacto vive en el pie de página. */}

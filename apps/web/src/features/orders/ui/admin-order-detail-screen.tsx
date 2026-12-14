@@ -362,7 +362,7 @@ function PaymentSummary({ order, isAdmin }: { order: AdminOrderDetail; isAdmin: 
       order.delivery.method === "pickup"
         ? "Retiro en taller"
         : amounts.shippingCost === null
-          ? "A coordinar"
+          ? "A convenir"
           : formatPrice(amounts.shippingCost),
     ],
   ];

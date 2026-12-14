@@ -99,7 +99,7 @@ function ReviewDetails({ details }: { details: CheckoutDetails }) {
             "Retiro en taller"
           ) : (
             <>
-              Despacho a coordinar
+              Despacho a convenir (el envío se paga aparte)
               <br />
               {delivery.street}
               {delivery.unit ? `, ${delivery.unit}` : ""}

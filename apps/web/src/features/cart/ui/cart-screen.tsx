@@ -144,7 +144,7 @@ function Summary({ cart }: { cart: CartView }) {
         ) : null}
         <div className="flex justify-between gap-3">
           <dt>Despacho</dt>
-          <dd className="text-right text-text-secondary">Se calcula en el siguiente paso</dd>
+          <dd className="text-right text-text-secondary">A convenir (se paga aparte)</dd>
         </div>
       </dl>
       {cart.unpriced.length > 0 ? (

@@ -38,7 +38,7 @@ export function previewShipping(method: DeliveryMethod): ShippingQuote {
   return {
     kind: "pending",
     cost: null,
-    message: "El despacho se calcula con tu comuna en el paso de pago.",
+    message: "Despacho a convenir: el envío lo pagas aparte y lo acordamos contigo.",
   };
 }
 
@@ -52,5 +52,5 @@ const CLP = new Intl.NumberFormat("es-CL", {
 export function shippingLabel(quote: ShippingQuote): string {
   if (quote.kind === "free") return "Gratis";
   if (quote.kind === "rate") return CLP.format(quote.cost);
-  return "Por confirmar";
+  return "A convenir";
 }

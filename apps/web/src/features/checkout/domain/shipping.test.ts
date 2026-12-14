@@ -32,7 +32,7 @@ describe("fromApiQuote", () => {
   it("a coordinar o tarifa por confirmar: sin costo y con el mensaje de la API", () => {
     const pending = fromApiQuote(quote({ reason: "pending_rate", message: "Te contactamos" }));
     expect(pending).toEqual({ kind: "pending", cost: null, message: "Te contactamos" });
-    expect(shippingLabel(pending)).toBe("Por confirmar");
+    expect(shippingLabel(pending)).toBe("A convenir");
   });
 });
 

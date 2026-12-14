@@ -203,7 +203,8 @@ export interface PaymentResult {
 
 function deliveryText(order: Order): string {
   if (order.delivery.method === "retiro") return "Retiro en taller";
-  if (order.shippingToCoordinate) return "Despacho a coordinar (no incluido en el total)";
+  if (order.shippingToCoordinate)
+    return "Despacho a convenir: el envío se paga aparte, no está incluido en el total";
   return order.shipping === 0
     ? "Despacho gratis"
     : `Despacho ${shippingLabel({ kind: "rate", cost: order.shipping, leadTime: null })}`;

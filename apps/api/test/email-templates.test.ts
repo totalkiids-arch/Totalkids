@@ -280,7 +280,7 @@ describe("plantillas de correo", () => {
     );
     expect(text).toContain(`Total: ${formatClp(359980)}`);
     expect(text).toContain(`Descuento: −${formatClp(20000)}`);
-    expect(text).toContain("Despacho: A coordinar");
+    expect(text).toContain("Despacho: A convenir");
     expect(text).toContain(formatDateTime("2026-11-23T18:30:00.000Z"));
     expect(text).toContain("Continuar con el pago: https://tienda.example.com/seguimiento");
     // Sin identificadores predecibles en el enlace del comprador.
@@ -303,9 +303,9 @@ describe("plantillas de correo", () => {
       ...SAMPLES.order_received,
       delivery: { method: "shipping", address: "Av. Alemania 0123, Depto 4, Temuco" },
     }).text;
-    expect(shipping).toContain("Despacho: A coordinar");
+    expect(shipping).toContain("Despacho: A convenir");
     expect(shipping).toContain("Despacho a: Av. Alemania 0123, Depto 4, Temuco");
-    expect(shipping).toContain("El costo del despacho no está incluido en el total");
+    expect(shipping).toContain("El envío se paga aparte y no está incluido en el total");
     expect(shipping).not.toContain("Plazo:");
   });
 
@@ -313,7 +313,7 @@ describe("plantillas de correo", () => {
     const shipping = render("purchase_confirmed").text;
     expect(shipping).toContain("Despacho a: Av. Siempre Viva 123, Ñuñoa");
     expect(shipping).toContain("Plazo: 5 a 7 días hábiles");
-    expect(shipping).toContain("El costo del despacho no está incluido en el total");
+    expect(shipping).toContain("El envío se paga aparte y no está incluido en el total");
     expect(shipping).toContain("factura");
     expect(shipping).toContain("+56 9 1234 5678");
 

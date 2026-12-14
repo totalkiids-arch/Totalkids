@@ -119,7 +119,7 @@ export const POLICY_SECTIONS = [
         list: [
           "Los despachos no son automáticos: cuando tu pedido está listo, te llamamos o escribimos para coordinar el día, el horario y el costo del envío.",
           "Lo entregamos con nuestro propio transporte o con una empresa de transporte que elegimos según tu comuna. Si va por una empresa de transporte, te enviamos el número de seguimiento.",
-          "Si tu comuna tiene tarifa fija, la ves en el checkout. Si queda «a coordinar», no se cobra despacho en el pago: acordamos el costo contigo antes de enviarlo.",
+          "Si tu comuna tiene tarifa fija, la ves en el checkout. Si queda «a convenir», el envío lo pagas tú aparte: no se cobra en el pago con Flow y acordamos el costo contigo antes de enviarlo.",
           ...(freeShipping ? [freeShipping] : []),
         ],
       },

@@ -103,7 +103,7 @@ export async function OrderTrackingScreen({ id }: { id: string }) {
               <Row term="Descuento">{formatPrice(-order.discount || 0)}</Row>
               <Row term="Despacho">
                 {order.shippingToCoordinate
-                  ? "A coordinar"
+                  ? "A convenir"
                   : order.shipping === 0
                     ? "Gratis"
                     : formatPrice(order.shipping)}
@@ -121,7 +121,9 @@ export async function OrderTrackingScreen({ id }: { id: string }) {
             </h2>
             <p>
               <strong>
-                {order.delivery.method === "retiro" ? "Retiro en taller" : "Despacho a coordinar"}
+                {order.delivery.method === "retiro"
+                  ? "Retiro en taller"
+                  : "Despacho a convenir (el envío se paga aparte)"}
               </strong>
               <br />
               {order.delivery.address}

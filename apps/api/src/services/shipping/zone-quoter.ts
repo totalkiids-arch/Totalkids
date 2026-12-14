@@ -11,8 +11,10 @@ export function foldCommune(value: string): string {
 export const SHIPPING_MESSAGES = {
   pickup: "Retiro gratis en el taller.",
   threshold: "¡Tu compra tiene despacho gratis!",
-  pendingRate: "Tarifa por confirmar: te contactaremos para coordinar el despacho.",
-  coordinate: "Coordinaremos contigo el despacho a tu comuna.",
+  pendingRate:
+    "Despacho a convenir: el envío lo pagas aparte y te contactamos para acordar el costo.",
+  coordinate:
+    "Despacho a convenir: el envío lo pagas aparte y te contactamos para acordar el costo.",
 };
 
 /**
