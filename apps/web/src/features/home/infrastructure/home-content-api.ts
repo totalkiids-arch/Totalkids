@@ -17,24 +17,41 @@ import {
 
 const nullableInt = z.number().int().nullable();
 
+const ApiImage = z
+  .object({ url: z.string(), alt: z.string(), width: nullableInt, height: nullableInt })
+  .nullable();
+
+const ApiProduct = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  summary: z.string().nullable(),
+  price: z.number().int().nullable(),
+  compareAtPrice: z.number().int().nullable(),
+  priceVaries: z.boolean(),
+  onSale: z.boolean(),
+  image: ApiImage,
+  /** Solo en /admin/home-slides. */
+  visible: z.boolean().optional(),
+});
+
 const ApiSlide = z.object({
   id: z.string(),
   sortOrder: z.number().int(),
   active: z.boolean(),
   eyebrow: z.string(),
-  title: z.string(),
-  highlight: z.string(),
-  body: z.string(),
-  primaryLabel: z.string(),
-  primaryHref: z.string(),
+  title: z.string().nullable(),
+  highlight: z.string().nullable(),
+  body: z.string().nullable(),
+  primaryLabel: z.string().nullable(),
+  primaryHref: z.string().nullable(),
   secondaryLabel: z.string().nullable(),
   secondaryHref: z.string().nullable(),
   bubble: z.string().nullable(),
   tint: z.enum(SLIDE_TINTS).catch("amarillo"),
   illustration: z.enum(SLIDE_ILLUSTRATIONS).nullable().catch(null),
-  image: z
-    .object({ url: z.string(), alt: z.string(), width: nullableInt, height: nullableInt })
-    .nullable(),
+  image: ApiImage,
+  product: ApiProduct.nullable().catch(null),
 });
 
 /** Las fotos guardadas por la API se sirven en la tienda por /uploads (mismo dominio). */
@@ -42,6 +59,16 @@ export function uploadSrc(url: string, apiUrl: string): string {
   const prefix = `${apiUrl}/uploads/`;
   return url.startsWith(prefix) ? `/uploads/${url.slice(prefix.length)}` : url;
 }
+
+const toImage = (image: z.infer<typeof ApiImage>, apiUrl: string) =>
+  image
+    ? {
+        src: uploadSrc(image.url, apiUrl),
+        alt: image.alt,
+        width: image.width,
+        height: image.height,
+      }
+    : null;
 
 function toSlide(s: z.infer<typeof ApiSlide>, apiUrl: string): HomeSlide {
   // Un destino que no sea interno no se publica: el botón vuelve al catálogo.
@@ -58,17 +85,25 @@ function toSlide(s: z.infer<typeof ApiSlide>, apiUrl: string): HomeSlide {
     highlight: s.highlight,
     body: s.body,
     primaryLabel: s.primaryLabel,
-    primaryHref: isInternalPath(s.primaryHref) ? s.primaryHref : "/catalogo",
+    primaryHref:
+      s.primaryHref === null ? null : isInternalPath(s.primaryHref) ? s.primaryHref : "/catalogo",
     ...secondary,
     bubble: s.bubble,
     tint: s.tint,
     illustration: s.illustration,
-    image: s.image
+    image: toImage(s.image, apiUrl),
+    product: s.product
       ? {
-          src: uploadSrc(s.image.url, apiUrl),
-          alt: s.image.alt,
-          width: s.image.width,
-          height: s.image.height,
+          id: s.product.id,
+          slug: s.product.slug,
+          name: s.product.name,
+          summary: s.product.summary,
+          price: s.product.price,
+          compareAtPrice: s.product.compareAtPrice,
+          priceVaries: s.product.priceVaries,
+          onSale: s.product.onSale,
+          image: toImage(s.product.image, apiUrl),
+          visible: s.product.visible ?? true,
         }
       : null,
   };

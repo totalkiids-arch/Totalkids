@@ -46,23 +46,42 @@ export const SLIDE_LIMITS = {
   alt: 160,
 } as const;
 export const HOME_SLIDES_MAX = 10;
+/** Diapositivas de producto visibles a la vez (lo controla también la API). */
+export const PRODUCT_SLIDES_MAX = 3;
+
+/** Producto vinculado a una diapositiva (datos del catálogo). */
+export interface SlideProduct {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string | null;
+  price: number | null;
+  compareAtPrice: number | null;
+  priceVaries: boolean;
+  onSale: boolean;
+  image: { src: string; alt: string; width: number | null; height: number | null } | null;
+  /** true en la tienda; en el panel, si el producto se ve en la tienda. */
+  visible: boolean;
+}
 
 export interface HomeSlide {
   id: string;
   sortOrder: number;
   active: boolean;
   eyebrow: string;
-  title: string;
-  highlight: string;
-  body: string;
-  primaryLabel: string;
-  primaryHref: string;
+  title: string | null;
+  highlight: string | null;
+  body: string | null;
+  primaryLabel: string | null;
+  primaryHref: string | null;
   secondaryLabel: string | null;
   secondaryHref: string | null;
   bubble: string | null;
   tint: SlideTint;
   illustration: SlideIllustration | null;
   image: { src: string; alt: string; width: number | null; height: number | null } | null;
+  /** Producto vinculado: sus datos reemplazan a los textos vacíos. */
+  product: SlideProduct | null;
 }
 
 export interface HomeContent {
@@ -81,4 +100,26 @@ export function isInternalPath(href: string): boolean {
   if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return false;
   // eslint-disable-next-line no-control-regex
   return !/[\s\u0000-\u001f\u007f]/.test(href);
+}
+
+const CLP = new Intl.NumberFormat("es-CL", {
+  style: "currency",
+  currency: "CLP",
+  maximumFractionDigits: 0,
+});
+
+export const formatSlidePrice = (amount: number) => CLP.format(amount);
+
+/** «Desde $129.990», «$129.990» o «Consultar precio». */
+export function productPriceLabel(p: Pick<SlideProduct, "price" | "priceVaries">): string {
+  if (p.price === null) return "Consultar precio";
+  return p.priceVaries ? `Desde ${formatSlidePrice(p.price)}` : formatSlidePrice(p.price);
+}
+
+/** Ficha del producto en la tienda. */
+export const productPath = (slug: string) => `/producto/${slug}` as const;
+
+/** Nombre de la diapositiva en el panel: su título o el del producto. */
+export function slideHeading(slide: HomeSlide): string {
+  return `${slide.title ?? slide.product?.name ?? ""} ${slide.highlight ?? ""}`.trim();
 }

@@ -8,6 +8,9 @@ import { Carousel, type CarouselSlide } from "@/shared/ui/carousel";
 import { ArrowRightIcon } from "@/shared/ui/icons";
 
 import {
+  formatSlidePrice,
+  productPath,
+  productPriceLabel,
   SLIDE_ILLUSTRATION_LABEL,
   SLIDE_TINT_CLASS,
   type HomeSlide,
@@ -24,6 +27,8 @@ export interface HeroSlideData {
   highlight: string;
   /** Color del texto destacado (todos cumplen AA sobre blanco). */
   highlightClass: string;
+  /** Precio anterior tachado junto al destacado (diapositivas de producto en oferta). */
+  strike?: string;
   body: string;
   primary: { href: Route; label: string };
   secondary?: { href: Route; label: string };
@@ -54,25 +59,32 @@ const ANIMAL: Record<SlideIllustration, string> = {
 /** Diapositiva editada en el panel (sección Portada) → diapositiva del carrusel. */
 export function heroSlideFrom(slide: HomeSlide): HeroSlideData {
   const tint = SLIDE_TINT_CLASS[slide.tint];
+  const p = slide.product;
+  // Foto propia, o la del producto; sin ninguna, el animalito.
+  const photo = slide.image ?? p?.image ?? null;
+  const primary = p
+    ? { href: productPath(p.slug) as Route, label: slide.primaryLabel ?? "Ver producto" }
+    : {
+        href: (slide.primaryHref ?? "/catalogo") as Route,
+        label: slide.primaryLabel ?? "Ver catálogo",
+      };
   return {
     id: slide.id,
     animal: slide.illustration ? ANIMAL[slide.illustration] : "Total Kids",
     background: tint.background,
     eyebrow: slide.eyebrow,
-    title: slide.title,
-    highlight: slide.highlight,
+    title: slide.title ?? p?.name ?? "",
+    // En una de producto, la tarjeta inclinada lleva el precio.
+    highlight: p ? productPriceLabel(p) : (slide.highlight ?? ""),
+    ...(p?.compareAtPrice != null ? { strike: formatSlidePrice(p.compareAtPrice) } : {}),
     highlightClass: tint.highlight,
-    body: slide.body,
-    primary: { href: slide.primaryHref as Route, label: slide.primaryLabel },
+    body: slide.body ?? p?.summary ?? "",
+    primary,
     ...(slide.secondaryLabel && slide.secondaryHref
       ? { secondary: { href: slide.secondaryHref as Route, label: slide.secondaryLabel } }
       : {}),
     bubble: slide.bubble,
-    ...(slide.image
-      ? { photo: slide.image }
-      : slide.illustration
-        ? { Scene: SCENES[slide.illustration] }
-        : {}),
+    ...(photo ? { photo } : slide.illustration ? { Scene: SCENES[slide.illustration] } : {}),
     sceneLabel: slide.illustration ? SLIDE_ILLUSTRATION_LABEL[slide.illustration] : "",
   };
 }
@@ -173,9 +185,17 @@ function HeroSlide({ slide }: { slide: HeroSlideData }) {
             className={`inline-block -rotate-2 rounded-xl bg-surface px-2 shadow-[0_5px_0_var(--color-ochre)] sm:rounded-2xl sm:px-3 lg:whitespace-nowrap ${slide.highlightClass}`}
           >
             {slide.highlight}
+            {slide.strike ? (
+              <s className="ml-2 align-middle text-[0.45em] font-bold text-text-secondary">
+                <span className="sr-only">Antes: </span>
+                {slide.strike}
+              </s>
+            ) : null}
           </span>
         </h2>
-        <p className="max-w-[520px] text-[17px] text-text-body sm:text-[19px]">{slide.body}</p>
+        {slide.body ? (
+          <p className="max-w-[520px] text-[17px] text-text-body sm:text-[19px]">{slide.body}</p>
+        ) : null}
         <div className="flex flex-wrap gap-3 pt-2">
           <ButtonLink href={slide.primary.href} size="lg">
             {slide.primary.label}

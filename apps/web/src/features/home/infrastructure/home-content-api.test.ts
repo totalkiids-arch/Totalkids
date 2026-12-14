@@ -21,6 +21,7 @@ const slide = {
   tint: "verde",
   illustration: "jirafa",
   image: { url: `${API}/uploads/home/a.webp`, alt: "Sala", width: 800, height: 600 },
+  product: null,
   updatedAt: "2026-12-13T10:00:00.000Z",
 };
 
@@ -52,5 +53,40 @@ describe("home-content-api", () => {
     expect(toHomeContent({ slides: "x" }, API)).toBeNull();
     expect(() => toAdminHome({}, API)).toThrow(PANEL_MESSAGES.unavailable);
     expect(toAdminHome({ items: [slide], showWorkshopMap: true }, API).slides).toHaveLength(1);
+  });
+
+  it("diapositiva de producto: textos null, foto del producto por /uploads", () => {
+    const product = {
+      id: "0195f3a0-0000-7000-8000-0000000000aa",
+      slug: "mesa",
+      name: "Mesa",
+      summary: null,
+      price: 129990,
+      compareAtPrice: null,
+      priceVaries: false,
+      onSale: false,
+      image: { url: `${API}/uploads/products/m.webp`, alt: "Mesa", width: 800, height: 600 },
+      visible: false,
+    };
+    const withProduct = {
+      ...slide,
+      title: null,
+      highlight: null,
+      body: null,
+      primaryLabel: null,
+      primaryHref: null,
+      image: null,
+      product,
+    };
+    const home = toHomeContent({ slides: [withProduct], showWorkshopMap: true }, API);
+    expect(home?.slides[0]).toMatchObject({ title: null, primaryHref: null });
+    expect(home?.slides[0]?.product?.image?.src).toBe("/uploads/products/m.webp");
+    expect(home?.slides[0]?.product?.visible).toBe(false);
+    // Sin `visible` (tienda) cuenta como visible.
+    const { visible: _omit, ...storeProduct } = product;
+    const store = { ...withProduct, product: storeProduct };
+    expect(
+      toHomeContent({ slides: [store], showWorkshopMap: true }, API)?.slides[0]?.product?.visible,
+    ).toBe(true);
   });
 });
