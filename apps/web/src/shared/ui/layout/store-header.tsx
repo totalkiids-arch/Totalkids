@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
@@ -9,7 +10,6 @@ import {
   type HeaderCategory,
 } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
-import { Logo } from "@/shared/ui/brand/logo";
 import { MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon, UsersIcon } from "@/shared/ui/icons";
 
 /** Franja arcoíris superior con los colores del logo. */
@@ -154,8 +154,19 @@ export function StoreHeader({
       <TopBar />
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 sm:gap-x-8 sm:gap-y-4 sm:px-6 sm:py-4">
-          <Link href="/" aria-label="Total Kids, inicio" className="shrink-0 rounded-full">
-            <Logo size="md" preload />
+          {/* Imagen "empresas hermanas" (1200×522, fondo blanco como la cabecera):
+              mismo alto que tenía el logo redondo (64px / 88px), así que 147px / 202px
+              de ancho. `preload` reemplaza a `priority` desde Next 16. */}
+          <Link href="/" aria-label="Total Kids, inicio" className="shrink-0 rounded-lg">
+            <Image
+              src="/brand/empresas-hermanas.webp"
+              width={1200}
+              height={522}
+              alt="Total Kids y Totalmuebles, empresas hermanas"
+              sizes="(min-width: 640px) 202px, 147px"
+              preload
+              className="h-16 w-auto sm:h-[88px]"
+            />
           </Link>
           {search ?? <SearchForm />}
           <HeaderActions cartLink={cartLink} />

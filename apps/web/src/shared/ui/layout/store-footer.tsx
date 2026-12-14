@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { footerCategoryNav, footerHelpNav, type NavItem } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
 import { CookieSettingsButton } from "@/shared/ui/analytics/google-tag-manager";
-import { Logo } from "@/shared/ui/brand/logo";
 import { FacebookLogo, InstagramLogo, WhatsAppLogo } from "@/shared/ui/brand/social-icons";
 import { ClockIcon, MailIcon, PhoneIcon, PinIcon } from "@/shared/ui/icons";
 
@@ -82,7 +81,8 @@ function SocialLinks() {
 }
 
 /**
- * Totalmuebles y Total Kids son empresas hermanas. La imagen tiene fondo
+ * Totalmuebles y Total Kids son empresas hermanas: esta imagen hace de logo
+ * del pie (también reemplaza al logo redondo en la cabecera). Tiene fondo
  * blanco, así que va en una tarjeta blanca para no cortar contra el pie oscuro.
  * Ancho: el de la columna, hasta 336px (en 360px llena la columna sin desbordar).
  */
@@ -98,7 +98,7 @@ function SisterCompanies() {
         src="/brand/empresas-hermanas.webp"
         width={1200}
         height={522}
-        alt="Totalmuebles y Total Kids, empresas hermanas"
+        alt="Total Kids y Totalmuebles, empresas hermanas"
         sizes="(max-width: 384px) calc(100vw - 48px), 320px"
         className="h-auto w-full"
       />
@@ -171,10 +171,9 @@ export function StoreFooter() {
     <footer className="on-dark bg-brand-navy text-on-dark">
       <div className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-8 px-4 pt-14 pb-10 sm:px-6">
         <div className="flex flex-col gap-3.5">
-          <Logo size="footer" />
+          <SisterCompanies />
           <p className="text-[15px]">{site.description}</p>
           <SocialLinks />
-          <SisterCompanies />
         </div>
         <LinkColumn title="Categorías" items={footerCategoryNav} />
         <LinkColumn title="Ayuda" items={footerHelpNav} />
