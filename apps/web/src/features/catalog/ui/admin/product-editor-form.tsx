@@ -225,6 +225,7 @@ export function ProductEditorForm({
                     name="optionName"
                     defaultValue={values.optionName}
                     placeholder="Tamaño, Color…"
+                    hint="Si escribes «Color», la tienda muestra cada color con su muestra. Hasta 5 colores por producto."
                     error={errors.optionName}
                   />
                 </Slot>
@@ -449,7 +450,11 @@ export function ProductEditorForm({
               productId={productId}
               images={values.images}
               colors={zoneColors(values.variants.map((v) => v.option))}
+              variants={values.variants
+                .filter((v) => !isNewVariantId(v.id))
+                .map((v) => ({ id: v.id, label: v.option.trim() || v.sku }))}
               newImageAlt={values.newImageAlt}
+              newImageVariant={values.newImageVariant}
               errors={errors}
             />
           </AdminPanel>

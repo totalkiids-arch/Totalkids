@@ -96,6 +96,14 @@ const WORKS_PATHS = [
   "/admin/works/{id}/photos/order",
   "/admin/works/{id}/photos/{photoId}",
 ];
+/** Portada editable: lectura pública y panel solo para el Administrador. */
+const HOME_PATHS = [
+  "/home-content",
+  "/admin/home-slides",
+  "/admin/home-slides/{id}",
+  "/admin/home-slides/{id}/image",
+  "/admin/home-settings",
+];
 /** Paths ya implementados; todo lo demás debe estar marcado como pendiente. */
 const IMPLEMENTED = new Set([
   // LN-02
@@ -140,6 +148,8 @@ const IMPLEMENTED = new Set([
   ...MONITORING_PATHS,
   // Trabajos realizados
   ...WORKS_PATHS,
+  // Portada editable
+  ...HOME_PATHS,
   // Catálogo externo Línea JUNJI
   ...EXTERNAL_CATALOG_PATHS,
 ]);
@@ -237,6 +247,7 @@ describe("contrato OpenAPI", () => {
     expect(multipart.sort()).toEqual([
       "POST /admin/products/{id}/images",
       "POST /admin/works/{id}/photos",
+      "PUT /admin/home-slides/{id}/image",
       "PUT /admin/products/{id}/images/{imageId}/mask",
     ]);
   });

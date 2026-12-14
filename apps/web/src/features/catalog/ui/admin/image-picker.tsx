@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useState } from "react";
 
 import { AdminMuted } from "@/shared/ui/admin/panel";
-import { TextField } from "@/shared/ui/form";
+import { SelectField, TextField } from "@/shared/ui/form";
 
 import {
   IMAGE_ALT_MAX,
@@ -27,7 +27,9 @@ export function ImagePicker({
   productId,
   images,
   colors,
+  variants = [],
   newImageAlt,
+  newImageVariant = "",
   errors,
 }: {
   /** Vacío al crear: la zona de color se marca después de guardar el producto. */
@@ -39,11 +41,19 @@ export function ImagePicker({
     height: number | null;
     alt: string;
     maskSrc: string | null;
+    variantId: string | null;
   }[];
   /** Colores para la vista previa de la zona de color. */
   colors: readonly ZoneColor[];
+  /**
+   * Variantes ya guardadas (p. ej. los colores). Con dos o más, cada foto se
+   * puede asociar a una: en la tienda, al elegir ese color se muestra su foto.
+   */
+  variants?: readonly VariantChoice[];
   /** Alt de la imagen nueva devuelto por el servidor (si hubo errores). */
   newImageAlt: string;
+  /** Variante de la imagen nueva devuelta por el servidor (si hubo errores). */
+  newImageVariant?: string;
   errors: FieldErrors;
 }) {
   const inputId = useId();
@@ -79,6 +89,14 @@ export function ImagePicker({
                   error={errors[`images.${index}.alt`]}
                 />
               </div>
+              {variants.length > 1 ? (
+                <VariantSelect
+                  label={`¿De qué variante es la foto ${index + 1}?`}
+                  name="image_variant"
+                  value={image.variantId ?? ""}
+                  variants={variants}
+                />
+              ) : null}
               {productId ? (
                 <ColorZoneEditor productId={productId} image={image} colors={colors} />
               ) : null}
@@ -145,6 +163,49 @@ export function ImagePicker({
           error={errors["newImage.alt"]}
         />
       </div>
+      {variants.length > 1 ? (
+        <VariantSelect
+          label="¿De qué variante es la imagen nueva?"
+          name="new_image_variant"
+          value={newImageVariant}
+          variants={variants}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** Variante guardada a la que se puede asociar una foto. */
+export interface VariantChoice {
+  id: string;
+  label: string;
+}
+
+/**
+ * Asocia una foto a una variante (p. ej. «Rojo»): en la tienda, al elegir ese
+ * color se muestra esta foto. «Todas» = foto general del producto.
+ */
+function VariantSelect({
+  label,
+  name,
+  value,
+  variants,
+}: {
+  label: string;
+  name: string;
+  value: string;
+  variants: readonly VariantChoice[];
+}) {
+  return (
+    <SelectField
+      label={label}
+      name={name}
+      defaultValue={value}
+      options={[
+        { value: "", label: "Todas las variantes (foto general)" },
+        ...variants.map((v) => ({ value: v.id, label: v.label })),
+      ]}
+      hint="En la tienda, al elegir esa variante se muestra esta foto. Las variantes nuevas aparecen aquí después de guardar."
+    />
   );
 }

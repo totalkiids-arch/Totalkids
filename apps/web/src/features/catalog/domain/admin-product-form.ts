@@ -65,9 +65,13 @@ export interface ProductFormValues {
     alt: string;
     /** Zona de color marcada; null = no se pinta. */
     maskSrc: string | null;
+    /** Variante de la foto (id guardado); null = foto general. */
+    variantId: string | null;
   }[];
   /** Texto alternativo de la imagen nueva (el archivo hay que volver a elegirlo si hubo errores). */
   newImageAlt: string;
+  /** Variante de la imagen nueva (id guardado); vacío = foto general. */
+  newImageVariant: string;
 }
 
 /** Texto a número: vacío o con separadores ("12.990", "12,5") no es un entero válido. */
@@ -87,6 +91,12 @@ function parseOptionalAmount(text: string): number | null {
 /** Opcional: vacío = null (el valor general). */
 function parseOptional(text: string): number | null {
   return text.trim() === "" ? null : parseAmount(text);
+}
+
+/** Solo una variante ya guardada de este producto; si no (o vacío), foto general. */
+function savedVariant(values: ProductFormValues, id: string | null): string | null {
+  if (!id || isNewVariantId(id)) return null;
+  return values.variants.some((v) => v.id === id) ? id : null;
 }
 
 const LEVEL_IDS: readonly string[] = LEVELS.map((l) => l.id);
@@ -124,7 +134,14 @@ export function toProductDraft(
     beeswaxFinish: values.beeswaxFinish,
     publish: values.publish,
     imageAlts: values.images.map((image) => image.alt.trim()),
-    newImage: newImage ? { ...newImage, alt: values.newImageAlt.trim() } : null,
+    imageVariants: values.images.map((image) => savedVariant(values, image.variantId)),
+    newImage: newImage
+      ? {
+          ...newImage,
+          alt: values.newImageAlt.trim(),
+          variantId: savedVariant(values, values.newImageVariant),
+        }
+      : null,
   };
 }
 
@@ -177,6 +194,7 @@ export function productToFormValues(
     status: product.status,
     images: product.images.map((image) => ({ ...image })),
     newImageAlt: "",
+    newImageVariant: "",
   };
 }
 
@@ -204,6 +222,7 @@ export function emptyProductFormValues(
     status: null,
     images: [],
     newImageAlt: "",
+    newImageVariant: "",
   };
 }
 

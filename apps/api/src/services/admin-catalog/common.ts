@@ -22,6 +22,23 @@ export function isUniqueViolation(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 }
 
+/** Variantes de color por producto: como máximo 5 colores. */
+export const MAX_COLOR_VARIANTS = 5;
+
+/**
+ * ¿Lo que se elige entre variantes es el color? (Color, Colores, Terminación,
+ * «Tamaño y color»…). Mismo criterio que la ficha de la tienda.
+ */
+export function isColorOptionName(optionName: string | null): boolean {
+  if (!optionName) return false;
+  return optionName
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .some((word) => /^(color|colores|terminacion|terminaciones|acabado|acabados)$/.test(word));
+}
+
 /** Disponible = físico − reservado, nunca negativo (RN-03). */
 export function available(variant: { stockPhysical: number; stockReserved: number }): number {
   return Math.max(0, variant.stockPhysical - variant.stockReserved);

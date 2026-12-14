@@ -122,11 +122,17 @@ export const apiAdminCatalog: AdminCatalog = {
     const later = async (): Promise<FieldErrors | null> => {
       for (const [index, image] of (current?.images ?? []).entries()) {
         const alt = draft.imageAlts[index];
-        if (alt === undefined || alt === image.alt) continue;
+        const variantId = draft.imageVariants[index];
+        const altChanged = alt !== undefined && alt !== image.alt;
+        const variantChanged = variantId !== undefined && variantId !== image.variantId;
+        if (!altChanged && !variantChanged) continue;
         try {
           await panelSend(`/admin/products/${enc(productId)}/images/${enc(image.id)}`, {
             method: "PATCH",
-            body: { alt },
+            body: {
+              ...(altChanged ? { alt } : {}),
+              ...(variantChanged ? { variantId } : {}),
+            },
           });
         } catch (error) {
           const errors = businessErrors(error);
@@ -137,6 +143,7 @@ export const apiAdminCatalog: AdminCatalog = {
         const form = new FormData();
         form.set("file", image.file, image.name);
         form.set("alt", image.alt);
+        if (draft.newImage?.variantId) form.set("variantId", draft.newImage.variantId);
         try {
           await panelSendForm(`/admin/products/${enc(productId)}/images`, form);
         } catch (error) {

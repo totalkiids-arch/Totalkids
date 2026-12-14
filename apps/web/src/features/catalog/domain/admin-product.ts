@@ -14,6 +14,7 @@
  */
 import type { CategoryColor } from "@/shared/config/routes";
 
+import { isColorOption, MAX_COLOR_VARIANTS } from "./color-swatch";
 import { LOW_STOCK_THRESHOLD } from "./product-detail";
 
 /** Borrador (nunca publicado), publicado o desactivado. */
@@ -50,6 +51,8 @@ export interface AdminImage {
   alt: string;
   /** Zona de color marcada (PNG); null = la tienda no pinta esta foto. */
   maskSrc: string | null;
+  /** Variante de la foto (p. ej. la mesa en rojo); null = foto general. */
+  variantId: string | null;
 }
 
 /** Extra que la tienda puede ofrecer en un producto (armado, personalización…). */
@@ -375,8 +378,10 @@ export interface ProductDraft {
   publish: boolean;
   /** Texto alternativo de las fotos actuales, en orden. */
   imageAlts: readonly string[];
+  /** Variante de cada foto actual (mismo orden); null = foto general. */
+  imageVariants: readonly (string | null)[];
   /** Imagen nueva elegida (se sube después de guardar). */
-  newImage: { type: string; size: number; alt: string } | null;
+  newImage: { type: string; size: number; alt: string; variantId: string | null } | null;
 }
 
 export interface ProductDraftContext {
@@ -426,6 +431,12 @@ export function validateProductDraft(
 
   // Variantes e inventario
   if (draft.variants.length === 0) set("variants", "Agrega al menos una variante.");
+  if (isColorOption(draft.optionName) && draft.variants.length > MAX_COLOR_VARIANTS) {
+    set(
+      "variants",
+      `Un producto admite hasta ${String(MAX_COLOR_VARIANTS)} colores. Quita las variantes de más.`,
+    );
+  }
   if (draft.variants.length > 1) {
     set(
       "optionName",

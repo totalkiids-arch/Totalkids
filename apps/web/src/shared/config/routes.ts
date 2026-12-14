@@ -260,6 +260,14 @@ export const adminNav = [
     keywords: ["entregas", "fotos de clientes", "galería"],
   },
   {
+    href: "/admin/portada",
+    label: "Portada",
+    group: "Tienda online",
+    icon: "image",
+    section: "portada",
+    keywords: ["carrusel", "banner principal", "inicio", "mapa del taller", "diapositivas"],
+  },
+  {
     href: "/admin/cupones",
     label: "Cupones",
     group: "Tienda online",

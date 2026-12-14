@@ -32,8 +32,8 @@ export interface ImageStorage {
   keyFromUrl(url: string): string | null;
 }
 
-/** Carpetas del almacenamiento: fotos del catálogo y de los trabajos realizados. */
-export type ImageFolder = "products" | "works";
+/** Carpetas del almacenamiento: fotos del catálogo, de los trabajos realizados y de la portada. */
+export type ImageFolder = "products" | "works" | "home";
 
 export interface StoredImage {
   /** Identificador dentro del almacenamiento ("products/<uuid>.webp", "works/<uuid>.jpg"). */

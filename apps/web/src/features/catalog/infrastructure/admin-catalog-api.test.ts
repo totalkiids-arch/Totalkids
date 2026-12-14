@@ -316,6 +316,7 @@ const draft: ProductDraft = {
   beeswaxFinish: true,
   publish: true,
   imageAlts: [],
+  imageVariants: [],
   newImage: null,
 };
 

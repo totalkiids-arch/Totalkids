@@ -31,6 +31,7 @@ export const ADMIN_SECTIONS = [
   "despacho",
   "compras",
   "trabajos",
+  "portada",
   "solicitudes",
   "suscriptores",
   "correos",
