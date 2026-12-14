@@ -24,6 +24,19 @@ export const SLIDE_LIMITS = {
 } as const;
 export const SLIDE_ORDER_MAX = 99;
 
+/** Diapositivas de producto visibles a la vez. */
+export const PRODUCT_SLIDES_MAX = 3;
+
+/** Textos que una diapositiva de eslogan necesita y una de producto puede dejar vacíos. */
+export const SLOGAN_TEXTS = {
+  title: "Escribe el título.",
+  highlight: "Escribe el texto destacado.",
+  body: "Escribe el texto de la diapositiva.",
+  primaryLabel: "Escribe el texto del botón principal.",
+  primaryHref: "Escribe el destino, por ejemplo /catalogo.",
+} as const;
+export type SloganText = keyof typeof SLOGAN_TEXTS;
+
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 const required = (field: string, max: number) =>
@@ -73,6 +86,7 @@ const optionalHref = z
   .refine((v) => v === null || isInternalPath(v), INTERNAL_HREF_MESSAGE);
 
 const slideFields = {
+  productId: z.uuid("Elige un producto de la lista.").nullable(),
   eyebrow: required("la etiqueta superior", SLIDE_LIMITS.eyebrow),
   title: required("el título", SLIDE_LIMITS.title),
   highlight: required("el texto destacado", SLIDE_LIMITS.highlight),
@@ -116,9 +130,28 @@ function secondaryPair<T extends { secondaryLabel?: string | null; secondaryHref
   }
 }
 
+/** Sin producto, la diapositiva de eslogan lleva todos sus textos. */
+function sloganTexts<T extends { productId: string | null } & Record<SloganText, string | null>>(
+  value: T,
+  ctx: z.RefinementCtx,
+) {
+  if (value.productId !== null) return;
+  for (const key of Object.keys(SLOGAN_TEXTS) as SloganText[]) {
+    if (value[key] === null) {
+      ctx.addIssue({ code: "custom", path: [key], message: SLOGAN_TEXTS[key] });
+    }
+  }
+}
+
 export const createSlideBody = z
   .strictObject({
     ...slideFields,
+    productId: slideFields.productId.optional().default(null),
+    title: slideFields.title.nullable().optional().default(null),
+    highlight: slideFields.highlight.nullable().optional().default(null),
+    body: slideFields.body.nullable().optional().default(null),
+    primaryLabel: slideFields.primaryLabel.nullable().optional().default(null),
+    primaryHref: slideFields.primaryHref.nullable().optional().default(null),
     secondaryLabel: slideFields.secondaryLabel.optional().default(null),
     secondaryHref: slideFields.secondaryHref.optional().default(null),
     bubble: slideFields.bubble.optional().default(null),
@@ -127,17 +160,19 @@ export const createSlideBody = z
     sortOrder: slideFields.sortOrder.optional(),
     active: slideFields.active.optional().default(true),
   })
-  .superRefine(secondaryPair);
+  .superRefine(secondaryPair)
+  .superRefine(sloganTexts);
 export type CreateSlideInput = z.output<typeof createSlideBody>;
 
 export const updateSlideBody = z
   .strictObject({
+    productId: slideFields.productId.optional(),
     eyebrow: slideFields.eyebrow.optional(),
-    title: slideFields.title.optional(),
-    highlight: slideFields.highlight.optional(),
-    body: slideFields.body.optional(),
-    primaryLabel: slideFields.primaryLabel.optional(),
-    primaryHref: slideFields.primaryHref.optional(),
+    title: slideFields.title.nullable().optional(),
+    highlight: slideFields.highlight.nullable().optional(),
+    body: slideFields.body.nullable().optional(),
+    primaryLabel: slideFields.primaryLabel.nullable().optional(),
+    primaryHref: slideFields.primaryHref.nullable().optional(),
     secondaryLabel: slideFields.secondaryLabel.optional(),
     secondaryHref: slideFields.secondaryHref.optional(),
     bubble: slideFields.bubble.optional(),

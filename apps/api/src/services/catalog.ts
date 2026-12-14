@@ -265,7 +265,7 @@ const ORDER_BY: Record<Exclude<CatalogSort, "relevance">, Prisma.Sql> = {
   newest: Prisma.sql`p."published_at" DESC`,
 };
 
-const summaryInclude = {
+export const summaryInclude = {
   category: true,
   additionalCategories: {
     where: { category: { active: true } },
@@ -275,7 +275,7 @@ const summaryInclude = {
   variants: { where: { active: true }, orderBy: [{ sortOrder: "asc" }, { sku: "asc" }] },
 } satisfies Prisma.ProductInclude;
 
-type SummaryRow = Prisma.ProductGetPayload<{ include: typeof summaryInclude }>;
+export type SummaryRow = Prisma.ProductGetPayload<{ include: typeof summaryInclude }>;
 
 const available = (v: { stockPhysical: number; stockReserved: number }) =>
   Math.max(0, v.stockPhysical - v.stockReserved);
@@ -289,7 +289,7 @@ function toImage(image: {
   return { url: image.url, alt: image.alt, width: image.width, height: image.height };
 }
 
-function toSummary(product: SummaryRow): ProductSummaryDto {
+export function toSummary(product: SummaryRow): ProductSummaryDto {
   const priced = product.variants
     .filter((v) => v.price !== null)
     .sort((a, b) => (a.price ?? 0) - (b.price ?? 0));

@@ -183,6 +183,8 @@ model Product {
   externalSources      ExternalProduct[]
   images               ProductImage[]
   extras               ProductExtra[]
+  /// Diapositivas de la portada que muestran este producto.
+  homeSlides           HomeSlide[]
 
   @@index([categoryId, status])
   @@index([status, publishedAt])
@@ -445,13 +447,16 @@ model HomeSlide {
   sortOrder      Int      @default(1) @map("sort_order")
   active         Boolean  @default(true)
   eyebrow        String   @db.VarChar(60)
-  title          String   @db.VarChar(60)
-  /// Palabras destacadas en la tarjeta blanca inclinada («aprender jugando»).
-  highlight      String   @db.VarChar(40)
-  body           String   @db.VarChar(300)
-  primaryLabel   String   @map("primary_label") @db.VarChar(40)
-  /// Ruta interna de la tienda ("/catalogo/mesas").
-  primaryHref    String   @map("primary_href") @db.VarChar(200)
+  /// Producto vinculado: la diapositiva muestra su nombre, resumen, precio y foto.
+  /// Con producto, los textos vacíos (null) usan los del producto.
+  productId      String?  @map("product_id") @db.Uuid
+  title          String?  @db.VarChar(60)
+  /// Palabras destacadas en la tarjeta blanca inclinada («aprender jugando»). Con producto va el precio.
+  highlight      String?  @db.VarChar(40)
+  body           String?  @db.VarChar(300)
+  primaryLabel   String?  @map("primary_label") @db.VarChar(40)
+  /// Ruta interna de la tienda ("/catalogo/mesas"). Con producto se ignora: va a su ficha.
+  primaryHref    String?  @map("primary_href") @db.VarChar(200)
   secondaryLabel String?  @map("secondary_label") @db.VarChar(40)
   secondaryHref  String?  @map("secondary_href") @db.VarChar(200)
   /// Globo de diálogo junto a la imagen; null = sin globo.
@@ -467,7 +472,10 @@ model HomeSlide {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  product Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+
   @@index([active, sortOrder])
+  @@index([productId])
   @@map("home_slides")
 }
 

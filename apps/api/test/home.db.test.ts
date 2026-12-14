@@ -69,6 +69,33 @@ describe.skipIf(!url)(
       });
     }
 
+    async function product(db: PrismaClient, slug: string, status: "active" | "draft" = "active") {
+      const category = await db.category.upsert({
+        where: { slug: "hs-mesas" },
+        create: { slug: "hs-mesas", name: "Mesas (portada)" },
+        update: {},
+      });
+      const row = await db.product.create({
+        data: {
+          categoryId: category.id,
+          name: `Mesa ${slug}`,
+          slug,
+          summary: `Resumen ${slug}`,
+          status,
+          publishedAt: status === "active" ? new Date("2026-01-01") : null,
+        },
+      });
+      await db.productVariant.createMany({
+        data: [
+          { productId: row.id, sku: `${slug}-1`, price: 129_990 },
+          { productId: row.id, sku: `${slug}-2`, price: 149_990 },
+        ],
+      });
+      return row;
+    }
+
+    const PRODUCT_SLIDE = { eyebrow: "Nuevo" };
+
     it("solo el Administrador; el Operador recibe 403", async () => {
       const app = buildTestApp({ prisma, imageStorage: storage });
       expect((await request(app).get(api("/admin/home-slides"))).status).toBe(401);
@@ -156,6 +183,111 @@ describe.skipIf(!url)(
               .set(h)
           ).status,
         ).toBe(404);
+      });
+    });
+
+    it("diapositiva de producto: sin textos usa los del producto; la tienda la ve", async () => {
+      await scenario(async ({ db, app, h }) => {
+        const p = await product(db, "hs-mesa-1");
+        const created = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...PRODUCT_SLIDE, productId: p.id });
+        expect(created.status).toBe(201);
+        expect(created.body).toMatchObject({
+          title: null,
+          highlight: null,
+          body: null,
+          primaryLabel: null,
+          primaryHref: null,
+          product: {
+            id: p.id,
+            slug: "hs-mesa-1",
+            name: "Mesa hs-mesa-1",
+            summary: "Resumen hs-mesa-1",
+            price: 129_990,
+            priceVaries: true,
+            visible: true,
+          },
+        });
+
+        const pub = await request(app).get(api("/home-content"));
+        expect(pub.body.slides).toHaveLength(1);
+        expect(pub.body.slides[0].product).toMatchObject({ slug: "hs-mesa-1", price: 129_990 });
+        expect(pub.body.slides[0].product.visible).toBeUndefined();
+
+        const missing = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...PRODUCT_SLIDE, productId: "0195f3a0-0000-7000-8000-000000000099" });
+        expect(missing.status).toBe(422);
+        expect(issueAt(missing.body, "productId")).toBe("Ese producto no existe.");
+
+        const slogan = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...SLIDE, title: null });
+        expect(slogan.status).toBe(422);
+        expect(issueAt(slogan.body, "title")).toBe("Escribe el título.");
+      });
+    });
+
+    it("máximo 3 de producto visibles; oculta se acepta y no se puede activar una 4.ª", async () => {
+      await scenario(async ({ db, app, h }) => {
+        for (const n of [1, 2, 3]) {
+          const p = await product(db, `hs-lim-${String(n)}`);
+          const ok = await request(app)
+            .post(api("/admin/home-slides"))
+            .set(h)
+            .send({ ...PRODUCT_SLIDE, productId: p.id });
+          expect(ok.status).toBe(201);
+        }
+        const fourth = await product(db, "hs-lim-4");
+        const over = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...PRODUCT_SLIDE, productId: fourth.id });
+        expect(over.status).toBe(422);
+        expect(issueAt(over.body, "form")).toContain("hasta 3 diapositivas de producto");
+
+        const hidden = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...PRODUCT_SLIDE, productId: fourth.id, active: false });
+        expect(hidden.status).toBe(201);
+        const activate = await request(app)
+          .patch(api(`/admin/home-slides/${String(hidden.body.id)}`))
+          .set(h)
+          .send({ active: true });
+        expect(activate.status).toBe(422);
+
+        // Una de eslogan no cuenta para el límite.
+        const slogan = await request(app).post(api("/admin/home-slides")).set(h).send(SLIDE);
+        expect(slogan.status).toBe(201);
+      });
+    });
+
+    it("producto no visible: la tienda omite la diapositiva y el panel la marca", async () => {
+      await scenario(async ({ db, app, h }) => {
+        const draft = await product(db, "hs-borrador", "draft");
+        const created = await request(app)
+          .post(api("/admin/home-slides"))
+          .set(h)
+          .send({ ...PRODUCT_SLIDE, productId: draft.id, title: "Muy pronto" });
+        expect(created.status).toBe(201);
+        expect(created.body).toMatchObject({ title: "Muy pronto", product: { visible: false } });
+        expect((await request(app).get(api("/home-content"))).body.slides).toHaveLength(0);
+
+        const list = await request(app).get(api("/admin/home-slides")).set(h);
+        expect(list.body.items[0].product.visible).toBe(false);
+
+        // Quitar el producto exige los textos de eslogan.
+        const unlink = await request(app)
+          .patch(api(`/admin/home-slides/${String(created.body.id)}`))
+          .set(h)
+          .send({ productId: null });
+        expect(unlink.status).toBe(422);
+        expect(issueAt(unlink.body, "highlight")).toBe("Escribe el texto destacado.");
       });
     });
 
