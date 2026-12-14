@@ -1093,7 +1093,8 @@ paths:
       description: |
         Diapositivas activas por orden (hasta 10) y `showWorkshopMap`, ambas
         editables en la sección «Portada» del panel. Sin diapositivas, la tienda
-        usa las suyas por defecto. Sin sesión.
+        usa las suyas por defecto. `clients` trae los logos activos de
+        «Nuestros clientes». Sin sesión.
       tags: [Tienda]
       security: []
       responses:
@@ -1103,10 +1104,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [slides, showWorkshopMap]
+                required: [slides, showWorkshopMap, clients]
                 properties:
                   slides: { type: array, items: { $ref: "#/components/schemas/HomeSlide" } }
                   showWorkshopMap: { type: boolean }
+                  clients:
+                    type: array
+                    description: Logos activos de «Nuestros clientes», por orden.
+                    items: { $ref: "#/components/schemas/ClientLogo" }
 
   /works:
     get:
@@ -2455,6 +2460,142 @@ paths:
                   showWorkshopMap: { type: boolean }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/client-logos:
+    get:
+      operationId: adminListClientLogos
+      summary: Logos de «Nuestros clientes»
+      description: Todos, también los ocultos, por orden. La tienda muestra los activos en `GET /home-content`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Logos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ClientLogo" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: adminCreateClientLogo
+      summary: Agregar un cliente con su logo (multipart)
+      description: |
+        JPG, PNG o WebP verificados por sus bytes iniciales, máximo 2 MB (413).
+        Queda visible y al final. Hasta 60 logos (422 en `form`). Auditoría `client_logo.created`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, name]
+              properties:
+                file: { type: string, format: binary, description: JPG, PNG o WebP de hasta 2 MB }
+                name:
+                  type: string
+                  maxLength: 120
+                  description: Nombre de la institución (también es el texto alternativo)
+      responses:
+        "201":
+          description: Cliente agregado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientLogo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/client-logos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: adminUpdateClientLogo
+      summary: Editar el nombre, el orden o la visibilidad de un cliente
+      description: Solo los campos enviados. Auditoría `client_logo.updated`, o `client_logo.activated` / `client_logo.deactivated` si solo cambia `active`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                sortOrder: { type: integer, minimum: 1, maximum: 999 }
+                active: { type: boolean }
+            example: { active: false }
+      responses:
+        "200":
+          description: Cliente guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientLogo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminDeleteClientLogo
+      summary: Eliminar un cliente
+      description: Borra también su logo del almacenamiento. Auditoría `client_logo.deleted`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "204": { description: Eliminado }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/client-logos/{id}/image:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: adminSetClientLogoImage
+      summary: Reemplazar el logo de un cliente (multipart)
+      description: |
+        JPG, PNG o WebP verificados por sus bytes iniciales, máximo 2 MB (413).
+        El anterior se borra. Auditoría `client_logo.image_saved`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: JPG, PNG o WebP de hasta 2 MB }
+      responses:
+        "200":
+          description: Logo guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientLogo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/works:
@@ -5462,6 +5603,26 @@ components:
         visible:
           type: boolean
           description: Solo en /admin/home-slides. false = la tienda no muestra la diapositiva.
+    ClientLogo:
+      type: object
+      description: Logo de una institución cliente («Nuestros clientes»).
+      required: [id, name, sortOrder, active, image, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Nombre de la institución }
+        sortOrder: { type: integer, minimum: 1, maximum: 999 }
+        active: { type: boolean }
+        image:
+          type: object
+          required: [url, alt, width, height]
+          properties:
+            url:
+              type: string
+              description: URL del almacenamiento, o ruta de la tienda («/clientes/…») para los logos de origen
+            alt: { type: string, description: Igual al nombre }
+            width: { type: [integer, "null"] }
+            height: { type: [integer, "null"] }
+        updatedAt: { type: string, format: date-time }
     HomeSlideInput:
       type: object
       additionalProperties: false

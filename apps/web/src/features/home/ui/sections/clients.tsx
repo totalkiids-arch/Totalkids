@@ -1,35 +1,26 @@
-import { LogoSlider, type LogoItem } from "@/shared/ui/logo-slider";
+import { LogoSlider } from "@/shared/ui/logo-slider";
 
-import angol from "../../assets/clientes/angol.webp";
-import curarrehue from "../../assets/clientes/curarrehue.webp";
-import loncoche from "../../assets/clientes/loncoche.webp";
-import nuevaImperial from "../../assets/clientes/nueva-imperial.webp";
-import perquenco from "../../assets/clientes/perquenco.webp";
-import temucoMunicipioCiudadano from "../../assets/clientes/temuco-municipio-ciudadano.webp";
-import temuco from "../../assets/clientes/temuco.webp";
-import traiguen from "../../assets/clientes/traiguen.webp";
-import ufro from "../../assets/clientes/ufro.webp";
+import { DEFAULT_CLIENT_LOGOS, type ClientLogo } from "../../domain/client-logo";
 
-/** Instituciones que han comprado a Total Kids (logos tomados de totalmuebles.cl). */
-const CLIENTS: readonly LogoItem[] = [
-  { src: temucoMunicipioCiudadano, alt: "Temuco, Municipio Ciudadano" },
-  { src: nuevaImperial, alt: "Municipalidad de Nueva Imperial" },
-  { src: temuco, alt: "Municipalidad de Temuco" },
-  { src: curarrehue, alt: "Municipalidad de Curarrehue" },
-  { src: traiguen, alt: "Municipalidad de Traiguén" },
-  { src: loncoche, alt: "Municipalidad de Loncoche" },
-  { src: angol, alt: "Ilustre Municipalidad de Angol" },
-  { src: perquenco, alt: "Municipalidad de Perquenco" },
-  { src: ufro, alt: "Universidad de La Frontera" },
-];
-
-/** Carrusel de logos de los clientes, sin título (lo usan el inicio y /nosotros). */
-export function ClientLogos() {
-  return <LogoSlider label="Instituciones que confían en Total Kids" logos={CLIENTS} />;
+/**
+ * Carrusel de logos de los clientes, sin título (lo usan el inicio y /nosotros).
+ * `clients` viene del panel (Portada); null = la API no respondió y se muestran
+ * los de siempre. Sin logos visibles no se muestra nada.
+ */
+export function ClientLogos({ clients }: { clients: readonly ClientLogo[] | null }) {
+  const logos = (clients ?? DEFAULT_CLIENT_LOGOS).map((c) => ({
+    src: c.image.src,
+    alt: c.name,
+    width: c.image.width,
+    height: c.image.height,
+  }));
+  if (logos.length === 0) return null;
+  return <LogoSlider label="Instituciones que confían en Total Kids" logos={logos} />;
 }
 
 /** Nuestros clientes: carrusel de instituciones que compran a Total Kids. */
-export function Clients() {
+export function Clients({ clients }: { clients: readonly ClientLogo[] | null }) {
+  if (clients?.length === 0) return null;
   return (
     <section aria-labelledby="clientes" className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
       <div className="flex flex-col gap-8 rounded-[28px] bg-surface px-6 py-8 shadow-[0_2px_0_var(--color-border)] sm:rounded-[40px] sm:px-12 sm:py-10">
@@ -39,7 +30,7 @@ export function Clients() {
         >
           Nuestros clientes
         </h2>
-        <ClientLogos />
+        <ClientLogos clients={clients} />
       </div>
     </section>
   );

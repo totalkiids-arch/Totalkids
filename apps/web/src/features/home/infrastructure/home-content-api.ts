@@ -3,10 +3,12 @@ import { z } from "zod";
 import { unavailableError } from "@/shared/lib/panel-errors";
 
 import type { ProductOption } from "../application/ports";
+import type { ClientLogo } from "../domain/client-logo";
 import {
   isInternalPath,
   SLIDE_ILLUSTRATIONS,
   SLIDE_TINTS,
+  type AdminHomeContent,
   type HomeContent,
   type HomeSlide,
 } from "../domain/home-slide";
@@ -110,7 +112,37 @@ function toSlide(s: z.infer<typeof ApiSlide>, apiUrl: string): HomeSlide {
   };
 }
 
-const ApiHome = z.object({ slides: z.array(ApiSlide), showWorkshopMap: z.boolean() });
+const ApiClient = z.object({
+  id: z.string(),
+  name: z.string(),
+  sortOrder: z.number().int(),
+  active: z.boolean(),
+  image: z.object({ url: z.string(), width: nullableInt, height: nullableInt }),
+});
+
+function toClient(c: z.infer<typeof ApiClient>, apiUrl: string): ClientLogo {
+  return {
+    id: c.id,
+    name: c.name,
+    sortOrder: c.sortOrder,
+    active: c.active,
+    image: { src: uploadSrc(c.image.url, apiUrl), width: c.image.width, height: c.image.height },
+  };
+}
+
+/** Logos de clientes; uno que no se entiende se omite sin tumbar el resto. */
+function toClients(items: unknown[], apiUrl: string): ClientLogo[] {
+  return items.flatMap((item) => {
+    const parsed = ApiClient.safeParse(item);
+    return parsed.success ? [toClient(parsed.data, apiUrl)] : [];
+  });
+}
+
+const ApiHome = z.object({
+  slides: z.array(ApiSlide),
+  showWorkshopMap: z.boolean(),
+  clients: z.array(z.unknown()).optional(),
+});
 
 /** Tienda: null si la respuesta no se entiende (se usan las diapositivas por defecto). */
 export function toHomeContent(body: unknown, apiUrl: string): HomeContent | null {
@@ -119,13 +151,21 @@ export function toHomeContent(body: unknown, apiUrl: string): HomeContent | null
   return {
     slides: parsed.data.slides.map((s) => toSlide(s, apiUrl)),
     showWorkshopMap: parsed.data.showWorkshopMap,
+    clients: parsed.data.clients ? toClients(parsed.data.clients, apiUrl) : null,
   };
+}
+
+/** Panel: GET /admin/client-logos; un cuerpo inesperado cuenta como API no disponible. */
+export function toAdminClients(body: unknown, apiUrl: string): ClientLogo[] {
+  const parsed = z.object({ items: z.array(ApiClient) }).safeParse(body);
+  if (!parsed.success) throw unavailableError(parsed.error);
+  return parsed.data.items.map((c) => toClient(c, apiUrl));
 }
 
 const ApiAdminHome = z.object({ items: z.array(ApiSlide), showWorkshopMap: z.boolean() });
 
 /** Panel: un cuerpo inesperado cuenta como API no disponible. */
-export function toAdminHome(body: unknown, apiUrl: string): HomeContent {
+export function toAdminHome(body: unknown, apiUrl: string): AdminHomeContent {
   const parsed = ApiAdminHome.safeParse(body);
   if (!parsed.success) throw unavailableError(parsed.error);
   return {

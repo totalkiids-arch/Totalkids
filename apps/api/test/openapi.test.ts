@@ -103,6 +103,9 @@ const HOME_PATHS = [
   "/admin/home-slides/{id}",
   "/admin/home-slides/{id}/image",
   "/admin/home-settings",
+  "/admin/client-logos",
+  "/admin/client-logos/{id}",
+  "/admin/client-logos/{id}/image",
 ];
 /** Paths ya implementados; todo lo demás debe estar marcado como pendiente. */
 const IMPLEMENTED = new Set([
@@ -245,8 +248,10 @@ describe("contrato OpenAPI", () => {
       .filter(({ op }) => JSON.stringify(op.requestBody ?? {}).includes("multipart/form-data"))
       .map(({ path, method }) => `${method.toUpperCase()} ${path}`);
     expect(multipart.sort()).toEqual([
+      "POST /admin/client-logos",
       "POST /admin/products/{id}/images",
       "POST /admin/works/{id}/photos",
+      "PUT /admin/client-logos/{id}/image",
       "PUT /admin/home-slides/{id}/image",
       "PUT /admin/products/{id}/images/{imageId}/mask",
     ]);

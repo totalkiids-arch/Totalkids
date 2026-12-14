@@ -201,3 +201,36 @@ export const slideImageFields = z.object({
 export const homeSettingsBody = z.strictObject({
   showWorkshopMap: z.boolean("Indica si se muestra el mapa del taller."),
 });
+
+// ── Nuestros clientes ────────────────────────────────────────────────────────
+
+export const CLIENT_LOGOS_MAX = 60;
+export const CLIENT_NAME_MAX = 120;
+export const CLIENT_ORDER_MAX = 999;
+
+const clientName = z
+  .string("Escribe el nombre de la institución.")
+  .transform(squash)
+  .pipe(
+    z
+      .string()
+      .min(1, "Escribe el nombre de la institución.")
+      .max(CLIENT_NAME_MAX, `Usa hasta ${String(CLIENT_NAME_MAX)} caracteres.`),
+  );
+
+/** Campos de texto del alta (multipart): el nombre, que es también el texto alternativo. */
+export const clientFields = z.object({ name: clientName });
+
+export const updateClientBody = z
+  .strictObject({
+    name: clientName.optional(),
+    sortOrder: z
+      .number("El orden debe ser un número.")
+      .int("El orden debe ser un número entero.")
+      .min(1, `El orden va de 1 a ${String(CLIENT_ORDER_MAX)}.`)
+      .max(CLIENT_ORDER_MAX, `El orden va de 1 a ${String(CLIENT_ORDER_MAX)}.`)
+      .optional(),
+    active: z.boolean("Indica si el logo se muestra.").optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, "Envía al menos un campo para modificar.");
+export type UpdateClientInput = z.output<typeof updateClientBody>;

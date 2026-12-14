@@ -33,7 +33,8 @@ export async function HomeScreen() {
       <TrustStrip />
       <StateSupplier />
       {/* Clientes junto a los sellos de compra pública: confianza antes del catálogo. */}
-      <Clients />
+      {/* Logos editables en el panel (Portada); los de siempre si la API no responde. */}
+      <Clients clients={home ? home.clients : null} />
       <ShopByLevel />
       <FeaturedProducts products={featured} />
       <Philosophy />

@@ -22,6 +22,7 @@ import {
   TruckIcon,
 } from "@/shared/ui/icons";
 
+import { getHomeContent } from "../container";
 import { ABOUT_HISTORY, ABOUT_TESTIMONIALS, visibleTestimonials } from "../domain/about";
 import { BearScene, MonkeyScene } from "./animal-scenes";
 import { ClientLogos } from "./sections/clients";
@@ -117,7 +118,8 @@ const EYEBROW = "text-sm font-extrabold tracking-[2px] uppercase";
  */
 export async function AboutScreen() {
   // Mismos trabajos y caché que el carrusel del inicio (hasta 3); vacío si la API no responde.
-  const works = await listAboutWorks();
+  // Logos de «Nuestros clientes» (mismos y misma caché que la portada); null si la API no responde.
+  const [works, home] = await Promise.all([listAboutWorks(), getHomeContent()]);
   const testimonials = visibleTestimonials(ABOUT_TESTIMONIALS);
 
   return (
@@ -218,7 +220,7 @@ export async function AboutScreen() {
               proveedores del Estado vía ChileCompra.
             </p>
           </div>
-          <ClientLogos />
+          <ClientLogos clients={home ? home.clients : null} />
           <ul
             aria-label="Proveedores del Estado y compras públicas"
             className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6"

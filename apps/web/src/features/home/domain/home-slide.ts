@@ -1,3 +1,5 @@
+import type { ClientLogo } from "./client-logo";
+
 /**
  * Portada editable: diapositivas del carrusel y mapa del taller (sección
  * «Portada» del panel). Dominio puro: sin React, Next.js ni red.
@@ -87,7 +89,12 @@ export interface HomeSlide {
 export interface HomeContent {
   slides: HomeSlide[];
   showWorkshopMap: boolean;
+  /** Logos visibles de «Nuestros clientes»; null = la API no los informó. */
+  clients: ClientLogo[] | null;
 }
+
+/** Lo que edita el panel en /admin/home-slides (los clientes van aparte). */
+export type AdminHomeContent = Omit<HomeContent, "clients">;
 
 export const isSlideTint = (v: string): v is SlideTint =>
   (SLIDE_TINTS as readonly string[]).includes(v);

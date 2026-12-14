@@ -6,6 +6,7 @@ import { writeAudit, type Actor } from "../audit.js";
 import { summaryInclude, toSummary, visibleProduct } from "../catalog.js";
 import type { UploadedImage } from "../images/upload.js";
 import { removeFiles, type DeleteDeps } from "../works/works.js";
+import { listPublicClients, type ClientLogoDto } from "./clients.js";
 import {
   HOME_SLIDES_MAX,
   PRODUCT_SLIDES_MAX,
@@ -109,7 +110,7 @@ const slideOrder = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }
 const withProduct = { product: { include: summaryInclude } } satisfies Prisma.HomeSlideInclude;
 type SlideWithProduct = Prisma.HomeSlideGetPayload<{ include: typeof withProduct }>;
 
-type Db = Pick<PrismaClient, "homeSlide" | "setting" | "product"> | Tx;
+type Db = Pick<PrismaClient, "homeSlide" | "setting" | "product" | "clientLogo"> | Tx;
 
 /**
  * Diapositivas → respuesta, con los datos de su producto. En la tienda
@@ -203,11 +204,11 @@ async function showWorkshopMap(db: Db): Promise<boolean> {
   return s?.showWorkshopMap ?? true;
 }
 
-/** Lo que muestra la tienda: diapositivas activas en orden y si va el mapa. */
+/** Lo que muestra la tienda: diapositivas activas en orden, si va el mapa y los logos de clientes. */
 export async function getHomeContent(
   db: Db,
-): Promise<{ slides: SlideDto[]; showWorkshopMap: boolean }> {
-  const [slides, map] = await Promise.all([
+): Promise<{ slides: SlideDto[]; showWorkshopMap: boolean; clients: ClientLogoDto[] }> {
+  const [slides, map, clients] = await Promise.all([
     db.homeSlide.findMany({
       where: { active: true },
       orderBy: slideOrder,
@@ -215,8 +216,9 @@ export async function getHomeContent(
       include: withProduct,
     }),
     showWorkshopMap(db),
+    listPublicClients(db),
   ]);
-  return { slides: await toDtos(db, slides, false), showWorkshopMap: map };
+  return { slides: await toDtos(db, slides, false), showWorkshopMap: map, clients };
 }
 
 /** Panel: todas las diapositivas (también las ocultas) y el estado del mapa. */

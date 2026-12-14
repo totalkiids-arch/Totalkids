@@ -6,8 +6,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent } fr
 import { PauseIcon, PlayIcon } from "./icons";
 
 export interface LogoItem {
-  src: StaticImageData;
+  /** Archivo importado o ruta/URL (logos subidos desde el panel). */
+  src: StaticImageData | string;
   alt: string;
+  /** Medidas del archivo cuando `src` es una ruta; sin ellas se asume 300 × 150. */
+  width?: number | null;
+  height?: number | null;
 }
 
 interface LogoSliderProps {
@@ -118,14 +122,21 @@ export function LogoSlider({ label, logos, interval = 3500 }: LogoSliderProps) {
         onScroll={onScroll}
         className="scrollbar-none flex w-full snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain"
       >
-        {logos.map((logo) => (
+        {logos.map((logo, index) => (
           <li
-            key={logo.alt}
+            key={`${String(index)}-${logo.alt}`}
             className="flex h-32 shrink-0 basis-[calc((100%-1.5rem)/2)] snap-start items-center justify-center sm:h-36 lg:basis-[calc((100%-3rem)/3)]"
           >
             <Image
               src={logo.src}
               alt={logo.alt}
+              {...(typeof logo.src === "string"
+                ? {
+                    width: logo.width ?? 300,
+                    height: logo.height ?? 150,
+                    unoptimized: !logo.src.startsWith("/"),
+                  }
+                : {})}
               sizes="(min-width: 1024px) 220px, 160px"
               className="max-h-24 w-auto max-w-[85%] object-contain sm:max-h-28"
             />

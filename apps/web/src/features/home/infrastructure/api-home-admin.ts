@@ -4,11 +4,26 @@ import { serverEnv } from "@/shared/config/server-env";
 import { panelGet, panelSend, panelSendForm } from "@/shared/infrastructure/panel-api";
 import { businessFieldErrors, isPanelApiError } from "@/shared/lib/panel-errors";
 
-import type { HomeAdmin, SlideResult } from "../application/ports";
-import { toAdminHome, toProductOptions } from "./home-content-api";
+import type { ClientResult, HomeAdmin, SlideResult } from "../application/ports";
+import { toAdminClients, toAdminHome, toProductOptions } from "./home-content-api";
+
+const CLIENT_NOT_FOUND = "Ese cliente ya no existe. Recarga la página.";
+
+/** La respuesta de un cliente se relee de la lista (una sola traducción). */
+async function attemptClient(run: () => Promise<{ body: unknown }>): Promise<ClientResult> {
+  try {
+    const response = await run();
+    const id = (response.body as { id?: unknown } | null)?.id;
+    const clients = toAdminClients(await panelGet("/admin/client-logos"), api());
+    const client = clients.find((c) => c.id === id);
+    return client ? { ok: true, client } : { ok: false, errors: { form: CLIENT_NOT_FOUND } };
+  } catch (error) {
+    return { ok: false, errors: businessFieldErrors(error, CLIENT_NOT_FOUND) };
+  }
+}
 
 /**
- * Portada en la API (/admin/home-slides, /admin/home-settings). La API valida,
+ * Portada en la API (/admin/home-slides, /admin/home-settings, /admin/client-logos). La API valida,
  * autoriza (solo Administrador) y registra cada cambio en Actividad.
  */
 
@@ -72,6 +87,39 @@ export const apiHomeAdmin: HomeAdmin = {
 
   removeImage(id) {
     return attempt(() => panelSend(`/admin/home-slides/${enc(id)}/image`, { method: "DELETE" }));
+  },
+
+  async listClients() {
+    return toAdminClients(await panelGet("/admin/client-logos"), api());
+  },
+
+  createClient(name, file) {
+    const form = new FormData();
+    form.set("name", name);
+    form.set("file", file, file.name);
+    return attemptClient(() => panelSendForm("/admin/client-logos", form));
+  },
+
+  updateClient(id, patch) {
+    return attemptClient(() =>
+      panelSend(`/admin/client-logos/${enc(id)}`, { method: "PATCH", body: patch }),
+    );
+  },
+
+  async removeClient(id) {
+    try {
+      await panelSend(`/admin/client-logos/${enc(id)}`, { method: "DELETE" });
+      return null;
+    } catch (error) {
+      if (isPanelApiError(error) && error.kind === "not-found") return null;
+      return businessFieldErrors(error, CLIENT_NOT_FOUND);
+    }
+  },
+
+  setClientImage(id, file) {
+    const form = new FormData();
+    form.set("file", file, file.name);
+    return attemptClient(() => panelSendForm(`/admin/client-logos/${enc(id)}/image`, form, "PUT"));
   },
 
   async searchProducts(q) {

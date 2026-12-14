@@ -173,6 +173,8 @@ export function activityHref(reference: ActivityReference): string | null {
       return UUID.test(reference.id) ? `/admin/trabajos/${reference.id}` : "/admin/trabajos";
     case "home_slide":
       return "/admin/portada";
+    case "client_logo":
+      return "/admin/portada#clientes";
     case "shipping_zone":
       return `/admin/despacho?editar=${enc(reference.id)}#editor`;
     case "category":

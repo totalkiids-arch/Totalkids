@@ -479,6 +479,27 @@ model HomeSlide {
   @@map("home_slides")
 }
 
+/// Logo de un cliente (municipalidad, universidad, jardín) en «Nuestros clientes»
+/// de la portada y en /nosotros. Lo sube el Administrador desde el panel (Portada).
+/// La tienda muestra los activos por orden.
+model ClientLogo {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// Nombre de la institución; es también el texto alternativo del logo.
+  name        String   @db.VarChar(120)
+  sortOrder   Int      @default(1) @map("sort_order")
+  active      Boolean  @default(true)
+  /// URL del almacenamiento (carpeta "clients") o ruta pública de la tienda
+  /// ("/clientes/angol.webp") para los logos que venían en el código.
+  imageUrl    String   @map("image_url") @db.VarChar(500)
+  imageWidth  Int?     @map("image_width")
+  imageHeight Int?     @map("image_height")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, sortOrder])
+  @@map("client_logos")
+}
+
 /// Banner de la portada (RF-28).
 model Banner {
   id        String    @id @default(uuid(7)) @db.Uuid

@@ -26,6 +26,9 @@ const IMAGE_UPLOAD_PATHS: readonly (readonly [method: string, path: RegExp])[] =
   ["PUT", /^\/admin\/products\/[^/]+\/images\/[^/]+\/mask\/?$/],
   // Foto de una diapositiva de la portada.
   ["PUT", /^\/admin\/home-slides\/[^/]+\/image\/?$/],
+  // Logos de «Nuestros clientes»: alta (nombre + logo) y reemplazo del logo.
+  ["POST", /^\/admin\/client-logos\/?$/],
+  ["PUT", /^\/admin\/client-logos\/[^/]+\/image\/?$/],
 ];
 
 export function isImageUploadPath(method: string, path: string): boolean {

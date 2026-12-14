@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PANEL_MESSAGES } from "@/shared/lib/panel-errors";
 
-import { toAdminHome, toHomeContent, toProductOptions } from "./home-content-api";
+import { toAdminClients, toAdminHome, toHomeContent, toProductOptions } from "./home-content-api";
 
 const API = "http://api:4000";
 const slide = {
@@ -88,6 +88,37 @@ describe("home-content-api", () => {
     expect(
       toHomeContent({ slides: [store], showWorkshopMap: true }, API)?.slides[0]?.product?.visible,
     ).toBe(true);
+  });
+
+  it("logos de clientes: los subidos por /uploads, los de origen tal cual, los raros se omiten", () => {
+    const client = (id: string, url: string) => ({
+      id,
+      name: `Cliente ${id}`,
+      sortOrder: 1,
+      active: true,
+      image: { url, alt: `Cliente ${id}`, width: 300, height: 120 },
+      updatedAt: "2026-12-14T10:00:00.000Z",
+    });
+    const home = toHomeContent(
+      {
+        slides: [],
+        showWorkshopMap: true,
+        clients: [
+          client("a", `${API}/uploads/clients/a.webp`),
+          client("b", "/clientes/angol.webp"),
+          { id: "c" },
+        ],
+      },
+      API,
+    );
+    expect(home?.clients?.map((c) => c.image.src)).toEqual([
+      "/uploads/clients/a.webp",
+      "/clientes/angol.webp",
+    ]);
+    // Una API sin el campo deja los logos de siempre (null).
+    expect(toHomeContent({ slides: [], showWorkshopMap: true }, API)?.clients).toBeNull();
+    expect(toAdminClients({ items: [client("a", "/clientes/x.webp")] }, API)).toHaveLength(1);
+    expect(() => toAdminClients({}, API)).toThrow(PANEL_MESSAGES.unavailable);
   });
 
   it("opciones de producto del buscador del panel", () => {

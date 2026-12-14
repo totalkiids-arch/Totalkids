@@ -64,7 +64,7 @@ const AREA_WHERE: Record<ActivityArea, Prisma.AuditLogWhereInput> = {
     resourceType: { in: ["product", "category", "extra", "external_product", "external_sync"] },
   },
   configuracion: { resourceType: { in: ["coupon", "banner", "shipping_zone", "settings"] } },
-  contenido: { resourceType: { in: ["work", "home_slide"] } },
+  contenido: { resourceType: { in: ["work", "home_slide", "client_logo"] } },
   solicitudes: { resourceType: "service_request" },
   correos: { resourceType: "email" },
   suscriptores: { resourceType: "newsletter_subscriber" },
@@ -93,6 +93,7 @@ export function areaOf(row: Pick<AuditLog, "resourceType" | "action">): Activity
       return "configuracion";
     case "work":
     case "home_slide":
+    case "client_logo":
       return "contenido";
     case "service_request":
       return "solicitudes";
@@ -230,6 +231,12 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   "home_slide.deleted": "Diapositiva de la portada eliminada",
   "home_slide.image_saved": "Foto de diapositiva de la portada guardada",
   "home_slide.image_removed": "Foto de diapositiva de la portada quitada",
+  "client_logo.created": "Cliente agregado a «Nuestros clientes»",
+  "client_logo.updated": "Cliente de «Nuestros clientes» editado",
+  "client_logo.activated": "Cliente de «Nuestros clientes» mostrado",
+  "client_logo.deactivated": "Cliente de «Nuestros clientes» ocultado",
+  "client_logo.deleted": "Cliente de «Nuestros clientes» eliminado",
+  "client_logo.image_saved": "Logo de cliente reemplazado",
   "settings.workshop_map_shown": "Mapa del taller visible en la portada",
   "settings.workshop_map_hidden": "Mapa del taller oculto en la portada",
   "work_photo.created": "Foto de trabajo agregada",

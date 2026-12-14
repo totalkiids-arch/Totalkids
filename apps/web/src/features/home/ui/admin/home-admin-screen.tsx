@@ -23,6 +23,7 @@ import {
   setWorkshopMapAction,
   toggleSlideAction,
 } from "./home-actions";
+import { ClientsAdmin } from "./clients-admin";
 import { SlideForm } from "./slide-form";
 import { SlideImageForm } from "./slide-image-form";
 
@@ -44,6 +45,14 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
   },
   "mapa-visible": { message: "El mapa del taller se muestra en la portada.", tone: "success" },
   "mapa-oculto": { message: "El mapa del taller ya no se muestra en la portada.", tone: "success" },
+  "cliente-agregado": {
+    message: "Cliente agregado: su logo ya sale en la portada.",
+    tone: "success",
+  },
+  "cliente-guardado": { message: "Cliente guardado.", tone: "success" },
+  "cliente-visible": { message: "El logo vuelve a verse en «Nuestros clientes».", tone: "success" },
+  "cliente-oculto": { message: "Logo oculto: ya no sale en «Nuestros clientes».", tone: "success" },
+  "cliente-eliminado": { message: "Cliente eliminado.", tone: "success" },
   "sin-permiso": { message: "Tu rol no puede modificar la portada.", tone: "warning" },
   error: {
     message: "No pudimos guardar el cambio. Recarga la página e intenta de nuevo.",
@@ -57,7 +66,7 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
  * nuestro taller». Los cambios se ven de inmediato en la tienda.
  */
 export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Params }) {
-  const home = await homeAdmin.get();
+  const [home, clients] = await Promise.all([homeAdmin.get(), homeAdmin.listClients()]);
   const notice = NOTICES[param(searchParams, "aviso")];
   const nextOrder = Math.min(99, Math.max(0, ...home.slides.map((s) => s.sortOrder)) + 1);
   const visible = home.slides.filter((s) => s.active).length;
@@ -67,13 +76,20 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
   const options = q ? await homeAdmin.searchProducts(q) : [];
   const chosen = options.find((o) => o.id === param(searchParams, "producto")) ?? null;
   const deleting = home.slides.find((s) => s.id === param(searchParams, "eliminar")) ?? null;
+  const deletingClient =
+    clients.find((c) => c.id === param(searchParams, "eliminar-cliente")) ?? null;
 
   return (
     <>
       <AdminPageHeading
         title="Portada"
-        description="Edita el carrusel del inicio y elige si se muestra el mapa del taller."
+        description="Edita el carrusel del inicio, los logos de «Nuestros clientes» y elige si se muestra el mapa del taller."
       />
+      <p className="mb-4">
+        <ButtonLink href={"/admin/portada#clientes" as Route} variant="ghost">
+          Ir a «Nuestros clientes» ({clients.length})
+        </ButtonLink>
+      </p>
       {notice ? <LiveNotice message={notice.message} tone={notice.tone} /> : null}
 
       {deleting ? (
@@ -201,6 +217,8 @@ export async function HomeAdminScreen({ searchParams = {} }: { searchParams?: Pa
           Llegaste al máximo de {HOME_SLIDES_MAX} diapositivas. Elimina una para crear otra.
         </AdminMuted>
       )}
+
+      <ClientsAdmin clients={clients} deleting={deletingClient} />
     </>
   );
 }
