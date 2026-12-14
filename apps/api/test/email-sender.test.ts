@@ -116,6 +116,22 @@ describe("BrevoEmailSender", () => {
     },
   );
 
+  it("registra el motivo de Brevo sin las direcciones de correo", async () => {
+    const { sender, logger } = brevo(
+      vi.fn<typeof fetch>().mockResolvedValue(
+        json(401, {
+          code: "unauthorized",
+          message:
+            "We have detected you are using an unrecognised IP address 1.2.3.4 for ana@ejemplo.cl",
+        }),
+      ),
+    );
+    await sender.send(EMAIL);
+    const [fields] = logger.error.mock.calls[0] as unknown as [{ brevoMessage: string }];
+    expect(fields.brevoMessage).toContain("unrecognised IP address 1.2.3.4");
+    expect(fields.brevoMessage).not.toContain("ana@ejemplo.cl");
+  });
+
   it.each([429, 500, 502, 503])("%i es reintentable", async (status) => {
     const { sender, logger } = brevo(vi.fn<typeof fetch>().mockResolvedValue(json(status, {})));
     expect(await sender.send(EMAIL)).toEqual({

@@ -45,15 +45,24 @@ function isTimeout(error: unknown): boolean {
   return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
 }
 
-/** Solo el código de error de Brevo ("invalid_parameter"); su mensaje puede traer el correo. */
-async function brevoErrorCode(response: Response): Promise<string> {
+/**
+ * Código de error de Brevo ("invalid_parameter") y su mensaje. El mensaje puede
+ * traer el correo del destinatario: se borran las direcciones y solo se registra
+ * en los rechazos de autenticación (401/403), donde explica la causa (clave
+ * inválida o IP no autorizada).
+ */
+async function brevoError(response: Response): Promise<{ code: string; message: string | null }> {
   try {
-    const body = (await response.json()) as { code?: unknown };
-    return typeof body.code === "string"
-      ? body.code.slice(0, 60).replace(/[^\w.-]/g, "")
-      : "sin_codigo";
+    const body = (await response.json()) as { code?: unknown; message?: unknown };
+    const code =
+      typeof body.code === "string" ? body.code.slice(0, 60).replace(/[^\w.-]/g, "") : "sin_codigo";
+    const message =
+      typeof body.message === "string"
+        ? body.message.replace(/[^\s@]+@[^\s@]+/g, "[correo]").slice(0, 200)
+        : null;
+    return { code, message };
   } catch {
-    return "sin_codigo";
+    return { code: "sin_codigo", message: null };
   }
 }
 
@@ -116,12 +125,12 @@ export class BrevoEmailSender implements EmailSender {
     }
 
     const status = response.status;
-    const code = await brevoErrorCode(response);
+    const { code, message } = await brevoError(response);
     const detail = `Brevo respondió ${String(status)} (${code})`;
     if (CONFIG_STATUS.has(status)) {
       // Alerta operativa (RNF-15): sin destinatario ni API key.
       this.logger.error(
-        { status, code },
+        { status, code, brevoMessage: message },
         "Brevo rechazó la autenticación: revisa BREVO_API_KEY y el remitente autorizado. Los correos se reintentarán.",
       );
     }
