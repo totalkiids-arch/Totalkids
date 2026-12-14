@@ -169,6 +169,7 @@ describe("validateProductDraft", () => {
     beeswaxFinish: false,
     publish: true,
     imageAlts: ["Mesa de madera"],
+    imageVariants: [null],
     newImage: null,
   };
   const context: ProductDraftContext = {
@@ -199,7 +200,7 @@ describe("validateProductDraft", () => {
           { code: "fantasma", offered: true, price: null, textMaxLength: null },
         ],
         imageAlts: [""],
-        newImage: { type: "image/gif", size: 10, alt: "" },
+        newImage: { type: "image/gif", size: 10, alt: "", variantId: null },
       },
       context,
     );

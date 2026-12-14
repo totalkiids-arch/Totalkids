@@ -1,0 +1,84 @@
+/**
+ * Portada editable: diapositivas del carrusel y mapa del taller (sección
+ * «Portada» del panel). Dominio puro: sin React, Next.js ni red.
+ */
+
+export const SLIDE_TINTS = ["amarillo", "rojo", "verde", "morado", "azul", "crema"] as const;
+export const SLIDE_ILLUSTRATIONS = ["jirafa", "leon", "elefante", "oso", "mono"] as const;
+export type SlideTint = (typeof SLIDE_TINTS)[number];
+export type SlideIllustration = (typeof SLIDE_ILLUSTRATIONS)[number];
+
+export const SLIDE_TINT_LABEL: Record<SlideTint, string> = {
+  amarillo: "Amarillo",
+  rojo: "Rosado",
+  verde: "Verde",
+  morado: "Lila",
+  azul: "Celeste",
+  crema: "Crema",
+};
+
+export const SLIDE_ILLUSTRATION_LABEL: Record<SlideIllustration, string> = {
+  jirafa: "Jirafa pintando un librero",
+  leon: "León clavando una cama casita",
+  elefante: "Elefante pintando una mesa",
+  oso: "Oso ordenando cubos",
+  mono: "Mono lijando una silla",
+};
+
+/** Fondo de la diapositiva y color del texto destacado (todos cumplen AA sobre blanco). */
+export const SLIDE_TINT_CLASS: Record<SlideTint, { background: string; highlight: string }> = {
+  amarillo: { background: "bg-soft-yellow", highlight: "text-brand-red" },
+  rojo: { background: "bg-soft-red", highlight: "text-brand-purple" },
+  verde: { background: "bg-soft-green", highlight: "text-brand-green" },
+  morado: { background: "bg-soft-purple", highlight: "text-brand-purple" },
+  azul: { background: "bg-soft-blue", highlight: "text-brand-blue" },
+  crema: { background: "bg-cream", highlight: "text-brand-red" },
+};
+
+export const SLIDE_LIMITS = {
+  eyebrow: 60,
+  title: 60,
+  highlight: 40,
+  body: 300,
+  label: 40,
+  href: 200,
+  bubble: 80,
+  alt: 160,
+} as const;
+export const HOME_SLIDES_MAX = 10;
+
+export interface HomeSlide {
+  id: string;
+  sortOrder: number;
+  active: boolean;
+  eyebrow: string;
+  title: string;
+  highlight: string;
+  body: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel: string | null;
+  secondaryHref: string | null;
+  bubble: string | null;
+  tint: SlideTint;
+  illustration: SlideIllustration | null;
+  image: { src: string; alt: string; width: number | null; height: number | null } | null;
+}
+
+export interface HomeContent {
+  slides: HomeSlide[];
+  showWorkshopMap: boolean;
+}
+
+export const isSlideTint = (v: string): v is SlideTint =>
+  (SLIDE_TINTS as readonly string[]).includes(v);
+export const isSlideIllustration = (v: string): v is SlideIllustration =>
+  (SLIDE_ILLUSTRATIONS as readonly string[]).includes(v);
+
+/** Ruta interna de la tienda: empieza con «/», sin espacios ni enlaces externos. */
+export function isInternalPath(href: string): boolean {
+  if (href.length === 0 || href.length > SLIDE_LIMITS.href) return false;
+  if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return false;
+  // eslint-disable-next-line no-control-regex
+  return !/[\s\u0000-\u001f\u007f]/.test(href);
+}

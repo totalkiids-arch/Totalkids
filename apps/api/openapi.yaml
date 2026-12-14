@@ -1086,6 +1086,28 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/PublicBanner" } }
 
+  /home-content:
+    get:
+      operationId: getHomeContent
+      summary: Carrusel de la portada y si se muestra el mapa del taller
+      description: |
+        Diapositivas activas por orden (hasta 10) y `showWorkshopMap`, ambas
+        editables en la sección «Portada» del panel. Sin diapositivas, la tienda
+        usa las suyas por defecto. Sin sesión.
+      tags: [Tienda]
+      security: []
+      responses:
+        "200":
+          description: Contenido de la portada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slides, showWorkshopMap]
+                properties:
+                  slides: { type: array, items: { $ref: "#/components/schemas/HomeSlide" } }
+                  showWorkshopMap: { type: boolean }
+
   /works:
     get:
       operationId: listWorks
@@ -2261,6 +2283,180 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
   # ───────────────────────── Panel: trabajos realizados ─────────────────────────
   # Solo Administrador. Cada cambio queda en audit_log (área «contenido»).
+  /admin/home-slides:
+    get:
+      operationId: adminListHomeSlides
+      summary: Diapositivas del carrusel de la portada y el estado del mapa del taller
+      description: Todas, también las ocultas, por orden. `showWorkshopMap` dice si la portada muestra «Visítanos en nuestro taller».
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [] }]
+      responses:
+        "200":
+          description: Diapositivas y mapa
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, showWorkshopMap]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/HomeSlide" } }
+                  showWorkshopMap: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: adminCreateHomeSlide
+      summary: Crear una diapositiva de la portada
+      description: |
+        Hasta 10 diapositivas (la 11.ª responde 422 en `form`). Sin `sortOrder`
+        queda al final. Los destinos son rutas internas de la tienda («/…»).
+        El botón secundario lleva texto y destino juntos. Auditoría `home_slide.created`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HomeSlideInput" }
+      responses:
+        "201":
+          description: Diapositiva creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeSlide" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/home-slides/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: adminUpdateHomeSlide
+      summary: Editar una diapositiva de la portada (textos, botones, color, orden o visibilidad)
+      description: Solo los campos enviados. Auditoría `home_slide.updated`, o `home_slide.activated` / `home_slide.deactivated` si solo cambia `active`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HomeSlidePatch" }
+      responses:
+        "200":
+          description: Diapositiva guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeSlide" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminDeleteHomeSlide
+      summary: Eliminar una diapositiva de la portada
+      description: Borra también su foto. Auditoría `home_slide.deleted`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "204": { description: Eliminada }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/home-slides/{id}/image:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: adminSetHomeSlideImage
+      summary: Poner o reemplazar la foto de una diapositiva (multipart)
+      description: |
+        JPG, PNG o WebP verificados por sus bytes iniciales, máximo 2 MB (413).
+        Con foto, la portada la muestra en vez del animalito. La anterior se
+        borra. Auditoría `home_slide.image_saved`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, alt]
+              properties:
+                file: { type: string, format: binary, description: JPG, PNG o WebP de hasta 2 MB }
+                alt: { type: string, maxLength: 160, description: Texto alternativo (obligatorio) }
+      responses:
+        "200":
+          description: Foto guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeSlide" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      operationId: adminRemoveHomeSlideImage
+      summary: Quitar la foto de una diapositiva (vuelve el animalito)
+      description: Auditoría `home_slide.image_removed`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      responses:
+        "200":
+          description: Foto quitada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeSlide" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/home-settings:
+    put:
+      operationId: adminSetHomeSettings
+      summary: Mostrar u ocultar el mapa del taller en la portada
+      description: Auditoría `settings.workshop_map_shown` / `settings.workshop_map_hidden`. La tienda lo lee en `GET /home-content`.
+      x-roles: [admin]
+      tags: [Panel - Contenido]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [showWorkshopMap]
+              properties:
+                showWorkshopMap: { type: boolean }
+            example: { showWorkshopMap: false }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [showWorkshopMap]
+                properties:
+                  showWorkshopMap: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /admin/works:
     get:
       operationId: adminListWorks
@@ -5180,6 +5376,99 @@ components:
         pickupDetails: { type: string, minLength: 1, maxLength: 200 }
         freeShippingThreshold: { type: [integer, "null"], minimum: 0, maximum: 100000000 }
         reservationMinutes: { type: integer, minimum: 1, maximum: 120 }
+    HomeSlideTint:
+      type: string
+      enum: [amarillo, rojo, verde, morado, azul, crema]
+    HomeSlideIllustration:
+      type: string
+      enum: [jirafa, leon, elefante, oso, mono]
+    HomeSlide:
+      type: object
+      required:
+        [
+          id,
+          sortOrder,
+          active,
+          eyebrow,
+          title,
+          highlight,
+          body,
+          primaryLabel,
+          primaryHref,
+          secondaryLabel,
+          secondaryHref,
+          bubble,
+          tint,
+          illustration,
+          image,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean }
+        eyebrow: { type: string }
+        title: { type: string }
+        highlight: { type: string, description: Palabras destacadas en la tarjeta inclinada }
+        body: { type: string }
+        primaryLabel: { type: string }
+        primaryHref: { type: string, description: Ruta interna de la tienda }
+        secondaryLabel: { type: [string, "null"] }
+        secondaryHref: { type: [string, "null"] }
+        bubble: { type: [string, "null"], description: Globo de diálogo junto a la imagen }
+        tint: { $ref: "#/components/schemas/HomeSlideTint" }
+        illustration:
+          description: Animalito que se muestra si no hay foto
+          oneOf: [{ $ref: "#/components/schemas/HomeSlideIllustration" }, { type: "null" }]
+        image:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [url, alt, width, height]
+              properties:
+                url: { type: string }
+                alt: { type: string }
+                width: { type: [integer, "null"] }
+                height: { type: [integer, "null"] }
+        updatedAt: { type: string, format: date-time }
+    HomeSlideInput:
+      type: object
+      additionalProperties: false
+      required: [eyebrow, title, highlight, body, primaryLabel, primaryHref]
+      properties:
+        eyebrow: { type: string, minLength: 1, maxLength: 60 }
+        title: { type: string, minLength: 1, maxLength: 60 }
+        highlight: { type: string, minLength: 1, maxLength: 40 }
+        body: { type: string, minLength: 1, maxLength: 300 }
+        primaryLabel: { type: string, minLength: 1, maxLength: 40 }
+        primaryHref: { type: string, maxLength: 200, example: /catalogo }
+        secondaryLabel: { type: [string, "null"], maxLength: 40 }
+        secondaryHref: { type: [string, "null"], maxLength: 200 }
+        bubble: { type: [string, "null"], maxLength: 80 }
+        tint: { $ref: "#/components/schemas/HomeSlideTint" }
+        illustration:
+          oneOf: [{ $ref: "#/components/schemas/HomeSlideIllustration" }, { type: "null" }]
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean }
+    HomeSlidePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        eyebrow: { type: string, minLength: 1, maxLength: 60 }
+        title: { type: string, minLength: 1, maxLength: 60 }
+        highlight: { type: string, minLength: 1, maxLength: 40 }
+        body: { type: string, minLength: 1, maxLength: 300 }
+        primaryLabel: { type: string, minLength: 1, maxLength: 40 }
+        primaryHref: { type: string, maxLength: 200 }
+        secondaryLabel: { type: [string, "null"], maxLength: 40 }
+        secondaryHref: { type: [string, "null"], maxLength: 200 }
+        bubble: { type: [string, "null"], maxLength: 80 }
+        tint: { $ref: "#/components/schemas/HomeSlideTint" }
+        illustration:
+          oneOf: [{ $ref: "#/components/schemas/HomeSlideIllustration" }, { type: "null" }]
+        sortOrder: { type: integer, minimum: 1, maximum: 99 }
+        active: { type: boolean }
     StoreThemeId:
       type: string
       enum: [clasica, navidad, pascua, ano-nuevo, fiestas-patrias, invierno, primavera, menta]

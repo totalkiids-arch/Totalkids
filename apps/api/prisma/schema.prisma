@@ -431,9 +431,44 @@ model Setting {
   purchasesEnabled       Boolean  @default(true) @map("purchases_enabled")
   /// Aviso para los clientes mientras las compras están pausadas; null = texto por defecto.
   purchasesPausedMessage String?  @map("purchases_paused_message") @db.VarChar(300)
+  /// Sección «Visítanos en nuestro taller» (mapa) de la portada; se oculta desde el panel.
+  showWorkshopMap        Boolean  @default(true) @map("show_workshop_map")
   updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
+}
+
+/// Diapositiva del carrusel de la portada, editable en el panel (sección Portada).
+/// Muestra una foto subida o, sin foto, uno de los animalitos de la marca.
+model HomeSlide {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  sortOrder      Int      @default(1) @map("sort_order")
+  active         Boolean  @default(true)
+  eyebrow        String   @db.VarChar(60)
+  title          String   @db.VarChar(60)
+  /// Palabras destacadas en la tarjeta blanca inclinada («aprender jugando»).
+  highlight      String   @db.VarChar(40)
+  body           String   @db.VarChar(300)
+  primaryLabel   String   @map("primary_label") @db.VarChar(40)
+  /// Ruta interna de la tienda ("/catalogo/mesas").
+  primaryHref    String   @map("primary_href") @db.VarChar(200)
+  secondaryLabel String?  @map("secondary_label") @db.VarChar(40)
+  secondaryHref  String?  @map("secondary_href") @db.VarChar(200)
+  /// Globo de diálogo junto a la imagen; null = sin globo.
+  bubble         String?  @db.VarChar(80)
+  /// Color de fondo: amarillo, rojo, verde, morado, azul o crema.
+  tint           String   @default("amarillo") @db.VarChar(20)
+  /// Animalito cuando no hay foto: jirafa, leon, elefante, oso o mono.
+  illustration   String?  @db.VarChar(20)
+  imageUrl       String?  @map("image_url") @db.VarChar(500)
+  imageAlt       String?  @map("image_alt") @db.VarChar(160)
+  imageWidth     Int?     @map("image_width")
+  imageHeight    Int?     @map("image_height")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, sortOrder])
+  @@map("home_slides")
 }
 
 /// Banner de la portada (RF-28).

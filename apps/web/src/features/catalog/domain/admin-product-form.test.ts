@@ -40,7 +40,17 @@ const product: AdminProduct = {
   ],
   extras: [{ code: "nombre", price: 5000, textMaxLength: null }],
   status: "active",
-  images: [{ id: "i1", src: "/a.webp", width: 10, height: 10, alt: "Mesa", maskSrc: null }],
+  images: [
+    {
+      id: "i1",
+      src: "/a.webp",
+      width: 10,
+      height: 10,
+      alt: "Mesa",
+      maskSrc: null,
+      variantId: null,
+    },
+  ],
   reference: null,
 };
 
@@ -133,7 +143,23 @@ describe("formulario de producto", () => {
       type: "image/png",
       size: 10,
       alt: "Mesa azul",
+      variantId: null,
     });
+  });
+
+  it("cada foto lleva su variante guardada; una desconocida o nueva queda como general", () => {
+    const base = productToFormValues(product, extraOptions);
+    const variantId = base.variants[0]?.id ?? "";
+    const values = {
+      ...base,
+      images: base.images.map((image) => ({ ...image, variantId })),
+      newImageVariant: "nueva-1",
+    };
+    const draft = toProductDraft(values, { type: "image/png", size: 10 });
+    expect(draft.imageVariants).toEqual([variantId]);
+    expect(draft.newImage?.variantId).toBeNull();
+    const other = { ...values, images: values.images.map((i) => ({ ...i, variantId: "otra" })) };
+    expect(toProductDraft(other, null).imageVariants).toEqual([null]);
   });
 
   it("el formulario nuevo trae una variante vacía y parte como borrador", () => {

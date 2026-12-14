@@ -50,6 +50,8 @@ export interface AdminImage {
   alt: string;
   /** Zona de color marcada (PNG); null = la tienda no pinta esta foto. */
   maskSrc: string | null;
+  /** Variante de la foto (p. ej. la mesa en rojo); null = foto general. */
+  variantId: string | null;
 }
 
 /** Extra que la tienda puede ofrecer en un producto (armado, personalización…). */
@@ -375,8 +377,10 @@ export interface ProductDraft {
   publish: boolean;
   /** Texto alternativo de las fotos actuales, en orden. */
   imageAlts: readonly string[];
+  /** Variante de cada foto actual (mismo orden); null = foto general. */
+  imageVariants: readonly (string | null)[];
   /** Imagen nueva elegida (se sube después de guardar). */
-  newImage: { type: string; size: number; alt: string } | null;
+  newImage: { type: string; size: number; alt: string; variantId: string | null } | null;
 }
 
 export interface ProductDraftContext {

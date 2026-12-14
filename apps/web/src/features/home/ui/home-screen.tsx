@@ -12,19 +12,22 @@ import { Philosophy } from "./sections/philosophy";
 import { ShopByLevel } from "./sections/shop-by-level";
 import { StateSupplier } from "./sections/state-supplier";
 import { TrustStrip } from "./sections/trust-strip";
+import { getHomeContent } from "../container";
 import { WorkshopMap } from "./sections/workshop-map";
 
 /** Tienda y compra · Inicio. Réplica de la portada de la maqueta aprobada. */
 export async function HomeScreen() {
-  const [featured, theme, works] = await Promise.all([
+  const [featured, theme, works, home] = await Promise.all([
     listFeaturedProducts(),
     getStoreTheme(),
     // Trabajos realizados del panel (hasta 3), al final del carrusel; vacío si la API no responde.
     listHomeWorks(),
+    // Carrusel y mapa editables en el panel (Portada); null si la API no responde.
+    getHomeContent(),
   ]);
   return (
     <>
-      <Hero campaignSlide={campaignSlide(theme)} works={works} />
+      <Hero campaignSlide={campaignSlide(theme)} works={works} slides={home?.slides ?? []} />
       {/* Banners publicados desde el panel (RF-28); nada si no hay o la API no responde. */}
       <StoreBanners />
       <TrustStrip />
@@ -35,7 +38,8 @@ export async function HomeScreen() {
       <FeaturedProducts products={featured} />
       <Philosophy />
       <Institutions />
-      <WorkshopMap />
+      {/* «Visítanos en nuestro taller»: se oculta desde el panel (Portada). */}
+      {home?.showWorkshopMap === false ? null : <WorkshopMap />}
     </>
   );
 }

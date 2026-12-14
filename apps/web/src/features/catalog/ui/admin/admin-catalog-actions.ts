@@ -121,7 +121,9 @@ const ProductForm = z
     beeswax: z.boolean(),
     publish: z.boolean(),
     image_alt: list(2000, 40),
+    image_variant: list(80, 40),
     new_image_alt: str(2000),
+    new_image_variant: str(80),
   })
   .refine(
     (f) =>
@@ -162,7 +164,9 @@ function readProductForm(formData: FormData) {
     beeswax: formData.get("beeswax") === "1",
     publish: formData.get("publish") === "1",
     image_alt: all("image_alt"),
+    image_variant: all("image_variant"),
     new_image_alt: one("new_image_alt"),
+    new_image_variant: one("new_image_variant"),
   });
 }
 
@@ -240,8 +244,12 @@ export async function saveProductAction(
     images: (current?.images ?? []).map((image, i) => ({
       ...image,
       alt: form.image_alt[i] ?? image.alt,
+      // Sin el campo (formulario viejo) se conserva; vacío = foto general.
+      variantId:
+        form.image_variant[i] === undefined ? image.variantId : form.image_variant[i] || null,
     })),
     newImageAlt: form.new_image_alt,
+    newImageVariant: form.new_image_variant,
   };
 
   if (form.intent === "add-variant") {

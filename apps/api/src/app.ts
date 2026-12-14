@@ -30,6 +30,7 @@ import { adminPanelRouter } from "./routes/admin-panel.js";
 import { adminReportsRouter } from "./routes/admin-reports.js";
 import { adminUsersRouter } from "./routes/admin-users.js";
 import { adminWorksRouter } from "./routes/admin-works.js";
+import { adminHomeRouter, homeRouter } from "./routes/home.js";
 import { authRouter } from "./routes/auth.js";
 import { cartRouter } from "./routes/cart.js";
 import { ordersRouter } from "./routes/orders.js";
@@ -178,6 +179,7 @@ export function createApp({
   v1.use(formsRouter({ prisma, adminEmail: env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO }));
   // Tienda (LN-16): plantilla activa, banners vigentes y trabajos realizados del panel.
   v1.use(storeRouter(prisma));
+  v1.use(homeRouter(prisma));
   // Monitoreo: cada vista de la tienda suma al conteo del día (sin datos del visitante).
   v1.use(pageViewsRouter(prisma));
   // Panel: todo /admin exige sesión del equipo (denegar por defecto, RF-31). Cada
@@ -192,6 +194,7 @@ export function createApp({
   v1.use(adminConfigRouter(prisma));
   // Trabajos realizados: fotos de salas y jardines que se muestran en el inicio.
   v1.use(adminWorksRouter(prisma, storage));
+  v1.use(adminHomeRouter(prisma, storage));
   v1.use(adminDeskRouter(prisma));
   v1.use(adminUsersRouter(prisma));
   v1.use(adminReportsRouter(prisma));

@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import Image from "next/image";
 import type { ComponentType } from "react";
 
 import { type StoreWork, WorkSlide } from "@/features/works";
@@ -6,6 +7,12 @@ import { ButtonLink } from "@/shared/ui/button";
 import { Carousel, type CarouselSlide } from "@/shared/ui/carousel";
 import { ArrowRightIcon } from "@/shared/ui/icons";
 
+import {
+  SLIDE_ILLUSTRATION_LABEL,
+  SLIDE_TINT_CLASS,
+  type HomeSlide,
+  type SlideIllustration,
+} from "../../domain/home-slide";
 import { BearScene, ElephantScene, GiraffeScene, LionScene, MonkeyScene } from "../animal-scenes";
 
 export interface HeroSlideData {
@@ -20,15 +27,60 @@ export interface HeroSlideData {
   body: string;
   primary: { href: Route; label: string };
   secondary?: { href: Route; label: string };
-  bubble: string;
-  Scene: ComponentType<{ className?: string; label: string }>;
+  bubble: string | null;
+  /** Animalito ilustrado; sin foto ni animalito, la diapositiva es solo texto. */
+  Scene?: ComponentType<{ className?: string; label: string }>;
   sceneLabel: string;
+  /** Foto subida desde el panel: reemplaza al animalito. */
+  photo?: { src: string; alt: string; width: number | null; height: number | null };
+}
+
+const SCENES: Record<SlideIllustration, ComponentType<{ className?: string; label: string }>> = {
+  jirafa: GiraffeScene,
+  leon: LionScene,
+  elefante: ElephantScene,
+  oso: BearScene,
+  mono: MonkeyScene,
+};
+
+const ANIMAL: Record<SlideIllustration, string> = {
+  jirafa: "Jirafa",
+  leon: "León",
+  elefante: "Elefante",
+  oso: "Oso",
+  mono: "Mono",
+};
+
+/** Diapositiva editada en el panel (sección Portada) → diapositiva del carrusel. */
+export function heroSlideFrom(slide: HomeSlide): HeroSlideData {
+  const tint = SLIDE_TINT_CLASS[slide.tint];
+  return {
+    id: slide.id,
+    animal: slide.illustration ? ANIMAL[slide.illustration] : "Total Kids",
+    background: tint.background,
+    eyebrow: slide.eyebrow,
+    title: slide.title,
+    highlight: slide.highlight,
+    highlightClass: tint.highlight,
+    body: slide.body,
+    primary: { href: slide.primaryHref as Route, label: slide.primaryLabel },
+    ...(slide.secondaryLabel && slide.secondaryHref
+      ? { secondary: { href: slide.secondaryHref as Route, label: slide.secondaryLabel } }
+      : {}),
+    bubble: slide.bubble,
+    ...(slide.image
+      ? { photo: slide.image }
+      : slide.illustration
+        ? { Scene: SCENES[slide.illustration] }
+        : {}),
+    sceneLabel: slide.illustration ? SLIDE_ILLUSTRATION_LABEL[slide.illustration] : "",
+  };
 }
 
 /**
- * Diapositivas fijas del banner principal, ilustradas con los animalitos de la
- * marca. Los banners administrables del panel (RF-28) se muestran aparte,
- * bajo el carrusel (features/content, StoreBanners).
+ * Diapositivas por defecto del banner principal, ilustradas con los animalitos
+ * de la marca. Se editan en el panel (sección Portada); estas se usan solo si
+ * la API no responde o si no hay ninguna diapositiva activa.
  */
 const SLIDES: readonly HeroSlideData[] = [
   {
@@ -106,7 +158,8 @@ const SLIDES: readonly HeroSlideData[] = [
 ];
 
 function HeroSlide({ slide }: { slide: HeroSlideData }) {
-  const { Scene } = slide;
+  const { Scene, photo } = slide;
+  const hasVisual = Boolean(photo ?? Scene);
   return (
     <div className="flex h-full flex-wrap content-start items-center gap-6 px-6 pt-7 pb-24 sm:content-center sm:gap-8 sm:px-12 sm:pt-12 sm:pb-28">
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
@@ -136,13 +189,29 @@ function HeroSlide({ slide }: { slide: HeroSlideData }) {
         </div>
       </div>
 
-      <div className="relative flex min-w-0 flex-[1_1_440px] justify-center">
-        <p className="absolute top-0 right-0 z-10 max-w-44 rounded-[20px_20px_4px_20px] bg-surface px-4 py-2.5 font-heading text-sm leading-tight font-extrabold shadow-[0_4px_0_var(--color-ochre)] sm:text-lg">
-          <span className="sr-only">{slide.animal} dice: </span>
-          {slide.bubble}
-        </p>
-        <Scene label={slide.sceneLabel} className="h-auto w-full max-w-[560px]" />
-      </div>
+      {hasVisual ? (
+        <div className="relative flex min-w-0 flex-[1_1_440px] justify-center">
+          {slide.bubble ? (
+            <p className="absolute top-0 right-0 z-10 max-w-44 rounded-[20px_20px_4px_20px] bg-surface px-4 py-2.5 font-heading text-sm leading-tight font-extrabold shadow-[0_4px_0_var(--color-ochre)] sm:text-lg">
+              <span className="sr-only">{slide.animal} dice: </span>
+              {slide.bubble}
+            </p>
+          ) : null}
+          {photo ? (
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              width={photo.width ?? 1200}
+              height={photo.height ?? 900}
+              sizes="(min-width: 1024px) 560px, 90vw"
+              unoptimized={!photo.src.startsWith("/")}
+              className="h-auto max-h-[420px] w-full max-w-[560px] rounded-[28px] object-cover shadow-[0_6px_0_var(--color-ochre)]"
+            />
+          ) : Scene ? (
+            <Scene label={slide.sceneLabel} className="h-auto w-full max-w-[560px]" />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -154,11 +223,15 @@ function HeroSlide({ slide }: { slide: HeroSlideData }) {
 export function Hero({
   campaignSlide,
   works = [],
+  slides: edited = [],
 }: {
   campaignSlide?: HeroSlideData;
   works?: readonly StoreWork[];
+  /** Diapositivas activas del panel (sección Portada); vacío = las por defecto. */
+  slides?: readonly HomeSlide[];
 }) {
-  const all = campaignSlide ? [campaignSlide, ...SLIDES] : SLIDES;
+  const base = edited.length > 0 ? edited.map(heroSlideFrom) : SLIDES;
+  const all = campaignSlide ? [campaignSlide, ...base] : base;
   const slides: CarouselSlide[] = [
     ...all.map((slide) => ({
       id: slide.id,

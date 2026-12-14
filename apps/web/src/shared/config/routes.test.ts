@@ -22,7 +22,7 @@ describe("adminNav", () => {
       "Configuración",
       "Informes",
     ]);
-    expect(adminNav).toHaveLength(19);
+    expect(adminNav).toHaveLength(20);
     const byGroup = (group: string) =>
       adminNav.filter((i) => i.group === group).map((i) => i.section);
     expect(byGroup("Ventas")).toEqual(["resumen", "pedidos", "pagos", "solicitudes"]);
@@ -32,7 +32,7 @@ describe("adminNav", () => {
       "inventario",
       "catalogo-externo",
     ]);
-    expect(byGroup("Tienda online")).toEqual(["trabajos", "cupones", "apariencia"]);
+    expect(byGroup("Tienda online")).toEqual(["trabajos", "portada", "cupones", "apariencia"]);
     expect(byGroup("Configuración")).toEqual(["despacho", "compras", "usuarios"]);
     expect(byGroup("Informes")).toEqual([
       "reportes",
@@ -46,7 +46,7 @@ describe("adminNav", () => {
   it("conserva rutas y secciones", () => {
     expect(adminNav.find((i) => i.section === "trabajos")?.href).toBe("/admin/trabajos");
     expect(adminNav.find((i) => i.section === "compras")?.href).toBe("/admin/compras");
-    expect(new Set(adminNav.map((i) => i.href)).size).toBe(19);
+    expect(new Set(adminNav.map((i) => i.href)).size).toBe(20);
   });
 
   it("cada sección tiene sinónimos para el buscador", () => {

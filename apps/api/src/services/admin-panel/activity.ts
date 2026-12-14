@@ -64,7 +64,7 @@ const AREA_WHERE: Record<ActivityArea, Prisma.AuditLogWhereInput> = {
     resourceType: { in: ["product", "category", "extra", "external_product", "external_sync"] },
   },
   configuracion: { resourceType: { in: ["coupon", "banner", "shipping_zone", "settings"] } },
-  contenido: { resourceType: "work" },
+  contenido: { resourceType: { in: ["work", "home_slide"] } },
   solicitudes: { resourceType: "service_request" },
   correos: { resourceType: "email" },
   suscriptores: { resourceType: "newsletter_subscriber" },
@@ -92,6 +92,7 @@ export function areaOf(row: Pick<AuditLog, "resourceType" | "action">): Activity
     case "settings":
       return "configuracion";
     case "work":
+    case "home_slide":
       return "contenido";
     case "service_request":
       return "solicitudes";
@@ -222,6 +223,15 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
   "work.deactivated": "Trabajo realizado desactivado",
   "work.reordered": "Trabajos realizados reordenados",
   "work.deleted": "Trabajo realizado eliminado",
+  "home_slide.created": "Diapositiva de la portada creada",
+  "home_slide.updated": "Diapositiva de la portada editada",
+  "home_slide.activated": "Diapositiva de la portada activada",
+  "home_slide.deactivated": "Diapositiva de la portada ocultada",
+  "home_slide.deleted": "Diapositiva de la portada eliminada",
+  "home_slide.image_saved": "Foto de diapositiva de la portada guardada",
+  "home_slide.image_removed": "Foto de diapositiva de la portada quitada",
+  "settings.workshop_map_shown": "Mapa del taller visible en la portada",
+  "settings.workshop_map_hidden": "Mapa del taller oculto en la portada",
   "work_photo.created": "Foto de trabajo agregada",
   "work_photo.updated": "Foto de trabajo editada",
   "work_photo.reordered": "Fotos de trabajo reordenadas",
