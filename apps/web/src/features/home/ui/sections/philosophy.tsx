@@ -31,7 +31,7 @@ const PILLARS: { icon: ReactNode; tint: string; title: string; text: string }[] 
   },
 ];
 
-/** "Aprender jugando, desde el mueble": la filosofía de la marca. */
+/** "Aprender jugando con nuestros muebles": la filosofía de la marca. */
 export function Philosophy() {
   return (
     <section aria-labelledby="filosofia" className="mx-auto max-w-7xl px-4 pt-16 pb-6 sm:px-6">
@@ -45,7 +45,7 @@ export function Philosophy() {
             id="filosofia"
             className="mt-1.5 mb-3 text-[clamp(2.125rem,4.5vw,2.875rem)] leading-[1.05] font-extrabold text-white"
           >
-            Aprender jugando, desde el mueble
+            Aprender jugando con nuestros muebles
           </h2>
           <p className="text-lg text-on-blue">
             Un espacio a su medida les da libertad para elegir, ordenar y crear. Así cada mueble se
