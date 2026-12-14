@@ -23,12 +23,16 @@ import {
   createZoneBody,
   idParams,
   shippingSettingsBody,
-  storeStatusBody,
   storeThemeBody,
   updateBannerBody,
   updateCouponBody,
   updateZoneBody,
 } from "../services/admin-config/schemas.js";
+import {
+  getAdminPurchaseStatus,
+  purchaseStatusBody,
+  setPurchaseStatus,
+} from "../services/admin-config/purchases.js";
 import {
   createZone,
   deactivateZone,
@@ -39,12 +43,11 @@ import {
   setStoreTheme,
   updateZone,
 } from "../services/admin-config/shipping.js";
-import { getAdminStoreStatus, setPurchasesEnabled } from "../services/admin-config/store-status.js";
 import { actorOf } from "../services/audit.js";
 
 /**
  * Configuración del panel (LN-16, RF-28): cupones, banners, zonas de despacho,
- * condiciones de retiro y plantilla de la tienda y la pausa de las compras. Montado después de
+ * condiciones de retiro y plantilla de la tienda. Montado después de
  * `requirePanel` en /admin; todo es solo para el Administrador (el Operador no
  * modifica configuración, RF-31), también las lecturas.
  */
@@ -189,23 +192,16 @@ export function adminConfigRouter(prisma: PrismaClient): Router {
     )
     .all(methodNotAllowed("GET", "PUT"));
 
-  // ── Pausar las compras (la tienda queda solo de vitrina) ───────────────────
+  // ── Compras en línea (pausar / reanudar) ───────────────────────────────────
   router
-    .route("/admin/store-status")
+    .route("/admin/store-purchases")
     .get(admin, async (_req, res) => {
-      res.json(await getAdminStoreStatus(prisma));
+      res.json(await getAdminPurchaseStatus(prisma));
     })
     .put(
       admin,
-      validated({ body: storeStatusBody }, async ({ body }, req, res) => {
-        res.json(
-          await setPurchasesEnabled(
-            prisma,
-            body.purchasesEnabled,
-            actorOf(req.panel),
-            String(req.id),
-          ),
-        );
+      validated({ body: purchaseStatusBody }, async ({ body }, req, res) => {
+        res.json(await setPurchaseStatus(prisma, body, actorOf(req.panel), String(req.id)));
       }),
     )
     .all(methodNotAllowed("GET", "PUT"));

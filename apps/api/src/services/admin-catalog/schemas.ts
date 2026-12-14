@@ -264,8 +264,28 @@ export const movementsQuery = paginationQuery.extend({
 
 // ── Categorías ───────────────────────────────────────────────────────────────
 
+/**
+ * Colores de la paleta para las píldoras de categoría (la tienda los traduce a
+ * clases). "offer" queda fuera: es el de la píldora «Ofertas».
+ */
+export const CATEGORY_COLORS = [
+  "blue",
+  "purple",
+  "green",
+  "yellow",
+  "red",
+  "navy",
+  "outline",
+  "orange",
+  "sky",
+  "lime",
+  "lavender",
+] as const;
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+
 const categoryFields = {
   name: requiredText(CATEGORY_NAME_MAX, "Escribe el nombre de la categoría.", "El nombre"),
+  color: z.enum(CATEGORY_COLORS, "Elige un color de la paleta.").nullable().optional(),
   description: optionalText(500, "La descripción"),
   sortOrder: z.number().int("El orden debe ser un número entero.").min(0).max(10_000).optional(),
   active: z.boolean().optional(),

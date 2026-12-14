@@ -4,24 +4,13 @@ import Link from "next/link";
 
 import {
   buildCategoryNav,
+  CATEGORY_TONE_CLASS,
   DEFAULT_HEADER_CATEGORIES,
-  type CategoryTone,
   type HeaderCategory,
 } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
 import { Logo } from "@/shared/ui/brand/logo";
-import { CardIcon, MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
-
-const PILL_TONE: Record<CategoryTone, string> = {
-  blue: "bg-brand-blue text-white",
-  purple: "bg-brand-purple text-white",
-  green: "bg-brand-green text-white",
-  yellow: "bg-brand-yellow text-brand-navy",
-  red: "bg-brand-red text-white",
-  navy: "bg-brand-navy text-white",
-  outline: "border-2 border-brand-navy bg-surface text-brand-navy",
-  offer: "bg-offer text-offer-ink",
-};
+import { MailIcon, PhoneIcon, SearchIcon, StarIcon, TruckIcon } from "@/shared/ui/icons";
 
 /** Franja arcoíris superior con los colores del logo. */
 function RainbowStripe() {
@@ -49,10 +38,6 @@ function TopBar() {
           <li className="flex items-center gap-1.5">
             <TruckIcon size={16} className="text-brand-yellow" />
             Despacho a coordinar o retiro en taller
-          </li>
-          <li className="flex items-center gap-1.5 max-[430px]:hidden">
-            <CardIcon size={16} className="text-brand-yellow" />
-            {site.installments}
           </li>
         </ul>
         {/* En móvil y tablet el contacto vive en el pie de página. */}
@@ -130,7 +115,7 @@ function CategoryPills({ categories }: { categories: readonly HeaderCategory[] }
           <li key={item.href} className="shrink-0">
             <Link
               href={item.href}
-              className={`flex min-h-11 items-center gap-1.5 rounded-full px-4.5 text-sm font-extrabold whitespace-nowrap motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 sm:min-h-0 sm:py-2.5 ${PILL_TONE[item.tone]}`}
+              className={`flex min-h-11 items-center gap-1.5 rounded-full px-4.5 text-sm font-extrabold whitespace-nowrap motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 sm:min-h-0 sm:py-2.5 ${CATEGORY_TONE_CLASS[item.tone]}`}
             >
               {item.icon === "star" ? <StarIcon size={16} /> : null}
               {item.label}

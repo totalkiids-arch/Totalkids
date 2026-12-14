@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isCategoryColor } from "@/shared/config/routes";
 import { unavailableError } from "@/shared/lib/panel-errors";
 
 import type { InventoryRow } from "../application/admin-catalog";
@@ -104,8 +105,11 @@ const ApiCategory = z.object({
   slug: z.string(),
   name: z.string(),
   active: z.boolean(),
+  color: z.string().nullish(),
   productCount: z.number().int(),
 });
+
+const categoryColor = (color: string | null | undefined) => (isCategoryColor(color) ? color : null);
 
 const ApiExtra = z.object({
   code: z.string(),
@@ -236,13 +240,14 @@ export function toCategories(body: unknown): (AdminCategory & { productCount: nu
     slug: c.slug,
     name: c.name,
     active: c.active,
+    color: categoryColor(c.color),
     productCount: c.productCount,
   }));
 }
 
 export function toCategory(body: unknown): AdminCategory {
   const c = parse(ApiCategory, body);
-  return { id: c.id, slug: c.slug, name: c.name, active: c.active };
+  return { id: c.id, slug: c.slug, name: c.name, active: c.active, color: categoryColor(c.color) };
 }
 
 export function toExtraOptions(body: unknown): ExtraOption[] {

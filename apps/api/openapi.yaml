@@ -377,7 +377,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "Compras pausadas desde el panel (`details.reason` = `purchases_paused`)."
+          description: Compras en línea pausadas por el Administrador (`details.reason` `purchases_paused`); `message` trae el aviso para el cliente.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorBody" }
@@ -570,7 +570,7 @@ paths:
             (un producto quedó sin precio); `coupon_exhausted` (otra
             compra se llevó el último uso); `total_changed` (el total de hoy no es
             `expectedTotal`; `details.totals` trae el vigente); `pickup_disabled`; `idempotency_mismatch`;
-            `in_progress` o `purchases_paused` (compras pausadas desde el panel).
+            `in_progress`; o `purchases_paused` (el Administrador pausó las compras en línea).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorBody" }
@@ -655,8 +655,7 @@ paths:
         a Flow. Tras un rechazo vuelve a reservar el stock liberado.
         `details.reason` del 409: `payment_uncertain`, `already_paid`,
         `order_not_payable`, `payment_expired`, `nothing_to_charge`,
-        `stock_unavailable`, `payment_unavailable` o `purchases_paused` (compras
-        pausadas desde el panel).
+        `stock_unavailable` o `payment_unavailable`.
       tags: [Pagos]
       security: [{ orderAccess: [], csrfCookie: [] }]
       parameters: [{ $ref: "#/components/parameters/CsrfTokenHeader" }]
@@ -1044,14 +1043,15 @@ paths:
                 properties:
                   theme: { $ref: "#/components/schemas/StoreThemeId" }
               example: { theme: navidad }
-  /store-status:
+  /store-purchases:
     get:
-      operationId: getStoreStatus
-      summary: Si la tienda está recibiendo compras
+      operationId: getStorePurchases
+      summary: Si las compras en línea están habilitadas
       description: |
-        El Administrador puede pausar las compras desde el panel: la tienda sigue
-        mostrando los productos pero no deja agregar al carrito, crear pedidos ni
-        pagar (409 `purchases_paused`). `true` si no hay configuración guardada. Sin sesión.
+        El Administrador las pausa y reanuda en el panel. Mientras están pausadas,
+        `POST /cart/items` y `POST /orders` responden 409 con `details.reason`
+        `purchases_paused`, y la tienda muestra `message` en lugar de los botones
+        de compra. Sin sesión.
       tags: [Tienda]
       security: []
       responses:
@@ -1059,12 +1059,12 @@ paths:
           description: Estado de las compras
           content:
             application/json:
-              schema:
-                type: object
-                required: [purchasesEnabled]
-                properties:
-                  purchasesEnabled: { type: boolean }
-              example: { purchasesEnabled: false }
+              schema: { $ref: "#/components/schemas/StorePurchases" }
+              example:
+                {
+                  enabled: false,
+                  message: "Las compras en línea están pausadas por ahora. Escríbenos por WhatsApp o correo y te ayudamos con tu pedido.",
+                }
   /banners:
     get:
       operationId: listBanners
@@ -2718,29 +2718,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
-
-  /admin/store-status:
+  /admin/store-purchases:
     get:
-      operationId: adminGetStoreStatus
-      summary: Si la tienda está recibiendo compras
+      operationId: adminGetStorePurchases
+      summary: Estado de las compras en línea y el aviso para los clientes
       x-roles: [admin]
       tags: [Panel - Configuración]
       security: [{ panelSession: [] }]
       responses:
         "200":
-          description: Estado de las compras
+          description: Estado
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AdminStoreStatus" }
+              schema: { $ref: "#/components/schemas/AdminStorePurchases" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     put:
-      operationId: adminSetStoreStatus
-      summary: Pausar o reactivar las compras de la tienda
+      operationId: adminSetStorePurchases
+      summary: Pausar o reanudar las compras en línea
       description: |
-        Con `purchasesEnabled: false` la tienda queda solo para ver productos.
-        Auditoría `settings.purchases_paused` / `settings.purchases_resumed`.
-        La tienda lo lee en `GET /store-status`.
+        Auditoría `settings.purchases_changed`. Pausadas, nadie agrega al carrito
+        ni crea pedidos; los pedidos ya creados se pueden pagar y gestionar.
+        `message` vacío o null usa el aviso por defecto.
       x-roles: [admin]
       tags: [Panel - Configuración]
       security: [{ panelSession: [], csrfCookie: [] }]
@@ -2752,16 +2751,17 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [purchasesEnabled]
+              required: [enabled]
               properties:
-                purchasesEnabled: { type: boolean }
-            example: { purchasesEnabled: false }
+                enabled: { type: boolean }
+                message: { type: [string, "null"], maxLength: 300 }
+            example: { enabled: false, message: "Volvemos a vender el 5 de enero." }
       responses:
         "200":
           description: Estado guardado
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AdminStoreStatus" }
+              schema: { $ref: "#/components/schemas/AdminStorePurchases" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -3662,11 +3662,14 @@ components:
                       - type: "null"
     Category:
       type: object
-      required: [slug, name, description, productCount]
+      required: [slug, name, description, color, productCount]
       properties:
         slug: { type: string }
         name: { type: string }
         description: { type: [string, "null"] }
+        color:
+          type: [string, "null"]
+          description: Color de la píldora en el encabezado; null = la tienda elige uno libre.
         productCount: { type: integer, minimum: 0 }
     PanelUser:
       type: object
@@ -3977,12 +3980,14 @@ components:
           required: [name, description, categoryId, variants]
     AdminCategory:
       type: object
-      required: [id, slug, name, description, sortOrder, active, productCount, createdAt, updatedAt]
+      required:
+        [id, slug, name, description, color, sortOrder, active, productCount, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         slug: { type: string }
         name: { type: string }
         description: { type: [string, "null"] }
+        color: { type: [string, "null"] }
         sortOrder: { type: integer }
         active: { type: boolean }
         productCount:
@@ -3997,6 +4002,10 @@ components:
       description: Al crear, `name` es obligatorio. Al editar, campos parciales.
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
+        color:
+          type: [string, "null"]
+          enum: [blue, purple, green, yellow, red, navy, outline, orange, sky, lime, lavender, null]
+          description: Color de la píldora. Cada color lo usa una sola categoría activa.
         description: { type: [string, "null"], maxLength: 500 }
         sortOrder: { type: integer, minimum: 0 }
         active: { type: boolean }
@@ -5181,11 +5190,19 @@ components:
         theme: { $ref: "#/components/schemas/StoreThemeId" }
         themes: { type: array, items: { $ref: "#/components/schemas/StoreThemeId" } }
         updatedAt: { type: [string, "null"], format: date-time }
-    AdminStoreStatus:
+    StorePurchases:
       type: object
-      required: [purchasesEnabled, updatedAt]
+      required: [enabled, message]
       properties:
-        purchasesEnabled: { type: boolean }
+        enabled: { type: boolean }
+        message: { type: string, description: Aviso para los clientes mientras están pausadas }
+    AdminStorePurchases:
+      type: object
+      required: [enabled, message, defaultMessage, updatedAt]
+      properties:
+        enabled: { type: boolean }
+        message: { type: [string, "null"], description: Aviso propio; null = el por defecto }
+        defaultMessage: { type: string }
         updatedAt: { type: [string, "null"], format: date-time }
     ServiceRequestStatus:
       type: string

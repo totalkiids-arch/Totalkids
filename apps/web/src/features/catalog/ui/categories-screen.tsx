@@ -1,6 +1,12 @@
 import type { Route } from "next";
 import Link from "next/link";
 
+import {
+  CATEGORY_COLORS,
+  CATEGORY_TONE_CLASS,
+  resolveCategoryColors,
+  type CategoryColor,
+} from "@/shared/config/routes";
 import { CellTitle, DataTable, TEXT_ACTION } from "@/shared/ui/admin/data-table";
 import { LiveNotice } from "@/shared/ui/admin/notice";
 import { AdminPageHeading } from "@/shared/ui/admin/page-heading";
@@ -35,6 +41,20 @@ export async function CategoriesScreen({
   const editing = categories.find((c) => c.id === param(searchParams, "editar")) ?? null;
   const confirming = categories.find((c) => c.id === param(searchParams, "confirmar") && c.active);
   const notice = NOTICES[param(searchParams, "aviso")];
+
+  // Color con que se ve cada categoría activa en la tienda (elegido o automático).
+  const active = categories.filter((c) => c.active);
+  const shown = new Map(
+    resolveCategoryColors(active).map((color, i) => [active[i]?.id, color] as const),
+  );
+  // Los que ya usa otra categoría activa no se pueden elegir en el formulario.
+  const takenColors: Partial<Record<CategoryColor, string>> = {};
+  for (const category of active) {
+    const color = shown.get(category.id);
+    if (color && category.id !== editing?.id) takenColors[color] ??= category.name;
+  }
+  const colorLabel = (color: CategoryColor) =>
+    CATEGORY_COLORS.find((c) => c.id === color)?.label ?? color;
 
   return (
     <>
@@ -98,7 +118,21 @@ export async function CategoriesScreen({
           rows={categories.map((category) => ({
             key: category.id,
             cells: {
-              name: <CellTitle title={category.name} meta={category.slug} />,
+              name: (
+                <span className="flex items-center gap-3">
+                  {shown.get(category.id) ? (
+                    <span
+                      role="img"
+                      aria-label={`Color: ${colorLabel(shown.get(category.id) ?? "blue")}${category.color ? "" : " (automático)"}`}
+                      title={colorLabel(shown.get(category.id) ?? "blue")}
+                      className={`size-6 shrink-0 rounded-full ${CATEGORY_TONE_CLASS[shown.get(category.id) ?? "blue"]}`}
+                    />
+                  ) : (
+                    <span aria-hidden className="size-6 shrink-0" />
+                  )}
+                  <CellTitle title={category.name} meta={category.slug} />
+                </span>
+              ),
               count: products(category.productCount),
               status: <ActiveBadge active={category.active} feminine />,
               actions: (
@@ -132,7 +166,7 @@ export async function CategoriesScreen({
 
       <AdminPanel id="editor" title={editing ? `Editar «${editing.name}»` : "Nueva categoría"}>
         {/* key: al cambiar de categoría el formulario parte con sus datos. */}
-        <CategoryForm key={editing?.id ?? "nueva"} editing={editing} />
+        <CategoryForm key={editing?.id ?? "nueva"} editing={editing} takenColors={takenColors} />
       </AdminPanel>
     </>
   );

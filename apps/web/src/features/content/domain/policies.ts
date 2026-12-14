@@ -31,7 +31,7 @@ export interface PolicySection {
 }
 
 /** Fecha de la versión vigente (AAAA-MM-DD). Actualizarla al cambiar el texto. */
-export const POLICIES_UPDATED = "2026-12-03";
+export const POLICIES_UPDATED = "2026-12-12";
 
 /** Lo más importante, en tarjetas sobre el contenido. */
 export const POLICY_HIGHLIGHTS = [
@@ -55,8 +55,8 @@ export const POLICY_HIGHLIGHTS = [
   },
   {
     icon: "truck",
-    title: "Retiro sin costo",
-    text: "O despacho según tu comuna.",
+    title: "Despacho coordinado",
+    text: "Te contactamos para acordar fecha y costo.",
     href: "#despacho",
   },
 ] as const satisfies readonly { icon: PolicyIcon; title: string; text: string; href: string }[];
@@ -111,26 +111,37 @@ export const POLICY_SECTIONS = [
     title: "Despacho y retiro",
     icon: "truck",
     summary:
-      "Retira gratis en nuestro taller o pide despacho: el costo y el plazo dependen de tu comuna.",
+      "Los despachos se coordinan uno a uno: te contactamos para acordar fecha y costo. También puedes retirar gratis en el taller.",
     body: [
+      `El despacho a domicilio demora de ${site.shippingLeadTime} desde que se confirma el pago. Los muebles que se fabrican a pedido toman el plazo indicado en su ficha.`,
       "Despacho a domicilio:",
       {
         list: [
-          "Al comprar, con tu comuna, te mostramos la tarifa y el plazo de entrega de tu zona.",
+          "Los despachos no son automáticos: cuando tu pedido está listo, te llamamos o escribimos para coordinar el día, el horario y el costo del envío.",
+          "Lo entregamos con nuestro propio transporte o con una empresa de transporte que elegimos según tu comuna. Si va por una empresa de transporte, te enviamos el número de seguimiento.",
+          "Si tu comuna tiene tarifa fija, la ves en el checkout. Si queda «a coordinar», no se cobra despacho en el pago: acordamos el costo contigo antes de enviarlo.",
           ...(freeShipping ? [freeShipping] : []),
-          "Si tu comuna queda «a coordinar», no se cobra despacho en el pago: te contactamos para acordar costo y fecha antes de enviarlo.",
-          "Debe recibir una persona adulta. Revisa el embalaje al recibir y anota cualquier daño visible en la guía de despacho.",
-          "Los muebles pueden llegar desarmados, con sus instrucciones. Si prefieres, contrata el servicio de armado.",
         ],
       },
+      "Quien entrega tu pedido se encarga de:",
+      {
+        list: [
+          "Entregarlo en la dirección que indicaste en el pedido.",
+          "Revisar contigo, a la vista, el estado del embalaje y del mueble para dejar constancia de cualquier daño.",
+          "No está autorizado para armar ni instalar muebles.",
+        ],
+      },
+      "Debe recibir una persona adulta. Si ves algún daño, anótalo en la guía de despacho o avísanos el mismo día con fotos.",
       "Retiro en taller, sin costo:",
       {
         list: [
           `Dirección: ${site.address}.`,
           `Horario: ${site.hours}.`,
           "Te avisamos por correo cuando tu pedido esté listo. Trae tu número de pedido y tu carnet, o envía a alguien con esos datos.",
+          "Guardamos tu pedido hasta 60 días desde ese aviso. Como no contamos con bodegaje, pasado ese plazo te contactamos para coordinar su entrega.",
         ],
       },
+      `Para más información, escríbenos a ${site.email} o llámanos al ${site.phone}.`,
     ],
   },
   {
@@ -149,7 +160,7 @@ export const POLICY_SECTIONS = [
           "Si ya fue despachado, el costo de devolverlo es tuyo, salvo que haya llegado con fallas o no corresponda a lo que compraste.",
         ],
       },
-      "No aplica a muebles fabricados a medida o personalizados según tus indicaciones.",
+      "Los muebles fabricados según tus medidas, diseño o grabado son personalizados: no tienen retracto ni cambio, salvo que tengan una falla de fabricación (ver «Garantía legal») o que la entrega se atrase más de 15 días hábiles respecto del plazo acordado.",
       "Al aprobar el retracto te devolvemos lo pagado, incluido el despacho, en el mismo medio de pago y antes de 45 días.",
     ],
   },
@@ -160,7 +171,16 @@ export const POLICY_SECTIONS = [
     summary:
       "Si tu mueble tiene una falla de fabricación, tienes 6 meses para pedir reparación, cambio o devolución.",
     body: [
-      "Todos nuestros productos tienen la garantía legal de 6 meses desde que los recibes (arts. 20 y 21 de la Ley 19.496). Si el mueble tiene una falla de fabricación o no sirve para su uso, tú eliges entre:",
+      "Todos nuestros productos nuevos tienen la garantía legal de 6 meses desde que los recibes (arts. 20 y 21 de la Ley 19.496). Aplica cuando el producto:",
+      {
+        list: [
+          "Tiene una falla de fabricación.",
+          "Le faltan piezas o partes.",
+          "No sirve para el uso al que está destinado.",
+          "Ya fue reparado, pero la falla sigue o aparece una nueva.",
+        ],
+      },
+      "En esos casos, tú eliges entre:",
       {
         list: [
           "La reparación gratuita.",
@@ -169,7 +189,17 @@ export const POLICY_SECTIONS = [
         ],
       },
       "Para pedirla, completa «Solicitar ayuda o garantía» con tu número de pedido y fotos de la falla. Si hace falta, coordinamos una visita o el retiro del mueble sin costo para ti.",
-      "La garantía no cubre daños por mal uso, golpes, humedad o calor directo, armado sin seguir las instrucciones, modificaciones hechas por terceros ni el desgaste normal.",
+      "La garantía no cubre:",
+      {
+        list: [
+          "Muebles mal armados o armados sin seguir las instrucciones.",
+          "Uso distinto al que corresponde al mueble, o en condiciones no adecuadas.",
+          "Golpes, humedad o calor directo.",
+          "Modificaciones o reparaciones hechas por terceros.",
+          "El desgaste normal por el uso.",
+        ],
+      },
+      "Antes de armar, ten a mano las herramientas que indican las instrucciones. Si tienes dudas, escríbenos y te asesoramos para que el mueble quede bien desde el principio.",
     ],
   },
   {
@@ -197,7 +227,14 @@ export const POLICY_SECTIONS = [
           "Si no podemos cumplir tu pedido (por ejemplo, por falta de material), te avisamos y te devolvemos el total.",
         ],
       },
-      "Los reembolsos no son automáticos: los hacemos al mismo medio de pago y te enviamos el detalle (monto, fecha y referencia). El plazo en que se refleja depende de tu banco o de Flow.",
+      "Los reembolsos no son automáticos: los gestionamos uno a uno y te enviamos el detalle (monto, fecha y referencia).",
+      {
+        list: [
+          "Devolvemos el total pagado, sin descontar comisiones.",
+          "Lo hacemos en el mismo medio de pago. Si Flow no permite reversar el cargo (por ejemplo, en algunos pagos con débito), te transferimos a la cuenta bancaria que nos indiques.",
+          "El plazo en que se refleja depende de tu banco o de Flow.",
+        ],
+      },
     ],
   },
   {
@@ -206,19 +243,58 @@ export const POLICY_SECTIONS = [
     icon: "user",
     summary: "Usamos tus datos solo para tu pedido y lo que autorices. Nunca los vendemos.",
     body: [
-      `El responsable de tus datos es ${site.legalName}, RUT ${site.rut}. Los tratamos según la Ley 21.719 de protección de datos personales.`,
+      `El responsable de tus datos es ${site.legalName}, RUT ${site.rut}, con domicilio en ${site.address}. Los tratamos según la Ley 19.628, modificada por la Ley 21.719 de protección de datos personales. Esta política aplica a tus visitas al sitio, tus compras, tus solicitudes de servicio o garantía y el newsletter.`,
+      "Nuestro compromiso:",
+      {
+        list: [
+          "Tratamos tus datos de forma confidencial y pedimos solo los necesarios.",
+          "Nunca los vendemos ni los cedemos con fines publicitarios.",
+          "Para comprar no necesitas crear una cuenta.",
+        ],
+      },
       "Qué datos pedimos y para qué:",
       {
         list: [
-          "Nombre, RUT, correo, teléfono y dirección: para procesar tu pedido, despacharlo, emitir el documento tributario y contactarte sobre él.",
+          "Nombre, RUT, correo, teléfono y dirección: para procesar tu pedido, coordinar el despacho, emitir el documento tributario y contactarte sobre él.",
           "Datos de tus solicitudes de servicio o garantía: para atenderlas.",
           "Tu correo para el newsletter: solo si lo autorizas aparte.",
         ],
       },
-      "Solo los compartimos con quienes nos ayudan a cumplir tu pedido: Flow (pago), la empresa de transporte (despacho) y nuestro proveedor de documentos tributarios. Nunca los vendemos ni los cedemos con fines publicitarios.",
+      "Ofertas y newsletter: solo te enviamos ofertas si marcas la casilla del newsletter, que nunca viene marcada. Comprar no te suscribe. Cada correo trae un enlace para darte de baja, y también puedes hacerlo en «Gestionar suscripción».",
+      "Con quién los compartimos, solo lo necesario:",
+      {
+        list: [
+          "Flow, para procesar tu pago.",
+          "La empresa de transporte, si tu pedido va por una: nombre, dirección y teléfono para entregarlo.",
+          "Nuestro proveedor de documentos tributarios, para emitir tu boleta o factura.",
+          "Nuestro servicio de envío de correos, para mandarte los avisos de tu pedido.",
+          "Las autoridades, cuando una ley o una orden judicial lo exija.",
+        ],
+      },
+      "Fuera de esos casos, solo los compartimos si nos autorizas expresamente.",
       "Guardamos los datos de compra por el plazo que exige la ley tributaria y los de solicitudes mientras sean necesarios para atenderlas.",
-      `Puedes pedir acceso, rectificación, supresión, oposición, portabilidad o bloqueo de tus datos escribiendo a ${site.email}.`,
-      "Newsletter: la casilla nunca viene marcada. Cada correo trae un enlace para darte de baja, y también puedes hacerlo en «Gestionar suscripción».",
+      `Puedes pedir acceso, rectificación, supresión, oposición, portabilidad o bloqueo de tus datos escribiendo a ${site.email}. Si no quedas conforme con nuestra respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.`,
+      "Seguridad y mensajes falsos:",
+      {
+        list: [
+          "El sitio usa conexión cifrada (HTTPS) y no guardamos los datos de tu tarjeta: los ingresas en la página de Flow.",
+          `Nunca te pediremos por correo, teléfono ni WhatsApp el número de tu tarjeta, sus claves ni códigos. Si recibes un mensaje así a nombre de ${site.name}, no respondas y avísanos a ${site.email}.`,
+          "Para entrar, escribe totalkids.cl directamente en tu navegador en vez de seguir enlaces de correos o de otros sitios.",
+        ],
+      },
+      "Niños y niñas: nuestros muebles son para ellos, pero las compras y los formularios los hace una persona adulta. No pedimos datos de niños. Si pides un grabado con el nombre de un niño o niña, lo usamos solo para fabricar el mueble.",
+      "Cookies:",
+      {
+        list: [
+          "Usamos una cookie para recordar tu carrito, que vence tras 30 días sin uso, y otra que protege los formularios. Ninguna guarda tu nombre, dirección ni datos bancarios.",
+          "Para contar visitas, el navegador guarda en la pestaña una marca que es igual para todos, no te identifica y se borra al cerrarla.",
+          "Usamos Google Analytics, a través de Google Tag Manager, para saber cuántas personas visitan la tienda y qué páginas ven. Solo se activa si lo aceptas en el aviso de cookies, y puedes cambiar tu respuesta cuando quieras con «Preferencias de cookies», al pie de cada página. Google guarda sus propias cookies para distinguir visitas, según su política de privacidad. No lo usamos en el seguimiento de pedidos ni con tus datos de compra.",
+          "No usamos cookies de publicidad.",
+          "El mapa de nuestro taller lo muestra Google Maps, que puede usar sus propias cookies según la política de privacidad de Google.",
+          "Puedes bloquear las cookies en tu navegador, pero entonces el carrito y el pago no funcionarán.",
+        ],
+      },
+      "Enlaces a otros sitios: al pagar en Flow o escribirnos por WhatsApp sales de nuestro sitio, y rigen las políticas de privacidad de esos servicios.",
     ],
   },
 ] as const satisfies readonly PolicySection[];

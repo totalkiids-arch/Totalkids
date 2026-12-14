@@ -10,7 +10,7 @@ import {
 const TODAY = "2026-11-20";
 
 const valid = {
-  servicio: "armado",
+  servicio: "diseno",
   nombre: "  Camila González ",
   correo: "Camila@Correo.CL",
   mensaje: "Queremos armar una cama casita y un librero frontal.",
@@ -25,7 +25,7 @@ describe("parseServiceRequest", () => {
     expect(parse({ telefono: "", comuna: "", edades: "", fecha: "" })).toEqual({
       ok: true,
       request: {
-        service: "armado",
+        service: "diseno",
         name: "Camila González",
         email: "camila@correo.cl",
         phone: null,

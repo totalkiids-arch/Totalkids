@@ -4,7 +4,7 @@ import { site } from "@/shared/config/site";
 import { Tito } from "@/shared/ui/brand/tito";
 import { ArrowLeftIcon, ClockIcon, MailIcon, PhoneIcon } from "@/shared/ui/icons";
 
-import { isServiceId } from "../domain/services";
+import { isOfferedServiceId } from "../domain/services";
 import { ServiceRequestForm } from "./service-request-form";
 
 /**
@@ -23,15 +23,13 @@ export function ServiceRequestScreen({ service }: { service?: string }) {
           <h1 className="text-[38px] leading-tight font-extrabold sm:text-[46px]">
             Cuéntanos tu idea
           </h1>
-          <p className="text-text-secondary">
-            Armado, diseño, personalización, instituciones, regalos y garantía.
-          </p>
+          <p className="text-text-secondary">Diseño, personalización, instituciones y garantía.</p>
         </div>
         <section
           aria-label="Formulario de solicitud"
           className="rounded-[32px] bg-surface p-5 shadow-[0_2px_0_var(--color-border)] sm:p-7"
         >
-          <ServiceRequestForm initialService={isServiceId(service) ? service : null} />
+          <ServiceRequestForm initialService={isOfferedServiceId(service) ? service : null} />
         </section>
       </div>
 

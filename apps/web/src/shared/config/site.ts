@@ -30,13 +30,27 @@ export const site = {
     opens: "09:00",
     closes: "18:00",
   },
-  installments: "Paga en cuotas [CONDICIONES]",
-  shippingLeadTime: "Plazos: [TUS PLAZOS]",
+  /** Plazo del despacho a domicilio, desde que se confirma el pago. */
+  shippingLeadTime: "3 a 5 días hábiles",
   /** Plazo en que Totalmuebles emite y envía la boleta o la factura. */
-  invoiceLeadTime: "[N] días hábiles",
+  invoiceLeadTime: "3 días hábiles",
   /** Despacho gratis desde este subtotal en CLP (RF-08). null = el cliente aún no lo define. */
   freeShippingThreshold: null as number | null,
   safetyCertification: "Cantos redondeados, pinturas [CERTIFICACIÓN]",
   /** Número de WhatsApp en formato internacional sin "+" (p. ej. "56912345678"). null = no se muestra. */
   whatsapp: "56942083896" as string | null,
+  /** Contenedor de Google Tag Manager (Google Analytics). null = no se carga. Solo en la tienda. */
+  googleTagManagerId: "GTM-PQS3LMNV" as string | null,
+  /** Redes sociales: dirección completa (https://…). null = el ícono se ve, pero sin enlace. */
+  instagram: null as string | null,
+  facebook: null as string | null,
 } as const;
+
+/** Dirección del taller tal como la busca Google Maps. */
+const MAPS_QUERY = encodeURIComponent(`${site.address}, ${site.region}, Chile`);
+
+/** Enlace «Cómo llegar» (abre Google Maps). */
+export const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${MAPS_QUERY}`;
+
+/** Mapa incrustable del taller (Google Maps, sin clave de API). */
+export const MAPS_EMBED_URL = `https://www.google.com/maps?q=${MAPS_QUERY}&output=embed&hl=es`;

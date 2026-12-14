@@ -29,6 +29,9 @@ export const MEDIA_ACCEPT = [...PHOTO_TYPES, ...VIDEO_TYPES].join(",");
  */
 export const HOME_WORKS_LIMIT = 3;
 
+/** «Quiénes somos» muestra más entregas, como prueba de trabajos reales. */
+export const ABOUT_WORKS_LIMIT = 12;
+
 /** Aviso visible al subir fotos (pedido del cliente). */
 export const PUBLISH_NOTICE =
   "Antes de publicar, asegúrate de tener permiso para mostrar el lugar y de que no se vean caras de niños sin autorización de sus apoderados.";

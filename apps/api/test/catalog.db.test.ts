@@ -248,8 +248,14 @@ describe.skipIf(!url)("catálogo público (PostgreSQL real)", () => {
     const res = await get("/categories");
     expect(res.status).toBe(200);
     expect(res.body.items).toEqual([
-      { slug: "cat-cunas", name: "Cunas y camas", description: null, productCount: 2 },
-      { slug: "cat-almacenamiento", name: "Almacenamiento", description: null, productCount: 2 },
+      { slug: "cat-cunas", name: "Cunas y camas", description: null, color: null, productCount: 2 },
+      {
+        slug: "cat-almacenamiento",
+        name: "Almacenamiento",
+        description: null,
+        color: null,
+        productCount: 2,
+      },
     ]);
   });
 

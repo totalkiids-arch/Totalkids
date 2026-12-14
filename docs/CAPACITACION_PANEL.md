@@ -20,7 +20,7 @@ Pauta para quien dicta la sesión al equipo de Total Kids. Duración estimada: 9
 | 20–40 | Pedidos: preparar, despachar, retiro, factura y cancelar   | 4      |
 | 40–55 | Pagos: alertas, «Consultar en Flow», resolver y reembolsos | 5      |
 | 55–70 | Productos, fotos e inventario                              | 6      |
-| 70–80 | Cupones, despacho, banners, solicitudes y correos          | 7, 8   |
+| 70–80 | Cupones, despacho, solicitudes y correos                   | 7, 8   |
 | 80–90 | Reportes, usuarios, preguntas y cierre                     | 9, 10  |
 
 ## Ejercicios

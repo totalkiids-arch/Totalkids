@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { getPurchaseStatus, PurchasesPausedNotice } from "@/features/purchases";
 import { Tito } from "@/shared/ui/brand/tito";
 import { Tabs, type TabItem } from "@/shared/ui/tabs";
 
@@ -23,17 +24,14 @@ const LEARNING_TINTS = ["bg-cream", "bg-soft-purple", "bg-soft-green"] as const;
 export async function ProductDetailScreen({
   slug,
   addToCart,
-  purchasesPaused = false,
 }: {
   slug: string;
   /** Server Action del carrito (feature cart), inyectada por la página. */
   addToCart: AddToCart;
-  /** Compras pausadas desde el panel: la ficha se ve, pero no se puede comprar. */
-  purchasesPaused?: boolean;
 }) {
   const product = await loadProductDetail(slug);
   if (!product) notFound();
-  const related = await listRelatedProducts(slug);
+  const [related, purchases] = await Promise.all([listRelatedProducts(slug), getPurchaseStatus()]);
 
   return (
     <>
@@ -44,7 +42,9 @@ export async function ProductDetailScreen({
         <ProductShowcase
           product={product}
           addToCart={addToCart}
-          purchasesPaused={purchasesPaused}
+          pausedNotice={
+            purchases.enabled ? null : <PurchasesPausedNotice message={purchases.message} />
+          }
         />
       </section>
 
@@ -185,13 +185,6 @@ function infoTabs(product: ProductDetail): TabItem[] {
           {product.care.map((step) => (
             <li key={step}>{step}</li>
           ))}
-          <li>
-            ¿Prefieres que lo armemos nosotros?{" "}
-            <Link href="/servicios" className="font-extrabold">
-              Agenda el armado a domicilio
-            </Link>
-            .
-          </li>
         </ol>
       ),
     },

@@ -10,6 +10,20 @@ Guía para el equipo que atiende la tienda. Los nombres entre «comillas» son l
 4. **Los pedidos hechos no cambian.** Editar precios, cupones o tarifas solo afecta a compras nuevas.
 5. **Los cambios importantes quedan registrados** con responsable y fecha. Usa siempre tu propia cuenta.
 
+## Moverse por el panel
+
+El menú de la izquierda agrupa las secciones por tarea:
+
+- **Ventas:** Resumen, Pedidos, Pagos y conciliación, Solicitudes.
+- **Catálogo:** Productos, Categorías, Inventario, Catálogo externo.
+- **Tienda online:** Trabajos realizados, Cupones, Apariencia de la tienda.
+- **Configuración:** Despacho y retiro, Compras en línea, Usuarios y roles.
+- **Informes:** Reportes, Monitoreo, Correos, Suscriptores, Historial de actividad.
+
+Pulsa el título de un grupo para plegarlo o desplegarlo; el panel lo recuerda en ese navegador. El grupo de la página en que estás siempre se ve abierto.
+
+**«Ir a…»** (arriba del menú, o **Ctrl+K**): escribe lo que buscas y pulsa Enter. Entiende sinónimos («stock» lleva a Inventario, «envío» a Despacho), acciones («nuevo producto», «pausar compras») y busca en pedidos o productos («TK-1053», «Camila»).
+
 ## 1. Entrar y salir
 
 - Entra en `/admin` con tu correo y contraseña. La contraseña tiene al menos 12 caracteres; puede ser una frase.
@@ -20,17 +34,17 @@ Guía para el equipo que atiende la tienda. Los nombres entre «comillas» son l
 
 ## 2. Quién puede hacer qué
 
-| Sección                                                                    | Administrador |               Operador               |
-| -------------------------------------------------------------------------- | :-----------: | :----------------------------------: |
-| Resumen                                                                    |      Sí       | Sí, sin montos del mes ni stock bajo |
-| Pedidos: ver y cambiar estado, registrar factura                           |      Sí       |                  Sí                  |
-| Pagos: ver y «Consultar en Flow»                                           |      Sí       |                  Sí                  |
-| Solicitudes                                                                |      Sí       |                  Sí                  |
-| Correos: ver                                                               |      Sí       | Sí, salvo los de contraseñas y bajas |
-| Resolver pagos a mano, reembolsos, corregir folio, reenviar correos        |      Sí       |                  No                  |
-| Productos, categorías, inventario, cupones, despacho, banners y apariencia |      Sí       |                  No                  |
-| Trabajos realizados                                                        |      Sí       |                  No                  |
-| Suscriptores, reportes, exportar CSV, usuarios e historial de actividad    |      Sí       |                  No                  |
+| Sección                                                                 | Administrador |               Operador               |
+| ----------------------------------------------------------------------- | :-----------: | :----------------------------------: |
+| Resumen                                                                 |      Sí       | Sí, sin montos del mes ni stock bajo |
+| Pedidos: ver y cambiar estado, registrar factura                        |      Sí       |                  Sí                  |
+| Pagos: ver y «Consultar en Flow»                                        |      Sí       |                  Sí                  |
+| Solicitudes                                                             |      Sí       |                  Sí                  |
+| Correos: ver                                                            |      Sí       | Sí, salvo los de contraseñas y bajas |
+| Resolver pagos a mano, reembolsos, corregir folio, reenviar correos     |      Sí       |                  No                  |
+| Productos, categorías, inventario, cupones, despacho y apariencia       |      Sí       |                  No                  |
+| Trabajos realizados                                                     |      Sí       |                  No                  |
+| Suscriptores, reportes, exportar CSV, usuarios e historial de actividad |      Sí       |                  No                  |
 
 ## 3. Revisión diaria
 
@@ -122,11 +136,10 @@ Para publicarse necesita una categoría activa, precio en cada variante y al men
 
 Con al menos 1 disponible la tienda dice «En stock»; con 0, «A pedido»; con 1 a 3 unidades, el panel avisa «Stock bajo». El físico no puede quedar bajo lo reservado.
 
-## 7. Cupones, despacho, banners, apariencia y trabajos realizados (Administrador)
+## 7. Cupones, despacho, apariencia y trabajos realizados (Administrador)
 
 - **Cupones:** porcentaje o monto fijo, con fechas y máximo de usos. Uno por pedido; no descuenta despacho. Con usos no se elimina ni cambia su descuento: desactívalo y crea otro.
 - **Despacho y retiro:** una zona por comuna. Tarifa vacía significa «a coordinar» con el comprador; 0, sin costo. Una comuna sin zona activa queda «a coordinar». Aquí también se configuran el retiro, el despacho gratis y los minutos de reserva.
-- **Banners:** título, texto y una página de la tienda que empiece con `/` (por ejemplo, `/catalogo`). Las fechas son opcionales, en hora de Chile. No se eliminan: se desactivan.
 - **Apariencia:** una sola plantilla activa a la vez (clásica o de temporada). El cambio se ve de inmediato en la tienda.
 - **Trabajos realizados:** fotos de salas, jardines y dormitorios ya entregados, que el inicio muestra en «Nuestros trabajos» (los 6 primeros). Primero guarda el título (y, si quieres, la descripción y la comuna); después, en la ficha, sube de 1 a 8 fotos JPG, PNG o WebP de hasta 2 MB, cada una con su descripción. La primera foto es la portada; se reordenan con «Subir» y «Bajar». **Antes de publicar, asegúrate de tener permiso para mostrar el lugar y de que no se vean caras de niños sin autorización de sus apoderados.** Un trabajo sin fotos o inactivo no se muestra. Eliminar borra el trabajo y sus fotos sin vuelta atrás; para ocultarlo, desactívalo. Los cambios quedan en el historial, en el área «Contenido».
 

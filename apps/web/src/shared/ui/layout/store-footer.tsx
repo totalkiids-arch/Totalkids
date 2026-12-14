@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 
 import { footerCategoryNav, footerHelpNav, type NavItem } from "@/shared/config/routes";
 import { site } from "@/shared/config/site";
+import { CookieSettingsButton } from "@/shared/ui/analytics/google-tag-manager";
 import { Logo } from "@/shared/ui/brand/logo";
+import { FacebookLogo, InstagramLogo, WhatsAppLogo } from "@/shared/ui/brand/social-icons";
 import { ClockIcon, MailIcon, PhoneIcon, PinIcon } from "@/shared/ui/icons";
 
 function LinkColumn({ title, items }: { title: string; items: readonly NavItem[] }) {
@@ -29,6 +31,52 @@ function ContactLine({ icon, children }: { icon: ReactNode; children: ReactNode 
       {icon}
       {children}
     </li>
+  );
+}
+
+/** Redes de `site`. Las que aún no tienen dirección se muestran igual, sin enlace. */
+const SOCIAL_LINKS = [
+  { label: "Instagram", href: site.instagram, Logo: InstagramLogo },
+  { label: "Facebook", href: site.facebook, Logo: FacebookLogo },
+  {
+    label: "WhatsApp",
+    href: site.whatsapp ? `https://wa.me/${site.whatsapp}` : null,
+    Logo: WhatsAppLogo,
+  },
+];
+
+const SOCIAL_ICON =
+  "grid size-11 place-items-center rounded-full bg-white/10 text-white motion-safe:transition-colors";
+
+function SocialLinks() {
+  return (
+    <ul aria-label="Redes sociales" className="flex gap-3">
+      {SOCIAL_LINKS.map(({ label, href, Logo: SocialLogo }) => (
+        <li key={label}>
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${site.name} en ${label} (se abre en una pestaña nueva)`}
+              title={label}
+              className={`${SOCIAL_ICON} hover:bg-brand-yellow hover:text-brand-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow`}
+            >
+              <SocialLogo className="size-5.5" />
+            </a>
+          ) : (
+            <span
+              role="img"
+              aria-label={`${label}: próximamente`}
+              title={`${label}: próximamente`}
+              className={SOCIAL_ICON}
+            >
+              <SocialLogo className="size-5.5" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -98,6 +146,7 @@ export function StoreFooter() {
         <div className="flex flex-col gap-3.5">
           <Logo size="footer" />
           <p className="text-[15px]">{site.description}</p>
+          <SocialLinks />
         </div>
         <LinkColumn title="Categorías" items={footerCategoryNav} />
         <LinkColumn title="Ayuda" items={footerHelpNav} />
@@ -131,6 +180,7 @@ export function StoreFooter() {
             <Link href="/politicas#privacidad" className="rounded hover:underline">
               Política de privacidad
             </Link>
+            <CookieSettingsButton className="cursor-pointer rounded hover:underline" />
           </p>
         </div>
       </div>

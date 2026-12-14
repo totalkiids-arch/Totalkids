@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { CheckoutDetailsScreen } from "@/features/checkout";
-import { arePurchasesEnabled, PurchasesPausedNotice } from "@/features/store-status";
+import { getPurchaseStatus, PurchasesPausedNotice } from "@/features/purchases";
 
 // Datos personales del comprador: no se indexa (RNF-10).
 export const metadata: Metadata = {
@@ -10,7 +10,14 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  // Compras pausadas desde el panel: solo vitrina.
-  if (!(await arePurchasesEnabled())) return <PurchasesPausedNotice />;
+  const purchases = await getPurchaseStatus();
+  // Con las compras pausadas no se piden datos: la API igual rechazaría el pedido.
+  if (!purchases.enabled) {
+    return (
+      <section aria-label="Compras pausadas" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <PurchasesPausedNotice message={purchases.message} />
+      </section>
+    );
+  }
   return <CheckoutDetailsScreen />;
 }

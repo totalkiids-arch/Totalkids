@@ -9,23 +9,25 @@ import {
   ChatIcon,
   ClockIcon,
   GridIcon,
-  HeartIcon,
   MailIcon,
   PencilIcon,
   PhoneIcon,
   SchoolIcon,
   StarIcon,
-  ToolIcon,
 } from "@/shared/ui/icons";
 
-import { SERVICE_STEPS, SERVICES, type ServiceId } from "../domain/services";
+import {
+  OFFERED_SERVICES,
+  RESPONSE_TIME,
+  SERVICE_STEPS,
+  type OfferedServiceId,
+} from "../domain/services";
 
 /** Ícono y colores de cada tarjeta, como en la maqueta. */
 const LOOK: Record<
-  ServiceId,
+  OfferedServiceId,
   { Icon: ComponentType<{ size?: number }>; card: string; tile: string }
 > = {
-  armado: { Icon: ToolIcon, card: "bg-soft-red", tile: "bg-brand-red text-white" },
   diseno: { Icon: GridIcon, card: "bg-soft-blue", tile: "bg-brand-blue text-white" },
   personalizacion: {
     Icon: PencilIcon,
@@ -33,16 +35,38 @@ const LOOK: Record<
     tile: "bg-brand-yellow text-brand-navy",
   },
   instituciones: { Icon: SchoolIcon, card: "bg-soft-green", tile: "bg-brand-green text-white" },
-  regalos: { Icon: HeartIcon, card: "bg-soft-purple", tile: "bg-brand-purple text-white" },
   garantia: { Icon: StarIcon, card: "bg-surface", tile: "bg-brand-navy text-white" },
 };
 
+/** Respuestas tomadas de lo que ya promete el sitio (políticas y fichas): sin datos nuevos. */
 const FAQ = [
-  { question: "¿Arman en regiones?", answer: "[INDICA LAS ZONAS DE COBERTURA]" },
-  { question: "¿Cuánto demora el armado?", answer: "Depende del mueble: [TIEMPOS ESTIMADOS]." },
+  {
+    question: "¿Cómo funciona el despacho?",
+    answer: `Coordinamos cada despacho: te contactamos para acordar el día y el costo según tu comuna, y la entrega demora de ${site.shippingLeadTime}. También puedes retirarlo gratis en nuestro taller en Temuco.`,
+  },
+  {
+    question: "¿Los muebles llegan armados?",
+    answer:
+      "Depende del mueble. En la ficha de cada producto, en la pestaña «Armado y cuidado», ves cómo llega y sus instrucciones.",
+  },
   {
     question: "¿Puedo personalizar colores?",
-    answer: "Sí, en los productos marcados como personalizables. [CONDICIONES]",
+    answer:
+      "Sí, en los muebles que tienen opciones de color: lo eliges en la ficha antes de agregarlo al carro. Para combinaciones especiales o nombres grabados, pide el servicio de personalización.",
+  },
+  {
+    question: "¿Emiten factura para jardines y colegios?",
+    answer:
+      "Sí. Eliges boleta o factura al comprar, y para instituciones preparamos una cotización formal con factura.",
+  },
+  {
+    question: "¿Qué garantía tienen los muebles?",
+    answer:
+      "Todos tienen 6 meses de garantía legal desde que los recibes: si hay una falla de fabricación, eliges reparación, cambio o devolución.",
+  },
+  {
+    question: "¿Cuánto demoran en responder?",
+    answer: `Respondemos las solicitudes dentro de ${RESPONSE_TIME}. Si es urgente, escríbenos por WhatsApp.`,
   },
 ] as const;
 
@@ -88,7 +112,7 @@ export function ServicesScreen() {
           ¿En qué te ayudamos?
         </h2>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
-          {SERVICES.map((service) => {
+          {OFFERED_SERVICES.map((service) => {
             const { Icon, card, tile } = LOOK[service.id];
             return (
               <li key={service.id}>
@@ -132,11 +156,11 @@ export function ServicesScreen() {
         </ul>
       </section>
 
-      <section aria-labelledby="como-funciona" className="bg-brand-navy text-white">
+      <section aria-labelledby="como-funciona" className="on-dark bg-brand-navy text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <h2
             id="como-funciona"
-            className="mb-6 text-[clamp(1.75rem,4vw,2.5rem)] leading-tight font-extrabold"
+            className="mb-6 text-[clamp(1.75rem,4vw,2.5rem)] leading-tight font-extrabold text-white"
           >
             Así de fácil, como contar 1, 2, 3… ¡4!
           </h2>
@@ -149,7 +173,7 @@ export function ServicesScreen() {
                 >
                   {i + 1}
                 </span>
-                <strong className="font-heading text-xl">{step.title}</strong>
+                <strong className="font-heading text-xl text-white">{step.title}</strong>
                 <span className="text-on-dark">{step.text}</span>
               </li>
             ))}

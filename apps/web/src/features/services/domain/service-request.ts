@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { findService, isServiceId, type ServiceId } from "./services";
+import { findService, isOfferedServiceId, type ServiceId } from "./services";
 
 /**
  * Solicitud de servicio especial (RF-24). Dominio puro.
@@ -64,7 +64,7 @@ const optional = (max: number) =>
  */
 function schema(today: string) {
   return z.object({
-    [F.service]: z.string().refine(isServiceId, "Elige el servicio que te interesa."),
+    [F.service]: z.string().refine(isOfferedServiceId, "Elige el servicio que te interesa."),
     [F.name]: z
       .string("Ingresa tu nombre.")
       .trim()
@@ -148,7 +148,7 @@ export function parseServiceRequest(
   };
 }
 
-/** Nombre del servicio para la confirmación ("Armado e instalación"). */
+/** Nombre del servicio para la confirmación ("Diseño de espacios"). */
 export function requestServiceTitle(request: Pick<ServiceRequest, "service">): string {
   return findService(request.service).title;
 }

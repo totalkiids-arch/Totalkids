@@ -8,19 +8,23 @@ import { Checkbox, SelectField, TextareaField, TextField } from "@/shared/ui/for
 import { ArrowRightIcon } from "@/shared/ui/icons";
 
 import { MESSAGE_MAX, REQUEST_FIELDS as F, type RequestField } from "../domain/service-request";
-import { RESPONSE_TIME, SERVICES, type ServiceId } from "../domain/services";
+import { OFFERED_SERVICES, RESPONSE_TIME, type OfferedServiceId } from "../domain/services";
 import { submitServiceRequestAction } from "./service-request-actions";
 
 const SERVICE_OPTIONS = [
   { value: "", label: "Elige un servicio" },
-  ...SERVICES.map((s) => ({ value: s.id, label: s.title })),
+  ...OFFERED_SERVICES.map((s) => ({ value: s.id, label: s.title })),
 ];
 
 /**
  * Solicitud de servicio (RF-24). "Enviar otra solicitud" vuelve a montar el
  * formulario para empezar de cero.
  */
-export function ServiceRequestForm({ initialService }: { initialService: ServiceId | null }) {
+export function ServiceRequestForm({
+  initialService,
+}: {
+  initialService: OfferedServiceId | null;
+}) {
   const [round, setRound] = useState(0);
   return (
     <RequestForm
@@ -35,7 +39,7 @@ function RequestForm({
   initialService,
   onRestart,
 }: {
-  initialService: ServiceId | null;
+  initialService: OfferedServiceId | null;
   onRestart: () => void;
 }) {
   const [state, formAction, pending] = useActionState(submitServiceRequestAction, null);

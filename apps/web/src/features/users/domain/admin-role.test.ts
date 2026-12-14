@@ -29,7 +29,7 @@ describe("AdminRole", () => {
 });
 
 describe("canAccessSection", () => {
-  it("el administrador ve todas las 19 secciones (con Monitoreo, Trabajos realizados y Catálogo externo)", () => {
+  it("el administrador ve todas las 19 secciones (con Monitoreo, Trabajos realizados, Catálogo externo y Compras en línea)", () => {
     expect(ADMIN_SECTIONS).toHaveLength(19);
     expect(visibleFor("admin")).toEqual([...ADMIN_SECTIONS]);
   });
@@ -49,7 +49,6 @@ describe("canAccessSection", () => {
       "productos",
       "categorias",
       "cupones",
-      "banners",
       "trabajos",
       "usuarios",
       "actividad",

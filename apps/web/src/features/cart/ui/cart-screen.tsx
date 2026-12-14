@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Tito } from "@/shared/ui/brand/tito";
 import { ButtonLink } from "@/shared/ui/button";
 import { CheckoutSteps } from "@/shared/ui/checkout-steps";
-import { ArrowLeftIcon, ArrowRightIcon, ToolIcon } from "@/shared/ui/icons";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/shared/ui/icons";
 
 import type { CartView } from "../application/cart-view";
 import { getCart } from "../container";
@@ -44,23 +44,6 @@ export async function CartScreen() {
                 </li>
               ))}
             </ul>
-          )}
-
-          {empty ? null : (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] border-3 border-dashed border-ochre bg-cream px-5.5 py-4.5">
-              <p className="flex items-center gap-3">
-                <ToolIcon size={30} className="shrink-0 text-yellow-ink" />
-                <span>
-                  <strong className="block font-heading text-xl">¿Te lo armamos?</strong>
-                  <span className="text-sm text-on-yellow">
-                    Agrégalo en la ficha de cada producto o cotízalo para tu institución.
-                  </span>
-                </span>
-              </p>
-              <ButtonLink href="/servicios" variant="dark">
-                Ver servicios
-              </ButtonLink>
-            </div>
           )}
 
           <Link href="/catalogo" className="flex items-center gap-1.5 self-start font-extrabold">

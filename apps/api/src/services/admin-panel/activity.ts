@@ -235,8 +235,11 @@ const ACTION_TEXT: Record<string, string | ((d: Details) => string)> = {
     const c = ((d.changes ?? {}) as Details).activeTheme as Details | undefined;
     return `Plantilla de la tienda: ${str(c?.before) ?? ""} → ${str(c?.after) ?? ""}`;
   },
-  "settings.purchases_paused": "Compras pausadas: la tienda queda solo para ver productos",
-  "settings.purchases_resumed": "Compras reactivadas en la tienda",
+  "settings.purchases_changed": (d) => {
+    const c = ((d.changes ?? {}) as Details).purchasesEnabled as Details | undefined;
+    if (!c) return "Aviso de compras pausadas editado";
+    return c.after === true ? "Compras en línea reanudadas" : "Compras en línea pausadas";
+  },
   "service_request.updated": "Seguimiento de solicitud",
   "email.resent": "Reenvío manual de correo",
   "newsletter.unsubscribed": "Baja de suscriptor registrada",

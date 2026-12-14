@@ -11,6 +11,7 @@ import { PlusIcon } from "@/shared/ui/icons";
 
 import { workAdmin } from "../container";
 import {
+  ABOUT_WORKS_LIMIT,
   HOME_WORKS_LIMIT,
   PHOTOS_MAX,
   WORK_STATUS_LABEL,
@@ -95,7 +96,7 @@ export async function WorksScreen({ searchParams = {} }: { searchParams?: Params
       <AdminPanel
         flush
         title="Trabajos"
-        description={`${visible.length} de ${works.length} visible${works.length === 1 ? "" : "s"} en la tienda (activos y con fotos). El inicio muestra los primeros ${HOME_WORKS_LIMIT}, en este orden, como diapositivas del carrusel principal.`}
+        description={`${visible.length} de ${works.length} visible${works.length === 1 ? "" : "s"} en la tienda (activos y con fotos). El inicio muestra los primeros ${HOME_WORKS_LIMIT}, en este orden, como diapositivas del carrusel principal, y «Quiénes somos» hasta ${ABOUT_WORKS_LIMIT}.`}
       >
         <DataTable
           caption="Trabajos realizados"

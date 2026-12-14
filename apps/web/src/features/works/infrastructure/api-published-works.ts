@@ -6,7 +6,6 @@ import { serverEnv } from "@/shared/config/server-env";
 import { apiFetch } from "@/shared/infrastructure/api-client";
 
 import type { PublishedWorks } from "../application/ports";
-import { HOME_WORKS_LIMIT } from "../domain/work";
 import { toStoreWorks } from "./works-api";
 
 /**
@@ -17,7 +16,7 @@ import { toStoreWorks } from "./works-api";
 export const STORE_WORKS_TAG = "tienda-trabajos";
 
 export const apiPublishedWorks: PublishedWorks = {
-  async list() {
+  async list(limit) {
     try {
       const response = await apiFetch("/api/v1/works", {
         requestId: randomUUID(),
@@ -26,7 +25,7 @@ export const apiPublishedWorks: PublishedWorks = {
         next: { revalidate: 60, tags: [STORE_WORKS_TAG] },
       });
       if (!response.ok) return [];
-      return toStoreWorks(await response.json(), serverEnv.API_URL, HOME_WORKS_LIMIT);
+      return toStoreWorks(await response.json(), serverEnv.API_URL, limit);
     } catch {
       return [];
     }

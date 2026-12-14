@@ -1,3 +1,5 @@
+import type { CategoryColor } from "@/shared/config/routes";
+
 import type {
   AdminCategory,
   AdminProduct,
@@ -78,7 +80,7 @@ export interface AdminCatalog {
   /** Crea (id null; el slug sale del nombre) o edita. */
   saveCategory(
     id: string | null,
-    input: { name: string; active: boolean },
+    input: { name: string; active: boolean; color: CategoryColor | null },
   ): Promise<AdminResult<AdminCategory>>;
   /** null si la categoría ya no existe. */
   setCategoryActive(id: string, active: boolean): Promise<AdminCategory | null>;

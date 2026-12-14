@@ -61,6 +61,8 @@ export type PlaceOrderFailure =
   /** Otra petición con la misma clave sigue en curso. */
   | "in_progress"
   | "pickup_disabled"
+  /** El Administrador pausó las compras en línea. */
+  | "purchases_paused"
   | "unavailable";
 
 export type PlaceOrderResult =

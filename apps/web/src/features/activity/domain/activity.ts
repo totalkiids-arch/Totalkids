@@ -167,7 +167,8 @@ export function activityHref(reference: ActivityReference): string | null {
     case "coupon":
       return `/admin/cupones?editar=${enc(reference.id)}#editor`;
     case "banner":
-      return `/admin/banners?editar=${enc(reference.id)}#editor`;
+      // El panel ya no edita banners: el registro antiguo queda sin enlace.
+      return null;
     case "work":
       return UUID.test(reference.id) ? `/admin/trabajos/${reference.id}` : "/admin/trabajos";
     case "shipping_zone":

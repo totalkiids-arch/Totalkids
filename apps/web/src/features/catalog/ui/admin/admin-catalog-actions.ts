@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getAdminSession } from "@/features/auth";
 import { canAccessSection, type AdminSection } from "@/features/users";
+import { isCategoryColor, type CategoryColor } from "@/shared/config/routes";
 import { attemptPanel, isPanelFailure } from "@/shared/lib/panel-errors";
 
 import { adminCatalog, STORE_CATALOG_TAG } from "../../container";
@@ -338,7 +339,7 @@ export async function toggleProductAction(formData: FormData) {
 // ── Categorías ───────────────────────────────────────────────────────────────
 
 export interface CategoryFormState {
-  values: { name: string; active: boolean };
+  values: { name: string; active: boolean; color: CategoryColor | null };
   errors: FieldErrors;
 }
 
@@ -346,6 +347,7 @@ const CategoryForm = z.object({
   id: str(80),
   name: str(500),
   active: z.boolean(),
+  color: str(20),
 });
 
 export async function saveCategoryAction(
@@ -357,9 +359,16 @@ export async function saveCategoryAction(
     id: formData.get("id") ?? "",
     name: formData.get("name") ?? "",
     active: formData.get("active") === "1",
+    color: formData.get("color") ?? "",
   });
   if (!parsed.success) return { ...previous, errors: { form: UNREADABLE } };
-  const values = { name: parsed.data.name, active: parsed.data.active };
+  const { color } = parsed.data;
+  const values = {
+    name: parsed.data.name,
+    active: parsed.data.active,
+    // "" = automático: la tienda le asigna un color libre.
+    color: isCategoryColor(color) ? color : null,
+  };
   const result = await attempt(() => adminCatalog.saveCategory(parsed.data.id || null, values));
   if (failed(result)) return { values, errors: { form: result.failed } };
   if (!result.ok) return { values, errors: result.errors };

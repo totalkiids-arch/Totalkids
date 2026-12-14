@@ -226,7 +226,9 @@ describe("listados", () => {
           },
         ],
       }),
-    ).toEqual([{ id: "c1", slug: "mesas", name: "Mesas", active: true, productCount: 4 }]);
+    ).toEqual([
+      { id: "c1", slug: "mesas", name: "Mesas", active: true, color: null, productCount: 4 },
+    ]);
 
     expect(
       toInventoryPage({

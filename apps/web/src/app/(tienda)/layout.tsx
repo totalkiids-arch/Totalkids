@@ -10,16 +10,12 @@ import {
   SeasonalParticles,
   SeasonalRibbon,
 } from "@/features/themes";
-import { arePurchasesEnabled, PurchasesPausedBanner } from "@/features/store-status";
+import { GoogleTagManager } from "@/shared/ui/analytics/google-tag-manager";
 import { StoreShell } from "@/shared/ui/layout/store-shell";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   // Plantilla activa desde la API; la por defecto si no responde.
-  const [theme, categories, purchasesEnabled] = await Promise.all([
-    getStoreTheme(),
-    listStoreCategories(),
-    arePurchasesEnabled(),
-  ]);
+  const [theme, categories] = await Promise.all([getStoreTheme(), listStoreCategories()]);
   return (
     <StoreShell
       cartLink={<CartLink />}
@@ -30,14 +26,10 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <TitoAssistant />
           <WhatsAppButton />
           <PageViewTracker />
+          <GoogleTagManager />
         </>
       }
-      seasonalBanner={
-        <>
-          {purchasesEnabled ? null : <PurchasesPausedBanner />}
-          <SeasonalRibbon theme={theme} />
-        </>
-      }
+      seasonalBanner={<SeasonalRibbon theme={theme} />}
       seasonalDecor={{
         afterHeader: <SeasonalGarland theme={theme} />,
         beforeFooter: <SeasonalGarland theme={theme} placement="footer" />,
