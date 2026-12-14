@@ -51,7 +51,13 @@ export function paymentsRouter(deps: {
           });
         }
         res.json(
-          await startPayment(prisma, flow, { orderNumber, credential, accessSecret, adminEmail }),
+          await startPayment(prisma, flow, {
+            orderNumber,
+            credential,
+            accessSecret,
+            adminEmail,
+            log: req.log,
+          }),
         );
       }),
     )

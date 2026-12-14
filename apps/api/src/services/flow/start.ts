@@ -60,6 +60,8 @@ export async function startPayment(
     accessSecret: string;
     adminEmail: string;
     now?: Date;
+    /** Registro del request: anota el código con que Flow rechaza (sin datos del cliente). */
+    log?: { warn: (data: object, message: string) => void };
   },
 ): Promise<{ redirectUrl: string }> {
   const now = input.now ?? new Date();
@@ -156,6 +158,10 @@ export async function startPayment(
         data: { status: rejected ? "voided" : "in_review", lastCheckedAt: now },
       });
       if (rejected) {
+        input.log?.warn(
+          { flowHttpStatus: error.httpStatus, flowCode: error.flowCode },
+          "Flow rechazó el pago",
+        );
         throw conflict(
           "No pudimos iniciar el pago. Inténtalo en unos minutos.",
           "payment_unavailable",
