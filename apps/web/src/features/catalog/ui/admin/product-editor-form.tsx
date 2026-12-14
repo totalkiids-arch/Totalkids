@@ -225,6 +225,7 @@ export function ProductEditorForm({
                     name="optionName"
                     defaultValue={values.optionName}
                     placeholder="Tamaño, Color…"
+                    hint="Si escribes «Color», la tienda muestra cada color con su muestra. Hasta 5 colores por producto."
                     error={errors.optionName}
                   />
                 </Slot>

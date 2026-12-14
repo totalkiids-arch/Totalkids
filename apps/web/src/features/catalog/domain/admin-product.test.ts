@@ -185,6 +185,20 @@ describe("validateProductDraft", () => {
     expect(validateProductDraft(base, context)).toEqual({});
   });
 
+  it("por color admite hasta 5 variantes", () => {
+    const colors = ["Blanco", "Rojo", "Azul", "Verde", "Rosado", "Gris"].map((option, i) => ({
+      ...variant,
+      sku: `TK-C${String(i)}`,
+      option,
+    }));
+    const five = { ...base, optionName: "Color", variants: colors.slice(0, 5) };
+    expect(validateProductDraft(five, context).variants).toBeUndefined();
+    const six = { ...base, optionName: "Tamaño y color", variants: colors };
+    expect(validateProductDraft(six, context).variants).toContain("hasta 5 colores");
+    const sizes = { ...base, optionName: "Tamaño", variants: colors };
+    expect(validateProductDraft(sizes, context).variants).toBeUndefined();
+  });
+
   it("informa cada error en su campo", () => {
     const errors = validateProductDraft(
       {

@@ -48,10 +48,18 @@ function normalize(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
-/** "Opción" que se llama Color (o Colores, Terminación…): sus variantes llevan muestra. */
+/** Variantes de color por producto: como máximo 5 colores. */
+export const MAX_COLOR_VARIANTS = 5;
+
+/**
+ * "Opción" que menciona el color (Color, Colores, Terminación, «Tamaño y color»…):
+ * sus variantes llevan muestra de color en la ficha.
+ */
 export function isColorOption(optionName: string | null): boolean {
   if (!optionName) return false;
-  return /^(color|colores|terminacion|acabado)$/.test(normalize(optionName));
+  return normalize(optionName)
+    .split(/[^a-z]+/)
+    .some((word) => /^(color|colores|terminacion|terminaciones|acabado|acabados)$/.test(word));
 }
 
 /** Color CSS para el nombre ("Madera natural" → "#d9b27c"); null si no se reconoce. */

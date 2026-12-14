@@ -20,6 +20,7 @@ function refreshStore() {
   revalidatePath("/", "layout");
 }
 import { validateImageFile, type FieldErrors } from "../../domain/admin-product";
+import { isColorOption, MAX_COLOR_VARIANTS } from "../../domain/color-swatch";
 import {
   emptyVariant,
   NEW_VARIANT_PREFIX,
@@ -40,6 +41,7 @@ import { parseAdminProductQuery, toAdminProductSearch } from "../../domain/admin
  */
 
 const MAX_VARIANTS = 30;
+const COLOR_LIMIT = `Un producto admite hasta ${String(MAX_COLOR_VARIANTS)} colores.`;
 const FORBIDDEN = "Tu rol no puede modificar el catálogo. Ingresa como Administrador.";
 const UNREADABLE = "No pudimos leer el formulario. Recarga la página.";
 
@@ -253,6 +255,12 @@ export async function saveProductAction(
   };
 
   if (form.intent === "add-variant") {
+    if (isColorOption(values.optionName) && values.variants.length >= MAX_COLOR_VARIANTS) {
+      return {
+        values,
+        errors: { variants: COLOR_LIMIT },
+      };
+    }
     if (values.variants.length >= MAX_VARIANTS) {
       return {
         values,

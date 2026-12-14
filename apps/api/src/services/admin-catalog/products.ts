@@ -5,7 +5,14 @@ import { pageMeta, pageWindow, type PageMeta } from "../../lib/pagination.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { slugify, uniqueSlug } from "../../lib/slug.js";
 import { writeAudit, type Actor } from "../audit.js";
-import { available, changedFields, Issues, isUniqueViolation } from "./common.js";
+import {
+  available,
+  changedFields,
+  isColorOptionName,
+  Issues,
+  isUniqueViolation,
+  MAX_COLOR_VARIANTS,
+} from "./common.js";
 import type {
   AdminProductsQuery,
   CreateProductInput,
@@ -414,6 +421,12 @@ function checkOptions(
   const active = variants.map((v, index) => ({ v, index })).filter(({ v }) => v.active !== false);
   if (active.length <= 1) return;
   if (!optionName) issues.add("optionName", "Indica qué se elige (p. ej. Tamaño o Color).");
+  if (isColorOptionName(optionName) && active.length > MAX_COLOR_VARIANTS) {
+    issues.add(
+      "variants",
+      `Un producto admite hasta ${String(MAX_COLOR_VARIANTS)} colores. Quita las variantes de más.`,
+    );
+  }
   const options = new Set<string>();
   for (const { v, index } of active) {
     const option = (v.optionLabel ?? "").toLowerCase();

@@ -27,6 +27,10 @@ describe("muestra de color", () => {
     expect(isColorOption("Color")).toBe(true);
     expect(isColorOption("Terminación")).toBe(true);
     expect(isColorOption("Tamaño")).toBe(false);
+    // Basta con que lo mencione: «tamano color», «Tamaño y color».
+    expect(isColorOption("tamano color")).toBe(true);
+    expect(isColorOption("Tamaño y Color")).toBe(true);
+    expect(isColorOption("Colorido")).toBe(false);
     expect(isColorOption(null)).toBe(false);
   });
 });

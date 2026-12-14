@@ -14,6 +14,7 @@
  */
 import type { CategoryColor } from "@/shared/config/routes";
 
+import { isColorOption, MAX_COLOR_VARIANTS } from "./color-swatch";
 import { LOW_STOCK_THRESHOLD } from "./product-detail";
 
 /** Borrador (nunca publicado), publicado o desactivado. */
@@ -430,6 +431,12 @@ export function validateProductDraft(
 
   // Variantes e inventario
   if (draft.variants.length === 0) set("variants", "Agrega al menos una variante.");
+  if (isColorOption(draft.optionName) && draft.variants.length > MAX_COLOR_VARIANTS) {
+    set(
+      "variants",
+      `Un producto admite hasta ${String(MAX_COLOR_VARIANTS)} colores. Quita las variantes de más.`,
+    );
+  }
   if (draft.variants.length > 1) {
     set(
       "optionName",
