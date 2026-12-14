@@ -205,7 +205,7 @@ export function PoliciesScreen() {
             <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
               <li className="flex items-center gap-2">
                 <MailIcon size={18} className="text-brand-yellow" />
-                {site.email}
+                {site.salesEmail}
               </li>
               <li className="flex items-center gap-2">
                 <PhoneIcon size={18} className="text-brand-yellow" />

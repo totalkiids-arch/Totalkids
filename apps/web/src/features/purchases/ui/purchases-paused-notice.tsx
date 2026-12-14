@@ -25,7 +25,7 @@ export function PurchasesPausedNotice({
             WhatsApp {site.phone}
           </a>
         ) : null}
-        <a href={`mailto:${site.email}`}>{site.email}</a>
+        <a href={`mailto:${site.salesEmail}`}>{site.salesEmail}</a>
         <Link href="/catalogo">Seguir viendo el catálogo</Link>
       </p>
     </div>

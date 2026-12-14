@@ -98,6 +98,14 @@ describe("variables de entorno", () => {
     expect(complete.success).toBe(true);
   });
 
+  it("solicitudes de servicio: su propia casilla o, si falta, la del equipo", () => {
+    const team = { ...base, EMAIL_ADMIN_TO: "ventas@example.com" };
+    expect(parseEnv(team).data?.EMAIL_SERVICES_TO).toBe("ventas@example.com");
+    const own = parseEnv({ ...team, EMAIL_SERVICES_TO: "contacto@example.com" });
+    expect(own.data?.EMAIL_SERVICES_TO).toBe("contacto@example.com");
+    expect(parseEnv({ ...team, EMAIL_SERVICES_TO: "no-es-correo" }).success).toBe(false);
+  });
+
   it("en producción exige PUBLIC_SITE_URL con https", () => {
     const prod = { ...base, NODE_ENV: "production", CSRF_SECRET: secret };
     expect(parseEnv(prod).success).toBe(false);

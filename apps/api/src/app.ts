@@ -63,7 +63,12 @@ export interface AppDeps {
     Partial<
       Pick<
         Env,
-        "IMAGES_DIR" | "IMAGES_PUBLIC_URL" | "CART_TTL_DAYS" | "EMAIL_ADMIN_TO" | "PUBLIC_SITE_URL"
+        | "IMAGES_DIR"
+        | "IMAGES_PUBLIC_URL"
+        | "CART_TTL_DAYS"
+        | "EMAIL_ADMIN_TO"
+        | "EMAIL_SERVICES_TO"
+        | "PUBLIC_SITE_URL"
       >
     >;
   logger: Logger;
@@ -175,7 +180,13 @@ export function createApp({
     }),
   );
   // Formularios públicos (LN-08): solicitudes de servicio y newsletter.
-  v1.use(formsRouter({ prisma, adminEmail: env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO }));
+  // Las solicitudes de servicio van a su propia casilla (contacto@); si no hay, a la del equipo.
+  v1.use(
+    formsRouter({
+      prisma,
+      adminEmail: env.EMAIL_SERVICES_TO ?? env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO,
+    }),
+  );
   // Tienda (LN-16): plantilla activa, banners vigentes y trabajos realizados del panel.
   v1.use(storeRouter(prisma));
   // Monitoreo: cada vista de la tienda suma al conteo del día (sin datos del visitante).

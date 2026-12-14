@@ -141,7 +141,7 @@ export const POLICY_SECTIONS = [
           "Guardamos tu pedido hasta 60 días desde ese aviso. Como no contamos con bodegaje, pasado ese plazo te contactamos para coordinar su entrega.",
         ],
       },
-      `Para más información, escríbenos a ${site.email} o llámanos al ${site.phone}.`,
+      `Para más información, escríbenos a ${site.salesEmail} o llámanos al ${site.phone}.`,
     ],
   },
   {
@@ -155,7 +155,7 @@ export const POLICY_SECTIONS = [
       "Para retractarte o cambiar:",
       {
         list: [
-          `Escríbenos a ${site.email} con tu número de pedido.`,
+          `Escríbenos a ${site.salesEmail} con tu número de pedido.`,
           "El producto debe estar sin uso, sin armar y con su embalaje, piezas y accesorios completos.",
           "Si ya fue despachado, el costo de devolverlo es tuyo, salvo que haya llegado con fallas o no corresponda a lo que compraste.",
         ],
@@ -222,7 +222,7 @@ export const POLICY_SECTIONS = [
     body: [
       {
         list: [
-          `Para cancelar, escríbenos a ${site.email} con tu número de pedido antes de que salga a despacho o lo retires.`,
+          `Para cancelar, escríbenos a ${site.salesEmail} con tu número de pedido antes de que salga a despacho o lo retires.`,
           "Si un mueble fabricado a medida ya comenzó a fabricarse, la cancelación queda sujeta a acuerdo.",
           "Si no podemos cumplir tu pedido (por ejemplo, por falta de material), te avisamos y te devolvemos el total.",
         ],

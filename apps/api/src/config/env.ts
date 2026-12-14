@@ -57,6 +57,8 @@ const envSchema = z
     BREVO_SENDER_NAME: z.preprocess(blankAsUndefined, z.string().max(70).default("Total Kids")),
     /** Casilla del equipo: "nueva venta" y copia de "solicitud de servicio". */
     EMAIL_ADMIN_TO: z.preprocess(blankAsUndefined, z.email().optional()),
+    /** Casilla de las solicitudes de servicio (cotizaciones). Vacía = EMAIL_ADMIN_TO. */
+    EMAIL_SERVICES_TO: z.preprocess(blankAsUndefined, z.email().optional()),
     /** Origen público del sitio (Next.js) para los enlaces de los correos. */
     PUBLIC_SITE_URL: z.preprocess(blankAsUndefined, z.url().optional()),
     EMAIL_SEND_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
@@ -140,6 +142,7 @@ const envSchema = z
     API_DOCS: env.API_DOCS ?? (env.NODE_ENV === "production" ? "disabled" : "enabled"),
     BREVO_SENDER_EMAIL: env.BREVO_SENDER_EMAIL ?? DEV_SENDER_EMAIL,
     EMAIL_ADMIN_TO: env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO,
+    EMAIL_SERVICES_TO: env.EMAIL_SERVICES_TO ?? env.EMAIL_ADMIN_TO ?? DEV_ADMIN_TO,
     PUBLIC_SITE_URL: (env.PUBLIC_SITE_URL ?? DEV_SITE_URL).replace(/\/+$/, ""),
     IMAGES_PUBLIC_URL: (env.IMAGES_PUBLIC_URL ?? DEV_IMAGES_URL).replace(/\/+$/, ""),
   }));
