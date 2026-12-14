@@ -1,4 +1,5 @@
 import { escapeHtml, formatDateTime, siteLink } from "./format.js";
+import { STORE, STORE_WHATSAPP_URL } from "./store.js";
 
 /**
  * Plantilla HTML de marca Total Kids y su alternativa de texto (RF-21). El
@@ -76,6 +77,11 @@ export interface EmailContent {
   audience?: "customer" | "team";
   /** Solo en el newsletter: enlace de baja en el pie. */
   unsubscribeUrl?: string;
+  /**
+   * Bloque «¿Necesitas ayuda?» con ventas@, WhatsApp, contacto@ y el taller en el
+   * pie. Por defecto, solo en los correos a clientes.
+   */
+  storeContact?: boolean;
 }
 
 /** Marco común: sitio (logo y enlaces), datos de la tienda para el pie y fecha de envío. */
@@ -266,6 +272,59 @@ function blockText(block: Block): string {
   }
 }
 
+interface HelpLine {
+  label: string;
+  value: string;
+  /** Enlace del valor (mailto: o WhatsApp). */
+  href?: string;
+}
+
+/** Contacto de la tienda para clientes: a quién escribir según el tema. */
+function helpLines(frame: LayoutFrame): HelpLine[] {
+  const lines: HelpLine[] = [
+    {
+      label: "Pedidos, despacho y cambios",
+      value: STORE.salesEmail,
+      href: `mailto:${STORE.salesEmail}`,
+    },
+    { label: "WhatsApp", value: STORE.phone, href: STORE_WHATSAPP_URL },
+    {
+      label: "Consultas y proyectos a medida",
+      value: STORE.generalEmail,
+      href: `mailto:${STORE.generalEmail}`,
+    },
+  ];
+  // Con retiro configurado, el pie ya muestra la dirección y el horario del taller.
+  if (!frame.pickupDetails) {
+    lines.push({ label: "Taller", value: `${STORE.workshop} · ${STORE.hours}` });
+  }
+  return lines;
+}
+
+function helpHtml(lines: readonly HelpLine[]): string {
+  const rows = lines
+    .map((line) => {
+      const value = line.href
+        ? `<a href="${escapeHtml(line.href)}" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:underline;">${escapeHtml(line.value)}</a>`
+        : `<span style="color:#ffffff;">${escapeHtml(line.value)}</span>`;
+      return `<tr><td style="padding:0 0 6px;${FONT}font-size:13px;line-height:1.5;color:${BRAND.onDark};">${escapeHtml(line.label)}: ${value}</td></tr>`;
+    })
+    .join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr><td style="padding:0 0 14px;border-bottom:1px solid #34405e;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 8px;${FONT}font-size:15px;font-weight:bold;color:${BRAND.yellow};">¿Necesitas ayuda?</td></tr>${rows}</table></td></tr></table>`;
+}
+
+function helpText(lines: readonly HelpLine[]): string[] {
+  return [
+    "¿Necesitas ayuda?",
+    ...lines.map((line) =>
+      line.href?.startsWith("https://")
+        ? `${line.label}: ${line.value} (${line.href})`
+        : `${line.label}: ${line.value}`,
+    ),
+    "",
+  ];
+}
+
 function footerLines(content: EmailContent, frame: LayoutFrame): string[] {
   const lines: string[] = [];
   if (content.audience === "team") {
@@ -287,6 +346,7 @@ export function renderLayout(content: EmailContent, frame: LayoutFrame): Rendere
   const logoUrl = siteLink(frame.siteUrl, EMAIL_LOGO_PATH);
   const brandLine = team ? "Panel Total Kids" : "Total Kids";
   const footer = footerLines(content, frame);
+  const help = (content.storeContact ?? !team) ? helpLines(frame) : [];
 
   const badge = team
     ? `<tr><td align="center" style="padding:0 0 12px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${BRAND.cream};${FONT}font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${BRAND.navy};">Aviso interno</span></td></tr>`
@@ -335,6 +395,7 @@ ${content.blocks.map((block) => blockHtml(block, team)).join("\n")}
 </table>
 </td></tr>
 <tr><td bgcolor="${BRAND.navy}" style="background:${BRAND.navy};padding:22px 28px;">
+${help.length > 0 ? helpHtml(help) : ""}
 <p style="margin:0 0 6px;${FONT}font-size:14px;font-weight:bold;color:#ffffff;">Total Kids · ${escapeHtml(TAGLINE)}</p>
 ${footer.map((line) => `<p style="margin:0 0 4px;${FONT}font-size:12px;line-height:1.5;color:${BRAND.onDark};">${escapeHtml(line)}</p>`).join("\n")}
 ${unsubscribe}
@@ -354,6 +415,7 @@ ${unsubscribe}
     "",
     ...content.blocks.map(blockText).flatMap((part) => [part, ""]),
     "--",
+    ...(help.length > 0 ? helpText(help) : []),
     `Total Kids · ${TAGLINE}`,
     ...footer,
     ...(content.unsubscribeUrl ? [`Darte de baja del newsletter: ${content.unsubscribeUrl}`] : []),

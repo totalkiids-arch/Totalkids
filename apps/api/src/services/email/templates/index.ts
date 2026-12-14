@@ -11,6 +11,7 @@ import {
   type RenderedEmail,
   type Row,
 } from "./layout.js";
+import { STORE, STORE_SALES_CONTACT } from "./store.js";
 
 /**
  * Plantillas de los correos transaccionales (SRS 4.4.3, RF-21), ajustadas al
@@ -300,7 +301,7 @@ const TEMPLATES: Renderers = {
           kind: "note",
           text: data.contact
             ? `¿Dudas? Contáctanos: ${data.contact}. Indica tu número de pedido ${ref}.`
-            : `¿Dudas? Contáctanos indicando tu número de pedido ${ref}.`,
+            : `¿Dudas? Escríbenos a ${STORE_SALES_CONTACT}, indicando tu número de pedido ${ref}.`,
         },
       ],
     };
@@ -482,7 +483,7 @@ const TEMPLATES: Renderers = {
         { kind: "action", label: "Ver mi pedido", url: siteLink(ctx.siteUrl, ORDER_LOOKUP_PATH) },
         {
           kind: "note",
-          text: "Si quieres contarnos cómo te fue, responde por nuestros canales de contacto: nos encanta saberlo.",
+          text: `¿Cómo te fue? Cuéntanos en ${STORE.salesEmail}: nos encanta saberlo. Si algo no llegó bien, escríbenos con tu número de pedido ${ref}.`,
         },
       ],
     };
@@ -528,6 +529,10 @@ const TEMPLATES: Renderers = {
           rows: [["Referencia", ref], sentAtRow(now), ["Servicio", data.service]],
         },
         { kind: "p", text: `Te responderemos dentro de ${data.responseTime}.` },
+        {
+          kind: "note",
+          text: `¿Quieres agregar algo? Escríbenos a ${STORE.generalEmail} indicando la referencia ${ref}.`,
+        },
         { kind: "action", label: "Ir a la tienda", url: siteLink(ctx.siteUrl, "/") },
       ],
     };
@@ -541,6 +546,8 @@ const TEMPLATES: Renderers = {
       heading: "Restablece tu contraseña",
       intro:
         "Recibimos una solicitud para restablecer la contraseña de tu cuenta del panel de Total Kids.",
+      // Correo del panel: sin el bloque de ventas para clientes.
+      storeContact: false,
       blocks: [
         { kind: "action", label: "Restablecer contraseña", url: ctx.passwordReset.url },
         {

@@ -46,7 +46,8 @@ const LINES = [
     madeToOrder: false,
   },
 ];
-const AMOUNTS = { subtotal: 239970, discount: 10000, shippingCost: 12990, total: 242960 };
+// Despacho a convenir: el envío se paga aparte y no suma al total.
+const AMOUNTS = { subtotal: 239970, discount: 10000, shippingCost: null, total: 229970 };
 
 export interface PreviewSample<E extends EmailEvent = EmailEvent> {
   /** Nombre del archivo y de la clave: "01-order_received". */
@@ -86,7 +87,6 @@ export function previewSamples(now: Date): PreviewSample[] {
         leadTime: "5 a 7 días hábiles",
       },
       taxDocument: "boleta",
-      contact: "+56 9 0000 0000 (muestra)",
     }),
     sample("03-new_sale", "new_sale", {
       orderNumber: 9999,
@@ -168,7 +168,8 @@ export function renderPreview(sampleItem: PreviewSample, options: PreviewOptions
     siteUrl: options.siteUrl,
     now: options.now,
     pickupDetails: PICKUP,
-    contact: options.contact ?? "+56 9 0000 0000 · contacto@example.com (muestra)",
+    // El pie ya trae ventas@, WhatsApp y contacto@: STORE_CONTACT solo agrega una línea.
+    contact: options.contact ?? null,
     passwordReset: {
       url: passwordResetUrl(options.siteUrl, PREVIEW_TOKEN),
       expiresAt: new Date(options.now.getTime() + 30 * 60_000),

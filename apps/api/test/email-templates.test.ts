@@ -129,8 +129,15 @@ function render<E extends EmailEvent>(event: E, data: EmailDataInput<E> = SAMPLE
   });
 }
 
-/** Todos los href del HTML. */
-const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? "");
+/** Enlaces del bloque «¿Necesitas ayuda?» del pie (correo y WhatsApp de la tienda). */
+const isStoreContact = (href: string) =>
+  href.startsWith("mailto:") || href.startsWith("https://wa.me/");
+/** Los href del HTML, sin los de contacto de la tienda (se prueban aparte). */
+const hrefs = (html: string) =>
+  [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? "").filter((h) => !isStoreContact(h));
+/** Solo los href de contacto de la tienda. */
+const contactHrefs = (html: string) =>
+  [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? "").filter(isStoreContact);
 /** Los href distintos (el de baja se repite en el botón y en el pie). */
 const uniqueHrefs = (html: string) => [...new Set(hrefs(html))];
 
@@ -227,6 +234,32 @@ describe("plantillas de correo", () => {
       for (const href of hrefs(email.html)) {
         expect(href.startsWith("https://tienda.example.com/admin/")).toBe(true);
       }
+    }
+  });
+
+  it("pie con ventas@, WhatsApp y contacto@ solo en correos a clientes", () => {
+    const customer = render("purchase_confirmed");
+    expect(contactHrefs(customer.html)).toEqual([
+      "mailto:ventas@totalkids.cl",
+      "https://wa.me/56942083896",
+      "mailto:contacto@totalkids.cl",
+    ]);
+    expect(customer.text).toContain("¿Necesitas ayuda?");
+    expect(customer.text).toContain("Pedidos, despacho y cambios: ventas@totalkids.cl");
+    expect(customer.text).toContain("WhatsApp: +56 9 4208 3896 (https://wa.me/56942083896)");
+    expect(customer.text).toContain("Consultas y proyectos a medida: contacto@totalkids.cl");
+    // Con retiro configurado, la dirección del taller ya va en «Retiro en taller».
+    expect(customer.text).not.toContain("Taller: Pueblo Nuevo");
+    const noPickup = renderEmail(
+      "order_delivered",
+      parseEmailData("order_delivered", SAMPLES.order_delivered),
+      { siteUrl: SITE },
+    );
+    expect(noPickup.text).toContain("Taller: Pueblo Nuevo, Pasaje 4. 01695, Temuco");
+
+    for (const email of [render("new_sale"), render("password_recovery")]) {
+      expect(contactHrefs(email.html)).toEqual([]);
+      expect(email.text).not.toContain("¿Necesitas ayuda?");
     }
   });
 
@@ -327,6 +360,9 @@ describe("plantillas de correo", () => {
     expect(pickup).toContain("Retiro en taller: Taller, lun a vie 10 a 18 h");
     expect(pickup).toContain("Retiro en taller: Gratis");
     expect(pickup).toContain("Totalmuebles emitirá tu boleta y te la enviaremos con su folio.");
+    expect(pickup).toContain(
+      "¿Dudas? Escríbenos a ventas@totalkids.cl o por WhatsApp al +56 9 4208 3896, indicando tu número de pedido TK-1048.",
+    );
     expect(pickup).not.toContain("costo del despacho");
   });
 
