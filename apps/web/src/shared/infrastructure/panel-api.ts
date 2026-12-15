@@ -164,14 +164,17 @@ export async function panelGet(
  * GET de una descarga (CSV) con la sesión del navegador. Devuelve la respuesta
  * de la API tal cual para reenviarla al navegador; un error se lanza traducido.
  */
-export async function panelDownload(path: `/${string}`): Promise<Response> {
+export async function panelDownload(
+  path: `/${string}`,
+  accept = "text/csv, application/json",
+): Promise<Response> {
   const context = await requestContext();
   const cookie = cookieHeader(browserCookies(await cookies()));
   return withSession("login", async () => {
     const response = await apiFetch(`/api/v1${path}`, {
       ...context,
       timeoutMs: 30_000,
-      headers: { accept: "text/csv, application/json", ...(cookie ? { cookie } : {}) },
+      headers: { accept, ...(cookie ? { cookie } : {}) },
     });
     if (response.status >= 400) await toResult(response);
     return response;

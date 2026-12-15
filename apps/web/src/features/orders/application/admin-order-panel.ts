@@ -34,4 +34,8 @@ export interface AdminOrderPanel {
     ref: string,
     input: { number: string; replace: boolean; reason: string },
   ): Promise<PanelResult>;
+  /** Sube (o reemplaza) el PDF de la boleta o factura y la API lo envía al comprador. */
+  uploadDocument(ref: string, file: File): Promise<PanelResult>;
+  /** Vuelve a enviar el PDF vigente al comprador. */
+  resendDocument(ref: string): Promise<PanelResult>;
 }

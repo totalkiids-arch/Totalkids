@@ -74,6 +74,13 @@ const SAMPLES: { [E in EmailEvent]: EmailDataInput<E> } = {
   newsletter_unsubscribe: { subscriberId: "0195f3a0-0000-7000-8000-000000000002" },
   payment_review_alert: { orderNumber: 1048, reason: "late_no_stock", attempt: 2, amount: 89990 },
   email_quota_alert: { day: "2026-11-23", sent: 299, limit: 300, reserve: 30 },
+  order_document: {
+    orderNumber: 1048,
+    buyerName: "Ana",
+    taxDocument: "factura",
+    folio: "4521",
+    documentId: "0195f3a0-0000-7000-8000-000000000003",
+  },
 };
 
 const SUBJECTS: Record<EmailEvent, string> = {
@@ -88,6 +95,7 @@ const SUBJECTS: Record<EmailEvent, string> = {
   newsletter_unsubscribe: "Confirma tu baja del newsletter de Total Kids",
   payment_review_alert: "Revisar pago del pedido #TK-1048: Pago tardío sin stock",
   email_quota_alert: "Correos en pausa: se alcanzó el límite diario (300)",
+  order_document: "Tu factura del pedido #TK-1048",
 };
 
 /** Título grande y botón principal de cada correo (layout común). */
@@ -103,6 +111,7 @@ const HEADINGS: Record<EmailEvent, { heading: string; button: string }> = {
   newsletter_unsubscribe: { heading: "Confirma tu baja", button: "Confirmar la baja" },
   payment_review_alert: { heading: "Pago en revisión", button: "Revisar en el panel" },
   email_quota_alert: { heading: "Límite diario de correos", button: "Ver los correos en el panel" },
+  order_document: { heading: "Tu factura", button: "Ver mi pedido" },
 };
 
 /** Correos al equipo: tono interno y enlace al panel. */

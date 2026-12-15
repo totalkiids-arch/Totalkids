@@ -489,6 +489,30 @@ const TEMPLATES: Renderers = {
     };
   },
 
+  order_document: (data, ctx, now) => {
+    const ref = orderRef(data.orderNumber);
+    const doc = data.taxDocument === "factura" ? "factura" : "boleta";
+    const rows: Row[] = [["N.º de pedido", ref]];
+    if (data.folio) rows.push([`Folio de la ${doc}`, data.folio]);
+    rows.push(sentAtRow(now));
+    return {
+      subject: `Tu ${doc} del pedido #${ref}`,
+      preheader: `Adjuntamos la ${doc} de tu pedido #${ref}.`,
+      heading: data.taxDocument === "factura" ? "Tu factura" : "Tu boleta",
+      intro: `Hola ${data.buyerName}, adjuntamos en PDF la ${doc} de tu pedido #${ref}. Guárdala para cualquier cambio o garantía.`,
+      icon: "🧾",
+      tone: "success",
+      blocks: [
+        { kind: "rows", title: "Documento", icon: "🧾", rows },
+        { kind: "action", label: "Ver mi pedido", url: siteLink(ctx.siteUrl, ORDER_LOOKUP_PATH) },
+        {
+          kind: "note",
+          text: `¿No ves el archivo adjunto o algún dato no corresponde? Escríbenos a ${STORE_SALES_CONTACT} con tu número de pedido ${ref}.`,
+        },
+      ],
+    };
+  },
+
   service_request: (data, ctx, now) => {
     const ref = requestRef(data.requestNumber);
     if (data.audience === "admin") {

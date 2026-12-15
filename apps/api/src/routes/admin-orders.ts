@@ -1,9 +1,18 @@
 import { Router } from "express";
 
+import { readMultipart } from "../lib/multipart.js";
 import type { PrismaClient } from "../lib/prisma.js";
 import { validated } from "../lib/validation.js";
 import { methodNotAllowed } from "../middleware/method-not-allowed.js";
 import { requireRole } from "../middleware/panel-auth.js";
+import {
+  DOCUMENT_MAX_BYTES,
+  DOCUMENT_TOO_LARGE,
+  readOrderDocument,
+  readPdfFile,
+  resendOrderDocument,
+  uploadOrderDocument,
+} from "../services/admin-orders/document.js";
 import { registerInvoice } from "../services/admin-orders/invoice.js";
 import { getAdminOrder, listAdminOrders } from "../services/admin-orders/query.js";
 import { recordRefund, resolveRefund } from "../services/admin-orders/refunds.js";
@@ -75,6 +84,52 @@ export function adminOrdersRouter(prisma: PrismaClient): Router {
         const role = req.panel?.user.role ?? "operator";
         const result = await registerInvoice(prisma, params.id, body, actor, role, String(req.id));
         res.status(result.status).json(result.body);
+      }),
+    )
+    .all(methodNotAllowed("POST"));
+
+  // PDF de la boleta o factura: subirlo lo envía al comprador; se puede reenviar.
+  router
+    .route("/admin/orders/:id/document")
+    .get(
+      staff,
+      validated({ params: orderParams }, async ({ params }, _req, res) => {
+        const doc = await readOrderDocument(prisma, params.id);
+        res
+          .status(200)
+          .set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `attachment; filename="${doc.fileName}"`,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          })
+          .send(Buffer.from(doc.content));
+      }),
+    )
+    .post(
+      staff,
+      validated({ params: orderParams }, async ({ params }, req, res) => {
+        const form = await readMultipart(req, {
+          // El PDF más el resto del multipart.
+          maxBytes: DOCUMENT_MAX_BYTES + 64 * 1024,
+          tooLargeMessage: DOCUMENT_TOO_LARGE,
+        });
+        const bytes = await readPdfFile(form);
+        res
+          .status(201)
+          .json(
+            await uploadOrderDocument(prisma, params.id, bytes, actorOf(req.panel), String(req.id)),
+          );
+      }),
+    )
+    .all(methodNotAllowed("GET", "POST"));
+
+  router
+    .route("/admin/orders/:id/document/send")
+    .post(
+      staff,
+      validated({ params: orderParams }, async ({ params }, req, res) => {
+        res.json(await resendOrderDocument(prisma, params.id, actorOf(req.panel), String(req.id)));
       }),
     )
     .all(methodNotAllowed("POST"));

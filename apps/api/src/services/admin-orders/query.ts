@@ -208,6 +208,10 @@ export async function lockOrder(
 
 const detailInclude = {
   invoiceIssuedBy: { select: { name: true } },
+  // Sin el contenido: el PDF solo se lee al descargarlo o al enviarlo.
+  document: {
+    select: { id: true, fileName: true, sizeBytes: true, uploadedAt: true, uploadedByLabel: true },
+  },
   items: {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: { extras: { orderBy: { extraCode: "asc" } } },
@@ -265,6 +269,14 @@ export interface AdminOrderDetail {
       issuedByName: string | null;
     } | null;
     invoicePending: boolean;
+    /** PDF de la boleta o factura subido en el panel, con su último envío. */
+    file: {
+      fileName: string;
+      sizeBytes: number;
+      uploadedAt: string;
+      uploadedBy: string;
+      lastSent: { recipient: string; at: string; status: string } | null;
+    } | null;
   };
   items: {
     id: string;
@@ -442,6 +454,26 @@ export function workflowOf(row: {
   };
 }
 
+/** Último correo con el PDF vigente (los de un PDF reemplazado no cuentan). */
+function documentSummary(
+  doc: NonNullable<DetailRow["document"]>,
+  emails: DetailRow["emails"],
+): NonNullable<AdminOrderDetail["billing"]["file"]> {
+  const sent = emails.filter(
+    (e) => e.event === "order_document" && e.createdAt.getTime() >= doc.uploadedAt.getTime(),
+  );
+  const last = sent.at(-1);
+  return {
+    fileName: doc.fileName,
+    sizeBytes: doc.sizeBytes,
+    uploadedAt: doc.uploadedAt.toISOString(),
+    uploadedBy: doc.uploadedByLabel,
+    lastSent: last
+      ? { recipient: last.recipient, at: last.createdAt.toISOString(), status: last.status }
+      : null,
+  };
+}
+
 type DetailClient = Pick<Prisma.TransactionClient, "order" | "auditLog">;
 
 /** Ficha completa del pedido para el panel; 404 si no existe. */
@@ -498,6 +530,7 @@ export async function getAdminOrder(db: DetailClient, ref: OrderRef): Promise<Ad
             }
           : null,
       invoicePending: invoicePending(flow),
+      file: o.document ? documentSummary(o.document, o.emails) : null,
     },
     items: o.items.map((i) => ({
       id: i.id,

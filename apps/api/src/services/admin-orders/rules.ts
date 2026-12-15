@@ -48,8 +48,10 @@ export type OrderRefundState = "not_requested" | RefundStatus;
 /** Tabla "Estados y transiciones" de la SRS. delivered, cancelled y expired son terminales. */
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   pending_payment: ["confirmed", "cancelled", "expired"],
-  confirmed: ["preparing", "cancelled"],
-  preparing: ["shipped", "cancelled"],
+  // «Entregado» directo: pedidos enviados o retirados sin pasar por «Despachado»
+  // en el panel (se dan por terminados). Sigue exigiendo pago confirmado.
+  confirmed: ["preparing", "delivered", "cancelled"],
+  preparing: ["shipped", "delivered", "cancelled"],
   shipped: ["delivered"],
   delivered: [],
   in_review: ["confirmed", "cancelled"],
@@ -201,7 +203,9 @@ export function transitionBlock(order: WorkflowOrder, to: OrderStatus): Block | 
   if (to === "confirmed" && (!paid || order.unsettled)) {
     return { field: "to", message: MESSAGES.unpaidConfirm };
   }
-  if (to === "shipped" && !paid) return { field: "to", message: MESSAGES.unpaidShip };
+  if ((to === "shipped" || to === "delivered") && !paid) {
+    return { field: "to", message: MESSAGES.unpaidShip };
+  }
   // RN-04: mientras Flow pueda estar cobrando, el pedido no se cancela ni vence
   // (desde cualquier estado, no solo desde pendiente de pago).
   if ((to === "cancelled" || to === "expired") && hasUnresolvedPayment(order)) {

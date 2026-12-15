@@ -1893,9 +1893,10 @@ paths:
       summary: Transición de estado autorizada
       description: |
         Tabla de la SRS: pendiente de pago → confirmado, cancelado o vencido; pago
-        en revisión → confirmado o cancelado; confirmado → en preparación o
-        cancelado; en preparación → despachado o cancelado; despachado →
-        entregado. Entregado, cancelado y vencido son terminales. Registra
+        en revisión → confirmado o cancelado; confirmado → en preparación,
+        entregado o cancelado; en preparación → despachado, entregado o
+        cancelado; despachado → entregado. Entregado (directo: pedido terminado
+        sin pasar por despachado en el panel), cancelado y vencido son terminales. Registra
         historial con actor, fecha y motivo (RF-27) y auditoría `order.status_changed`.
 
         - Confirmar exige un pago confirmado y ya asentado (reservas y cupón, LN-10).
@@ -2053,6 +2054,84 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /admin/orders/{id}/document:
+    get:
+      operationId: adminDownloadOrderDocument
+      summary: Descargar el PDF de la boleta o factura del pedido
+      x-roles: [admin, operator]
+      tags: [Panel - Pedidos]
+      security: [{ panelSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrderRef"
+      responses:
+        "200":
+          description: "El PDF, como descarga (Content-Disposition attachment)"
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: adminUploadOrderDocument
+      summary: Subir el PDF de la boleta o factura y enviarlo al comprador
+      description: |
+        Para pedidos con pago confirmado (si no, 409 `field: file`). El archivo se
+        valida por sus bytes (`%PDF-`), máximo 2 MB (413). Uno por pedido: subir otro
+        lo reemplaza. En la misma transacción encola el correo `order_document` con
+        el PDF adjunto: la factura va al correo de facturación si el comprador lo
+        indicó; si no, y la boleta, al correo del comprador. Audita
+        `order.document_uploaded` u `order.document_replaced`.
+      x-roles: [admin, operator]
+      tags: [Panel - Pedidos]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrderRef"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: PDF de hasta 2 MB }
+      responses:
+        "201":
+          description: PDF guardado y envío encolado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOrderDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /admin/orders/{id}/document/send:
+    post:
+      operationId: adminResendOrderDocument
+      summary: Volver a enviar el PDF de la boleta o factura al comprador
+      description: "Encola otro correo `order_document` con el PDF vigente (409 si no hay PDF o el pedido no está pagado). Audita `order.document_sent`."
+      x-roles: [admin, operator]
+      tags: [Panel - Pedidos]
+      security: [{ panelSession: [], csrfCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrderRef"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      responses:
+        "200":
+          description: Envío encolado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOrderDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   # ───────────────────────── Panel: configuración (LN-16) ─────────────────────────
   # Solo Administrador (RF-28, RF-31: el Operador no modifica ni consulta la
@@ -5112,6 +5191,26 @@ components:
                     issuedByName: { type: [string, "null"] }
                 - { type: "null" }
             invoicePending: { type: boolean }
+            file:
+              description: PDF de la boleta o factura subido en el panel, con su último envío
+              oneOf:
+                - type: object
+                  required: [fileName, sizeBytes, uploadedAt, uploadedBy, lastSent]
+                  properties:
+                    fileName: { type: string }
+                    sizeBytes: { type: integer }
+                    uploadedAt: { type: string, format: date-time }
+                    uploadedBy: { type: string }
+                    lastSent:
+                      oneOf:
+                        - type: object
+                          required: [recipient, at, status]
+                          properties:
+                            recipient: { type: string }
+                            at: { type: string, format: date-time }
+                            status: { $ref: "#/components/schemas/EmailStatus" }
+                        - { type: "null" }
+                - { type: "null" }
         items:
           type: array
           items:
@@ -6469,6 +6568,7 @@ components:
           newsletter_unsubscribe,
           payment_review_alert,
           email_quota_alert,
+          order_document,
         ]
     EmailStatus:
       type: string

@@ -24,7 +24,7 @@ import {
   type QuotaDecision,
   type QuotaMode,
 } from "./quota.js";
-import type { EmailSender, SendResult } from "./sender.js";
+import type { EmailAttachment, EmailSender, SendResult } from "./sender.js";
 import {
   newsletterUnsubscribeUrl,
   passwordResetUrl,
@@ -324,7 +324,13 @@ export function createEmailWorker(deps: EmailWorkerDeps): EmailWorker {
   type Prepared =
     | { kind: "skip"; reason: string; done: boolean }
     | { kind: "rejected"; detail: string }
-    | { kind: "send"; event: string; recipient: string; rendered: RenderedEmail };
+    | {
+        kind: "send";
+        event: string;
+        recipient: string;
+        rendered: RenderedEmail;
+        attachments?: EmailAttachment[];
+      };
 
   async function prepare(job: ClaimedJob, at: Date): Promise<Prepared> {
     const event = eventFromJobType(job.type);
@@ -361,11 +367,23 @@ export function createEmailWorker(deps: EmailWorkerDeps): EmailWorker {
       if (!token) return { kind: "rejected", detail: "La suscripción ya no está activa" };
       ctx.unsubscribeUrl = newsletterUnsubscribeUrl(config.siteUrl, token);
     }
+    let attachments: EmailAttachment[] | undefined;
+    if (event === "order_document") {
+      const { documentId } = data as { documentId: string };
+      // Se adjunta el PDF vigente: si se reemplazó, este correo ya no corresponde.
+      const doc = await prisma.orderDocument.findUnique({
+        where: { id: documentId },
+        select: { fileName: true, content: true },
+      });
+      if (!doc) return { kind: "rejected", detail: "El documento del pedido ya no existe" };
+      attachments = [{ name: doc.fileName, content: doc.content }];
+    }
     return {
       kind: "send",
       event,
       recipient: log.recipient,
       rendered: renderEmail(event, data, ctx),
+      ...(attachments ? { attachments } : {}),
     };
   }
 
@@ -462,6 +480,7 @@ export function createEmailWorker(deps: EmailWorkerDeps): EmailWorker {
       html: prepared.rendered.html,
       text: prepared.rendered.text,
       tag: prepared.event,
+      ...(prepared.attachments ? { attachments: prepared.attachments } : {}),
     });
     await finish(job, result, now());
   }

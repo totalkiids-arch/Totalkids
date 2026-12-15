@@ -26,6 +26,7 @@ describe("eventos", () => {
       "Baja del newsletter",
       "Alerta de pago en revisión",
       "Alerta de límite diario de correos",
+      "Boleta o factura",
     ]);
   });
 });

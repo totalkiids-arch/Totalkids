@@ -679,12 +679,31 @@ model Order {
   refunds         RefundRecord[]
   redemption      CouponRedemption?
   emails          EmailLog[]
+  document        OrderDocument?
 
   @@index([buyerEmail])
   @@index([cartId])
   @@index([status, createdAt])
   @@index([status, paymentDueAt])
   @@map("orders")
+}
+
+/// PDF de la boleta o factura que Total Kids emitió (fuera de la tienda) y
+/// subió en el panel para enviarla al comprador. Uno por pedido: subir otro lo
+/// reemplaza. Se guarda en la base (no en la carpeta pública de imágenes): es
+/// un documento con datos del comprador y entra en el respaldo de la base.
+model OrderDocument {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  orderId         String   @unique @map("order_id") @db.Uuid
+  fileName        String   @map("file_name") @db.VarChar(160)
+  content         Bytes
+  sizeBytes       Int      @map("size_bytes")
+  uploadedAt      DateTime @map("uploaded_at") @db.Timestamptz(3)
+  uploadedByLabel String   @map("uploaded_by_label") @db.VarChar(120)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_documents")
 }
 
 /// Línea del pedido: snapshot de nombre, SKU, variante y precios al comprar.
@@ -1074,6 +1093,8 @@ enum EmailEvent {
   payment_review_alert
   /// Equipo: se alcanzó el límite diario de envíos (plan gratis de Brevo); una vez por día.
   email_quota_alert
+  /// Comprador: boleta o factura en PDF adjunta, subida desde el panel.
+  order_document
 
   @@map("email_event")
 }

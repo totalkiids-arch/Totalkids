@@ -1,5 +1,7 @@
 // Raíz de composición de "orders": conecta los puertos con sus adaptadores.
+import { panelDownload } from "@/shared/infrastructure/panel-api";
 import { forwardExport } from "@/shared/infrastructure/panel-export";
+import { isPanelApiError } from "@/shared/lib/panel-errors";
 
 import type { AdminOrderPanel } from "./application/admin-order-panel";
 import {
@@ -94,6 +96,37 @@ export function getPanelSummary() {
  * (RF-28, RF-29), armado por la API. Solo Administrador (lo verifica el Route
  * Handler y la API).
  */
+/**
+ * PDF de la boleta o factura del pedido, reenviado al navegador tal cual (la
+ * API lo nombra). Sin PDF o sin pedido, 404; sin permiso, 403.
+ */
+export async function downloadOrderDocument(ref: string): Promise<Response> {
+  const id = normalizeOrderId(ref);
+  if (!id) return new Response("Pedido no encontrado", { status: 404 });
+  let response: Response;
+  try {
+    response = await panelDownload(
+      `/admin/orders/${encodeURIComponent(id)}/document`,
+      "application/pdf, application/json",
+    );
+  } catch (error) {
+    if (isPanelApiError(error)) {
+      if (error.kind === "forbidden") return new Response("No autorizado", { status: 403 });
+      if (error.kind === "not-found") return new Response("Sin documento", { status: 404 });
+    }
+    throw error;
+  }
+  return new Response(response.body, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition":
+        response.headers.get("content-disposition") ?? `attachment; filename="${id}.pdf"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 export function exportAdminOrders(
   params: Record<string, string | string[] | undefined>,
 ): Promise<Response> {

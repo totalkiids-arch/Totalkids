@@ -11,6 +11,7 @@ import { emailEventKey } from "../src/services/email/events.js";
 import { FakeEmailSender } from "../src/services/email/fake-sender.js";
 import { unsubscribeWithToken } from "../src/services/newsletter.js";
 import { createEmailWorker, RETRY_DELAYS_MS } from "../src/services/email/worker.js";
+import { createOrder } from "./order-fixtures.js";
 
 // Worker de correos (LN-14, SRS 4.4.3) contra totalkids_test. Cada test trabaja
 // con su propio "scope" (texto en la event_key) para no tomar trabajos de otros
@@ -480,6 +481,65 @@ describe.skipIf(!url)("worker de correos (PostgreSQL real)", () => {
     expect(output).toContain("Correo enviado");
     expect(output).toContain("Correo con resultado incierto");
     expect(output).not.toMatch(/@ejemplo\.cl|restablecer|token=|Hola/);
+  });
+
+  it("boleta o factura: adjunta el PDF guardado; si se reemplazó, falla sin enviar", async () => {
+    const scope = `doc-${randomUUID()}`;
+    const order = await createOrder(prisma, { status: "confirmed", payments: ["paid"] });
+    try {
+      const pdf = Buffer.from("%PDF-1.4 prueba");
+      const doc = await prisma.orderDocument.create({
+        data: {
+          orderId: order.id,
+          fileName: `boleta-TK-${String(order.number)}.pdf`,
+          content: pdf,
+          sizeBytes: pdf.length,
+          uploadedAt: new Date(),
+          uploadedByLabel: "Administrador",
+        },
+      });
+      const enqueue = (documentId: string) => {
+        const eventKey = emailEventKey("order_document", scope, randomUUID());
+        return prisma
+          .$transaction((tx) =>
+            enqueueEmail(tx, {
+              event: "order_document",
+              recipient: "ana@ejemplo.cl",
+              eventKey,
+              orderId: order.id,
+              data: {
+                orderNumber: order.number,
+                buyerName: "Ana",
+                taxDocument: "boleta",
+                documentId,
+              },
+            }),
+          )
+          .then(() => eventKey);
+      };
+      const ok = await enqueue(doc.id);
+      const gone = await enqueue(randomUUID());
+      const sender = new FakeEmailSender();
+
+      await worker(scope, sender, clock().now).runOnce();
+
+      expect(sender.sent).toHaveLength(1);
+      expect(sender.sent[0]?.attachments?.[0]?.name).toBe(`boleta-TK-${String(order.number)}.pdf`);
+      expect(Buffer.from(sender.sent[0]?.attachments?.[0]?.content ?? []).equals(pdf)).toBe(true);
+      expect((await state(ok)).log.status).toBe("sent");
+      expect((await state(gone)).log.status).toBe("failed");
+    } finally {
+      const where = { orderId: order.id };
+      const logs = await prisma.emailLog.findMany({ where, select: { outboxJobId: true } });
+      await prisma.emailAttempt.deleteMany({ where: { email: where } });
+      await prisma.emailLog.deleteMany({ where });
+      const jobs = logs.flatMap((l) => (l.outboxJobId ? [l.outboxJobId] : []));
+      await prisma.outboxJob.deleteMany({ where: { id: { in: jobs } } });
+      await prisma.orderDocument.deleteMany({ where });
+      await prisma.orderItem.deleteMany({ where });
+      await prisma.payment.deleteMany({ where });
+      await prisma.order.delete({ where: { id: order.id } });
+    }
   });
 
   it("un trabajo sin registro de correo se cierra como fallido sin enviar", async () => {

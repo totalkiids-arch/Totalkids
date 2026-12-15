@@ -84,7 +84,7 @@ describe.skipIf(!url)("PATCH /admin/orders/{id}/status (PostgreSQL real)", () =>
         expect(res.status, JSON.stringify(res.body)).toBe(200);
         expect(res.body).toMatchObject({
           status: "confirmed",
-          availableTransitions: ["preparing", "cancelled"],
+          availableTransitions: ["preparing", "delivered", "cancelled"],
           statusHistory: [
             {
               from: "pending_payment",

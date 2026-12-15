@@ -22,7 +22,8 @@ import {
   type AdminOrderDetail,
   type HistoryEntry,
 } from "../domain/admin-order";
-import { resolveRefundAction } from "./admin-order-actions";
+import { resendDocumentAction, resolveRefundAction } from "./admin-order-actions";
+import { DocumentForm } from "./admin/document-form";
 import { InvoiceForm } from "./admin/invoice-form";
 import { AdminOrderStatusBadge, AdminPaymentBadge } from "./admin/order-badges";
 import { OrderStatusForm } from "./admin/order-status-form";
@@ -47,6 +48,22 @@ const NOTICES: Record<string, { message: string; tone: "success" | "warning" }> 
   "factura-corregida": {
     message: "Folio corregido. El cambio y su motivo quedaron en el historial.",
     tone: "success",
+  },
+  documento: {
+    message: "PDF guardado. El correo con el adjunto salió a la cola de envío.",
+    tone: "success",
+  },
+  "documento-reenviado": {
+    message: "Reenvío en la cola. El estado del correo se actualiza en unos segundos.",
+    tone: "success",
+  },
+  "documento-no-reenviado": {
+    message: "No se pudo reenviar: sube primero el PDF o recarga la página.",
+    tone: "warning",
+  },
+  "sin-permiso-pedidos": {
+    message: "Tu sesión no puede gestionar pedidos. Vuelve a ingresar al panel.",
+    tone: "warning",
   },
   "sin-permiso": {
     message: "Solo el Administrador gestiona reembolsos manuales.",
@@ -221,6 +238,7 @@ export async function AdminOrderDetailScreen({
             <div id="facturacion" className="flex scroll-mt-24 flex-col gap-3">
               <BillingData order={order} />
               <InvoiceStatus order={order} isAdmin={isAdmin} />
+              <DocumentStatus order={order} />
             </div>
           </AdminPanel>
         </div>
@@ -558,11 +576,100 @@ function InvoiceStatus({ order, isAdmin }: { order: AdminOrderDetail; isAdmin: b
       </p>
       <AdminMuted>
         Emítela a nombre de Totalmuebles en el SII o tu sistema de facturación con los datos de
-        arriba, envíala al{" "}
-        {billing.document === "factura" ? "correo para facturas" : "correo del comprador"} y
-        registra aquí el folio.
+        arriba, registra aquí el folio y sube el PDF para enviárselo al comprador.
       </AdminMuted>
       <InvoiceForm orderRef={order.ref} replace={false} document={billing.document} />
+    </div>
+  );
+}
+
+const PAID: readonly AdminOrderDetail["status"][] = [
+  "confirmed",
+  "preparing",
+  "shipped",
+  "delivered",
+];
+
+const SENT_STATE: Record<string, { tone: "green" | "yellow" | "red"; label: string }> = {
+  sent: { tone: "green", label: "Enviado" },
+  pending: { tone: "yellow", label: "En cola" },
+  failed: { tone: "red", label: "No se pudo enviar" },
+  uncertain: { tone: "yellow", label: "Envío sin confirmar" },
+};
+
+function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${String(Math.max(1, Math.round(bytes / 1024)))} KB`
+    : `${(bytes / (1024 * 1024)).toLocaleString("es-CL", { maximumFractionDigits: 1 })} MB`;
+}
+
+/**
+ * PDF de la boleta o factura: se sube aquí y la tienda se lo envía al
+ * comprador como adjunto (la factura, al correo para facturas si lo dio).
+ */
+function DocumentStatus({ order }: { order: AdminOrderDetail }) {
+  const { billing } = order;
+  if (!PAID.includes(order.status)) return null;
+  const recipient =
+    billing.document === "factura" && billing.email ? billing.email : order.buyer.email;
+  const { file } = billing;
+
+  if (!file) {
+    return (
+      <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+        <h3 className="text-sm font-extrabold">Enviar la {billing.document} al comprador</h3>
+        <DocumentForm
+          orderRef={order.ref}
+          document={billing.document}
+          recipient={recipient}
+          replace={false}
+        />
+      </div>
+    );
+  }
+
+  const sent = file.lastSent ? (SENT_STATE[file.lastSent.status] ?? SENT_STATE.pending) : null;
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+      <h3 className="text-sm font-extrabold">PDF de la {billing.document}</h3>
+      <p className="text-sm">
+        <a
+          href={`/admin/pedidos/${order.ref}/documento`}
+          className={TEXT_ACTION}
+          download={file.fileName}
+        >
+          {file.fileName}
+        </a>{" "}
+        · {formatSize(file.sizeBytes)}
+        <br />
+        <span className="text-text-secondary">
+          Subido por {file.uploadedBy} · {formatDateTime(file.uploadedAt)}
+        </span>
+      </p>
+      {file.lastSent && sent ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <StatusBadge tone={sent.tone}>{sent.label}</StatusBadge>
+          <span className="break-all">{file.lastSent.recipient}</span>·{" "}
+          {formatDateTime(file.lastSent.at)}
+        </p>
+      ) : null}
+      <form action={resendDocumentAction}>
+        <input type="hidden" name="id" value={order.ref} />
+        <button type="submit" className={TEXT_ACTION}>
+          Reenviar al comprador
+        </button>
+      </form>
+      <details className="rounded-lg border border-border px-4 py-3">
+        <summary className="cursor-pointer text-sm font-extrabold">Reemplazar el PDF</summary>
+        <div className="mt-3">
+          <DocumentForm
+            orderRef={order.ref}
+            document={billing.document}
+            recipient={recipient}
+            replace
+          />
+        </div>
+      </details>
     </div>
   );
 }

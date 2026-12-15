@@ -92,6 +92,14 @@ export class BrevoEmailSender implements EmailSender {
           htmlContent: email.html,
           textContent: email.text,
           tags: [email.tag],
+          ...(email.attachments?.length
+            ? {
+                attachment: email.attachments.map((a) => ({
+                  name: a.name,
+                  content: Buffer.from(a.content).toString("base64"),
+                })),
+              }
+            : {}),
         }),
         signal: AbortSignal.timeout(this.config.timeoutMs),
       });

@@ -113,6 +113,18 @@ export interface RefundTotals {
   state: OrderRefundState;
 }
 
+export interface OrderDocumentFile {
+  fileName: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedBy: string;
+  /** Último correo con este PDF: a quién, cuándo y su estado (pending, sent, failed, uncertain). */
+  lastSent: { recipient: string; at: string; status: string } | null;
+}
+
+/** Tope del PDF de la boleta o factura (lo vuelve a exigir la API). */
+export const DOCUMENT_MAX_BYTES = 2 * 1024 * 1024;
+
 export type HistoryKind = "status" | "refund" | "restock" | "invoice";
 
 export interface HistoryEntry {
@@ -158,6 +170,8 @@ export interface AdminOrderDetail {
     address: string | null;
     invoice: IssuedInvoice | null;
     invoicePending: boolean;
+    /** PDF de la boleta o factura subido en el panel, con su último envío. */
+    file: OrderDocumentFile | null;
   };
   lines: AdminOrderLine[];
   amounts: {
@@ -182,9 +196,11 @@ export interface AdminOrderDetail {
 
 /** En retiro en taller, "Despachado" es "Listo para retiro" (sin transportista ni seguimiento). */
 export function statusOptionLabel(status: OrderStatus, method: DeliveryMethod): string {
-  return status === "shipped" && method === "pickup"
-    ? "Listo para retiro"
-    : ORDER_STATUS_LABEL[status];
+  if (status === "shipped" && method === "pickup") return "Listo para retiro";
+  // «Entregado» es el cierre del pedido: también se elige directo cuando ya se
+  // envió o retiró sin marcarlo despachado.
+  if (status === "delivered") return "Entregado (terminado)";
+  return ORDER_STATUS_LABEL[status];
 }
 
 /** El formulario pide transportista y seguimiento solo al despachar a domicilio. */

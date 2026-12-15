@@ -74,6 +74,17 @@ describe("BrevoEmailSender", () => {
     });
   });
 
+  it("adjunta los archivos en base64 (la boleta o factura en PDF)", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json(201, { messageId: "x" }));
+    const { sender } = brevo(fetchImpl);
+    const content = new TextEncoder().encode("%PDF-1.4");
+    await sender.send({ ...EMAIL, attachments: [{ name: "boleta-TK-1048.pdf", content }] });
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(body.attachment).toEqual([
+      { name: "boleta-TK-1048.pdf", content: Buffer.from("%PDF-1.4").toString("base64") },
+    ]);
+  });
+
   it("2xx con cuerpo ilegible igual queda aceptado", async () => {
     const { sender } = brevo(
       vi.fn<typeof fetch>().mockResolvedValue(new Response("no-json", { status: 201 })),

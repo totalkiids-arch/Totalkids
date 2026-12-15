@@ -22,6 +22,7 @@ export const EMAIL_EVENTS = [
   "newsletter_unsubscribe",
   "payment_review_alert",
   "email_quota_alert",
+  "order_document",
 ] as const;
 export type EmailEvent = (typeof EMAIL_EVENTS)[number];
 
@@ -37,6 +38,7 @@ export const EMAIL_EVENT_LABEL: Record<EmailEvent, string> = {
   newsletter_unsubscribe: "Baja del newsletter",
   payment_review_alert: "Alerta de pago en revisión",
   email_quota_alert: "Alerta de límite diario de correos",
+  order_document: "Boleta o factura",
 };
 
 export const EMAIL_STATUSES = ["pending", "sent", "failed", "uncertain"] as const;
@@ -250,6 +252,13 @@ export function emailPreview(record: Pick<EmailSummary, "event" | "reference">):
         subject: `Tu pedido #${ref} fue entregado`,
         heading: "Pedido entregado",
         body: `Tu pedido #${ref} fue entregado. Te dejamos algunos cuidados para que tus muebles duren más.`,
+        action: "Ver mi pedido",
+      };
+    case "order_document":
+      return {
+        subject: `Tu boleta o factura del pedido #${ref}`,
+        heading: "Tu boleta o factura",
+        body: `Adjuntamos en PDF la boleta o factura del pedido #${ref}.`,
         action: "Ver mi pedido",
       };
     case "service_request":

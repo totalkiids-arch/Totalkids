@@ -33,6 +33,7 @@ export const EMAIL_EVENT_LABEL: Record<EmailEvent, string> = {
   payment_rejected: "Pago rechazado o anulado",
   order_shipped: "Pedido despachado",
   order_delivered: "Pedido entregado",
+  order_document: "Boleta o factura",
   service_request: "Solicitud de servicio",
   password_recovery: "Recuperación de contraseña",
   newsletter_unsubscribe: "Baja del newsletter",

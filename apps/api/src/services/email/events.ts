@@ -21,6 +21,7 @@ export const EMAIL_EVENTS = [
   "newsletter_unsubscribe",
   "payment_review_alert",
   "email_quota_alert",
+  "order_document",
 ] as const satisfies readonly EmailEvent[];
 
 /**
@@ -81,6 +82,7 @@ export const EVENT_KEY_MAX = 160;
  * - `newsletter_unsubscribe:<subscriberId>:<uuid>` (igual: cada pedido de baja)
  * - `payment_review_alert:<paymentId>:<motivo>` (una alerta por pago y motivo)
  * - `email_quota_alert:<día de Chile, AAAA-MM-DD>` (una alerta por día)
+ * - `order_document:<orderId>:<uuid>` (cada envío o reenvío del PDF es un hecho distinto)
  */
 export function emailEventKey(event: EmailEvent, ...parts: string[]): string {
   const key = [event, ...parts].join(":");
@@ -236,6 +238,18 @@ export const EMAIL_DATA_SCHEMAS = {
     sent: z.number().int().min(0),
     limit: z.number().int().positive(),
     reserve: z.number().int().min(0),
+  }),
+  /**
+   * Comprador: boleta o factura en PDF, subida en el panel. El PDF no va en el
+   * payload: el worker lo lee de `order_documents` al enviar y lo adjunta.
+   */
+  order_document: z.object({
+    orderNumber,
+    buyerName: text(120),
+    taxDocument: z.enum(["boleta", "factura"]),
+    /** Folio registrado en el panel, si ya se registró. */
+    folio: text(20).nullish(),
+    documentId: z.uuid(),
   }),
 } satisfies Record<EmailEvent, z.ZodType>;
 

@@ -268,6 +268,7 @@ describe.skipIf(!url)("GET /admin/orders y /admin/orders/{id} (PostgreSQL real)"
             businessName: "Jardín Infantil Los Robles SpA",
             invoice: null,
             invoicePending: true,
+            file: null,
           },
           amounts: { subtotal: 30_000, shippingCost: 5_000, total: 35_000, discount: 0 },
           payment: { status: "paid", label: "Pagado" },
@@ -280,7 +281,7 @@ describe.skipIf(!url)("GET /admin/orders y /admin/orders/{id} (PostgreSQL real)"
           },
           restockRecordedAt: null,
           canRecordRestock: true,
-          availableTransitions: ["preparing", "cancelled"],
+          availableTransitions: ["preparing", "delivered", "cancelled"],
           blockedByUnresolvedPayment: false,
         });
         const items = body.items as Record<string, unknown>[];

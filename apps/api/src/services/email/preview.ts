@@ -117,6 +117,13 @@ export function previewSamples(now: Date): PreviewSample[] {
       orderNumber: 9999,
       buyerName: "Ana Muestra",
     }),
+    sample("06b-order_document", "order_document", {
+      orderNumber: 9999,
+      buyerName: "Ana Muestra",
+      taxDocument: "boleta",
+      folio: "123456",
+      documentId: "00000000-0000-7000-8000-000000000000",
+    }),
     sample("07-service_request", "service_request", {
       audience: "requester",
       requestNumber: 9999,

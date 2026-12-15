@@ -35,6 +35,8 @@ const LN13_ROLES: Record<string, string[]> = {
   "/admin/orders/{id}": ["admin", "operator"],
   "/admin/orders/{id}/status": ["admin", "operator"],
   "/admin/orders/{id}/invoice": ["admin", "operator"],
+  "/admin/orders/{id}/document": ["admin", "operator"],
+  "/admin/orders/{id}/document/send": ["admin", "operator"],
   "/admin/orders/{id}/refund-records": ["admin"],
   "/admin/orders/{id}/refund-records/{refundId}": ["admin"],
 };
@@ -249,6 +251,7 @@ describe("contrato OpenAPI", () => {
       .map(({ path, method }) => `${method.toUpperCase()} ${path}`);
     expect(multipart.sort()).toEqual([
       "POST /admin/client-logos",
+      "POST /admin/orders/{id}/document",
       "POST /admin/products/{id}/images",
       "POST /admin/works/{id}/photos",
       "PUT /admin/client-logos/{id}/image",
@@ -308,12 +311,19 @@ describe("contrato OpenAPI", () => {
         expect(op["x-roles"], where).toEqual(LN13_ROLES[path]);
         expect(op.summary, where).not.toContain("Pendiente");
         expect(JSON.stringify(op.requestBody ?? {}), where).not.toContain("PendingJson");
-        if (MUTATING.has(method)) expect(op.requestBody, where).toBeDefined();
+        // Reenviar el PDF no lleva cuerpo; descargarlo responde el PDF.
+        const noBody = where === "POST /admin/orders/{id}/document/send";
+        const pdf = where === "GET /admin/orders/{id}/document";
+        if (MUTATING.has(method) && !noBody) expect(op.requestBody, where).toBeDefined();
         const responses = op.responses as Json;
         const ok = (responses["200"] ?? responses["201"] ?? responses["202"]) as Json | undefined;
-        expect(JSON.stringify(ok?.content ?? null), where).toContain("#/components/schemas/");
+        expect(JSON.stringify(ok?.content ?? null), where).toContain(
+          pdf ? "application/pdf" : "#/components/schemas/",
+        );
         if (MUTATING.has(method)) {
-          expect(Object.keys(responses), where).toEqual(expect.arrayContaining(["409", "422"]));
+          expect(Object.keys(responses), where).toEqual(
+            expect.arrayContaining(noBody ? ["409"] : ["409", "422"]),
+          );
         }
       }
     }

@@ -9,7 +9,7 @@ import { canAccessSection } from "@/features/users";
 import { attemptPanel, isPanelFailure } from "@/shared/lib/panel-errors";
 
 import { adminOrderPanel } from "../container";
-import type { FieldErrors } from "../domain/admin-order";
+import { DOCUMENT_MAX_BYTES, type FieldErrors } from "../domain/admin-order";
 import { normalizeOrderId } from "../domain/guest-lookup";
 
 /*
@@ -205,4 +205,51 @@ export async function registerInvoiceAction(
 
   revalidateOrder(ref);
   redirect(`/admin/pedidos/${ref}?aviso=${replace ? "factura-corregida" : "factura"}#facturacion`);
+}
+
+// ── PDF de la boleta o factura: subir y enviar al comprador ─────────────────
+
+export interface DocumentFormState {
+  errors: FieldErrors;
+}
+
+const NO_FILE = "Elige el PDF de la boleta o factura.";
+const NOT_PDF = "El archivo debe ser un PDF.";
+const TOO_LARGE = "El PDF no puede pesar más de 2 MB.";
+
+/** Sube (o reemplaza) el PDF; la API lo guarda y lo envía al comprador. */
+export async function uploadDocumentAction(
+  previous: DocumentFormState,
+  formData: FormData,
+): Promise<DocumentFormState> {
+  if (!(await canManageOrders())) return { errors: { form: FORBIDDEN } };
+
+  const ref = normalizeOrderId(String(formData.get("id") ?? ""));
+  if (!ref) return { errors: { form: UNREADABLE } };
+  const file = formData.get("file");
+  // La API vuelve a validar el PDF por sus bytes y su tamaño.
+  if (!(file instanceof File) || file.size === 0) return { errors: { file: NO_FILE } };
+  if (file.size > DOCUMENT_MAX_BYTES) return { errors: { file: TOO_LARGE } };
+  if (file.type && file.type !== "application/pdf") return { errors: { file: NOT_PDF } };
+
+  const result = await attemptPanel(() => adminOrderPanel.uploadDocument(ref, file));
+  if (isPanelFailure(result)) return { errors: { form: result.failed } };
+  if (!result.ok) return { errors: result.errors };
+
+  revalidateOrder(ref);
+  redirect(`/admin/pedidos/${ref}?aviso=documento#facturacion`);
+}
+
+/** Vuelve a enviar el PDF vigente (botón, sin JavaScript). */
+export async function resendDocumentAction(formData: FormData) {
+  const ref = normalizeOrderId(String(formData.get("id") ?? ""));
+  if (!ref) redirect("/admin/pedidos");
+  if (!(await canManageOrders())) redirect(`/admin/pedidos/${ref}?aviso=sin-permiso-pedidos`);
+
+  const result = await attemptPanel(() => adminOrderPanel.resendDocument(ref));
+  revalidateOrder(ref);
+  const ok = !isPanelFailure(result) && result.ok;
+  redirect(
+    `/admin/pedidos/${ref}?aviso=${ok ? "documento-reenviado" : "documento-no-reenviado"}#facturacion`,
+  );
 }

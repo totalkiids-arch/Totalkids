@@ -94,6 +94,18 @@ const ApiOrderDetail = z.object({
       })
       .nullable(),
     invoicePending: z.boolean(),
+    file: z
+      .object({
+        fileName: z.string(),
+        sizeBytes: int,
+        uploadedAt: z.string(),
+        uploadedBy: z.string(),
+        lastSent: z
+          .object({ recipient: z.string(), at: z.string(), status: z.string() })
+          .nullable(),
+      })
+      .nullable()
+      .optional(),
   }),
   items: z.array(
     z.object({
@@ -283,6 +295,7 @@ export function toAdminOrderDetail(body: unknown): AdminOrderDetail {
           }
         : null,
       invoicePending: o.billing.invoicePending,
+      file: o.billing.file ?? null,
     },
     lines: o.items.map((item) => ({
       name: item.productName,

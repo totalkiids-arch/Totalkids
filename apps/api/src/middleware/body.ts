@@ -29,6 +29,8 @@ const IMAGE_UPLOAD_PATHS: readonly (readonly [method: string, path: RegExp])[] =
   // Logos de «Nuestros clientes»: alta (nombre + logo) y reemplazo del logo.
   ["POST", /^\/admin\/client-logos\/?$/],
   ["PUT", /^\/admin\/client-logos\/[^/]+\/image\/?$/],
+  // PDF de la boleta o factura de un pedido (no es imagen, pero viaja igual).
+  ["POST", /^\/admin\/orders\/[^/]+\/document\/?$/],
 ];
 
 export function isImageUploadPath(method: string, path: string): boolean {

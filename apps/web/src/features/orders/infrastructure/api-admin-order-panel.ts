@@ -1,6 +1,6 @@
 import "server-only";
 
-import { panelGet, panelSend } from "@/shared/infrastructure/panel-api";
+import { panelGet, panelSend, panelSendForm } from "@/shared/infrastructure/panel-api";
 import { businessFieldErrors, isPanelApiError } from "@/shared/lib/panel-errors";
 
 import type { AdminOrderPanel, PanelResult } from "../application/admin-order-panel";
@@ -92,5 +92,15 @@ export const apiAdminOrderPanel: AdminOrderPanel = {
           : { number: input.number },
       }),
     );
+  },
+
+  uploadDocument(ref, file) {
+    const form = new FormData();
+    form.set("file", file, "documento.pdf");
+    return mutate(() => panelSendForm(`${path(ref)}/document`, form));
+  },
+
+  resendDocument(ref) {
+    return mutate(() => panelSend(`${path(ref)}/document/send`, {}));
   },
 };

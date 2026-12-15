@@ -19,6 +19,14 @@ export interface OutgoingEmail {
   text: string;
   /** Etiqueta para el proveedor (el evento: "purchase_confirmed"). */
   tag: string;
+  /** Archivos adjuntos (la boleta o factura en PDF). */
+  attachments?: readonly EmailAttachment[];
+}
+
+export interface EmailAttachment {
+  /** Nombre con extensión ("boleta-TK-1048.pdf"). */
+  name: string;
+  content: Uint8Array;
 }
 
 export type SendResult =

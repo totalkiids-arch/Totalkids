@@ -64,8 +64,8 @@ describe("tabla de transiciones (SRS, RF-27)", () => {
     expect(ALLOWED_TRANSITIONS).toEqual({
       pending_payment: ["confirmed", "cancelled", "expired"],
       in_review: ["confirmed", "cancelled"],
-      confirmed: ["preparing", "cancelled"],
-      preparing: ["shipped", "cancelled"],
+      confirmed: ["preparing", "delivered", "cancelled"],
+      preparing: ["shipped", "delivered", "cancelled"],
       shipped: ["delivered"],
       delivered: [],
       cancelled: [],
@@ -148,7 +148,7 @@ describe("guardas de pago", () => {
       field: "to",
       message: MESSAGES.unresolvedPayment,
     });
-    expect(availableTransitions(o)).toEqual(["preparing"]);
+    expect(availableTransitions(o)).toEqual(["preparing", "delivered"]);
     expect(blockedByUnresolvedPayment(o)).toBe(true);
   });
 
