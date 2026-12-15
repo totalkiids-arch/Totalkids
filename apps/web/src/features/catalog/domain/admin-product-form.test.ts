@@ -34,6 +34,7 @@ const product: AdminProduct = {
       id: "v1",
       sku: "TK-1",
       option: null,
+      color: null,
       price: 1000,
       compareAtPrice: 1200,
       physical: 4,
@@ -125,6 +126,7 @@ describe("formulario de producto", () => {
       id: "nueva-abc",
       sku: "TK-2",
       option: "",
+      color: "",
       price: "2000",
       compareAtPrice: "",
       physical: "3",
@@ -224,5 +226,20 @@ describe("colores JUNJI", () => {
       { ...emptyVariant("v2"), sku: "S-2", option: "2 plazas" },
     ];
     expect(withJunjiColors(base, ids())).toHaveProperty("error");
+  });
+});
+
+describe("color libre de la variante", () => {
+  it("guarda el tono elegido; si es el mismo que da el nombre, deja null", async () => {
+    const { chosenColor, pickerColor, swatchFor } = await import("./color-swatch");
+    expect(chosenColor("#12AB9C", "Turquesa claro")).toBe("#12ab9c");
+    // El tono que ya da el nombre no se guarda: la tienda lo deduce.
+    expect(chosenColor("#2bb5b0", "Turquesa claro")).toBeNull();
+    expect(chosenColor(swatchFor("Azul") ?? "", "Azul")).toBeNull();
+    expect(chosenColor("#c8c8c8", "Sin nombre conocido")).toBeNull();
+    expect(chosenColor("rojo", "Rojo")).toBeNull();
+    expect(pickerColor("#123456", "Azul")).toBe("#123456");
+    expect(pickerColor("", "Verde")).toBe(swatchFor("Verde"));
+    expect(swatchFor("#ABCDEF")).toBe("#abcdef");
   });
 });

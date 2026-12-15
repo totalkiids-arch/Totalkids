@@ -158,6 +158,7 @@ const ProductForm = z
     variant_id: list(80, MAX_VARIANTS),
     variant_sku: list(500, MAX_VARIANTS),
     variant_option: list(500, MAX_VARIANTS),
+    variant_color: list(20, MAX_VARIANTS),
     variant_price: list(40, MAX_VARIANTS),
     variant_compare: list(40, MAX_VARIANTS),
     variant_physical: list(40, MAX_VARIANTS),
@@ -201,6 +202,7 @@ function readProductForm(formData: FormData) {
     variant_id: all("variant_id"),
     variant_sku: all("variant_sku"),
     variant_option: all("variant_option"),
+    variant_color: all("variant_color"),
     variant_price: all("variant_price"),
     variant_compare: all("variant_compare"),
     variant_physical: all("variant_physical"),
@@ -265,6 +267,8 @@ export async function saveProductAction(
         id: variantId,
         sku: form.variant_sku[i] ?? "",
         option: form.variant_option[i] ?? "",
+        // Sin selector (formulario viejo o una sola variante) se conserva el guardado.
+        color: form.variant_color[i] ?? existing?.color ?? "",
         price: form.variant_price[i] ?? "",
         compareAtPrice: form.variant_compare[i] ?? "",
         // Variante existente: su stock se ajusta en Inventario (el valor enviado se ignora).

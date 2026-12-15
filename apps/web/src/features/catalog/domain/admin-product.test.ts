@@ -148,6 +148,7 @@ describe("validateProductDraft", () => {
     id: "v1" as string | null,
     sku: "TK-10",
     option: null,
+    color: null as string | null,
     price: 49990,
     compareAtPrice: null,
     physical: 5,
@@ -206,7 +207,15 @@ describe("validateProductDraft", () => {
         name: "",
         category: "inexistente",
         variants: [
-          { id: null, sku: "TK 20", option: null, price: 100, compareAtPrice: 50, physical: -1 },
+          {
+            id: null,
+            sku: "TK 20",
+            option: null,
+            color: null,
+            price: 100,
+            compareAtPrice: 50,
+            physical: -1,
+          },
         ],
         extras: [
           { code: "armado", offered: true, price: -1, textMaxLength: null },

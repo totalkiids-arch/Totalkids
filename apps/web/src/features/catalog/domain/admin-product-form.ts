@@ -4,7 +4,13 @@
  * formulario con lo que la persona escribió aunque sea inválido ("12.990").
  */
 import type { AdminProduct, ExtraOption, ProductDraft, ProductStatus } from "./admin-product";
-import { colorSkuSuffix, JUNJI_COLORS, MAX_COLOR_VARIANTS, sameColor } from "./color-swatch";
+import {
+  chosenColor,
+  colorSkuSuffix,
+  JUNJI_COLORS,
+  MAX_COLOR_VARIANTS,
+  sameColor,
+} from "./color-swatch";
 import { LEVELS, MATERIALS } from "./product";
 
 /** Prefijo del id temporal de una variante que aún no existe en la API. */
@@ -19,6 +25,8 @@ export interface VariantFormValues {
   id: string;
   sku: string;
   option: string;
+  /** Color de la muestra: lo que tiene guardado o el elegido en el selector (#rrggbb). */
+  color: string;
   price: string;
   compareAtPrice: string;
   /** Stock inicial (variantes nuevas) o el físico actual (solo se muestra). */
@@ -122,6 +130,7 @@ export function toProductDraft(
       id: isNewVariantId(v.id) ? null : v.id,
       sku: v.sku.trim(),
       option: single ? null : v.option.trim(),
+      color: single ? null : chosenColor(v.color, v.option),
       price: parseAmount(v.price),
       compareAtPrice: parseOptionalAmount(v.compareAtPrice),
       physical: parseAmount(v.physical),
@@ -184,6 +193,7 @@ export function productToFormValues(
       id: v.id,
       sku: v.sku,
       option: v.option ?? "",
+      color: v.color ?? "",
       price: v.price === null ? "" : String(v.price),
       compareAtPrice: v.compareAtPrice === null ? "" : String(v.compareAtPrice),
       physical: String(v.physical),
@@ -229,7 +239,16 @@ export function emptyProductFormValues(
 
 /** Variante vacía con id temporal ("nueva-…"). */
 export function emptyVariant(id: string): VariantFormValues {
-  return { id, sku: "", option: "", price: "", compareAtPrice: "", physical: "0", reserved: 0 };
+  return {
+    id,
+    sku: "",
+    option: "",
+    color: "",
+    price: "",
+    compareAtPrice: "",
+    physical: "0",
+    reserved: 0,
+  };
 }
 
 /**

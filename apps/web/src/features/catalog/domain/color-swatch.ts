@@ -51,6 +51,26 @@ function normalize(text: string): string {
 /** Variantes de color por producto: como máximo 5 colores. */
 export const MAX_COLOR_VARIANTS = 5;
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Muestra del selector cuando el nombre no es un color conocido. */
+export const DEFAULT_SWATCH = "#c8c8c8";
+
+/** Valor inicial del selector de color de una variante. */
+export function pickerColor(color: string, option: string): string {
+  return swatchFor(color) ?? swatchFor(option) ?? DEFAULT_SWATCH;
+}
+
+/**
+ * Color a guardar en la variante: el elegido en el selector, o null si es el
+ * mismo que ya da su nombre (la tienda lo deduce de «Azul», «Madera natural»…).
+ */
+export function chosenColor(picked: string, option: string): string | null {
+  const value = picked.trim().toLowerCase();
+  if (!HEX.test(value)) return null;
+  return value === (swatchFor(option) ?? DEFAULT_SWATCH) ? null : value;
+}
+
 /** Los 5 colores de la línea JUNJI, en el orden en que se ofrecen como variantes. */
 export const JUNJI_COLORS = ["Azul", "Verde", "Rojo", "Amarillo", "Rosado"] as const;
 
@@ -81,6 +101,8 @@ export function isColorOption(optionName: string | null): boolean {
 /** Color CSS para el nombre ("Madera natural" → "#d9b27c"); null si no se reconoce. */
 export function swatchFor(name: string | null): string | null {
   if (!name) return null;
+  // Color elegido en el panel con el selector: ya es un CSS válido.
+  if (HEX.test(name.trim())) return name.trim().toLowerCase();
   const text = normalize(name);
   const words = new Set(text.split(/[^a-z]+/));
   for (const [key, css] of SWATCHES) {

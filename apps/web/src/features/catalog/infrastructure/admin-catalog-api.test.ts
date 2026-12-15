@@ -147,6 +147,7 @@ describe("toAdminProduct", () => {
         id: "v1",
         sku: "TK-1",
         option: "Chica",
+        color: null,
         price: null,
         compareAtPrice: null,
         physical: 3,
@@ -306,8 +307,24 @@ const draft: ProductDraft = {
   dimensions: "",
   optionName: "Tamaño",
   variants: [
-    { id: "v1", sku: "TK-1", option: "Chica", price: 1000, compareAtPrice: null, physical: 3 },
-    { id: null, sku: "TK-2", option: "Grande", price: 2000, compareAtPrice: 2500, physical: 4 },
+    {
+      id: "v1",
+      sku: "TK-1",
+      option: "Chica",
+      color: null,
+      price: 1000,
+      compareAtPrice: null,
+      physical: 3,
+    },
+    {
+      id: null,
+      sku: "TK-2",
+      option: "Grande",
+      color: "#123abc",
+      price: 2000,
+      compareAtPrice: 2500,
+      physical: 4,
+    },
   ],
   extras: [
     { code: "armado", offered: false, price: null, textMaxLength: null },
@@ -333,8 +350,22 @@ describe("toApiProductBody", () => {
       categoryId: "c1",
       additionalCategoryIds: ["c2"],
       variants: [
-        { id: "v1", sku: "TK-1", optionLabel: "Chica", price: 1000, compareAtPrice: null },
-        { stockPhysical: 4, sku: "TK-2", optionLabel: "Grande", price: 2000, compareAtPrice: 2500 },
+        {
+          id: "v1",
+          sku: "TK-1",
+          optionLabel: "Chica",
+          color: null,
+          price: 1000,
+          compareAtPrice: null,
+        },
+        {
+          stockPhysical: 4,
+          sku: "TK-2",
+          optionLabel: "Grande",
+          color: "#123abc",
+          price: 2000,
+          compareAtPrice: 2500,
+        },
       ],
       extras: [{ code: "nombre", price: null, textMaxLength: 12 }],
       status: "active",
@@ -346,6 +377,7 @@ describe("toApiProductBody", () => {
     const body = toApiProductBody(single, "draft");
     expect(body.optionName).toBeNull();
     expect(body.variants[0]?.optionLabel).toBeNull();
+    expect(body.variants[0]?.color).toBeNull();
   });
 });
 

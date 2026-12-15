@@ -32,6 +32,8 @@ export interface AdminVariant {
   sku: string;
   /** Nombre de la opción ("1 plaza", "Azul"); null si el producto tiene una sola variante. */
   option: string | null;
+  /** Color de la muestra (#rrggbb o un nombre); null = según la opción. */
+  color: string | null;
   /** CLP; null = por definir (no se puede publicar). */
   price: number | null;
   /** Precio anterior (oferta); null si no hay. */
@@ -345,6 +347,8 @@ export interface DraftVariant {
   id: string | null;
   sku: string;
   option: string | null;
+  /** Color de la muestra elegido en el panel (#rrggbb); null = según el nombre. */
+  color: string | null;
   price: number;
   compareAtPrice: number | null;
   /** Stock inicial: solo se usa en variantes nuevas. */

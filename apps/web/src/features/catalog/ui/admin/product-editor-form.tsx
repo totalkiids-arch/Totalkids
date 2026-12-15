@@ -20,7 +20,7 @@ import { fieldId, isNewVariantId, type ProductFormValues } from "../../domain/ad
 import { LEVELS, MATERIALS } from "../../domain/product";
 import { saveProductAction, type ProductFormState } from "./admin-catalog-actions";
 import { BeeswaxSeal } from "../beeswax-seal";
-import { JUNJI_COLORS, swatchFor } from "../../domain/color-swatch";
+import { JUNJI_COLORS, pickerColor, swatchFor } from "../../domain/color-swatch";
 import type { ZoneColor } from "./color-zone-editor";
 import { ImagePicker } from "./image-picker";
 import { VariantPhotos } from "./variant-photos";
@@ -267,7 +267,7 @@ export function ProductEditorForm({
                 const at = (field: string) => `variants.${index}.${field}`;
                 const removable = multiple && variant.reserved === 0;
                 const isNew = isNewVariantId(variant.id);
-                const swatch = swatchFor(variant.option);
+                const swatch = multiple ? pickerColor(variant.color, variant.option) : null;
                 const title =
                   variant.option.trim() || variant.sku.trim() || `Variante ${index + 1}`;
                 return (
@@ -314,18 +314,43 @@ export function ProductEditorForm({
                     <div className="grid gap-3 sm:grid-cols-2">
                       {multiple ? (
                         <Slot path={at("option")}>
-                          <TextField
-                            label="Opción"
-                            name="variant_option"
-                            defaultValue={variant.option}
-                            placeholder="Azul, 1 plaza…"
-                            list="colores-junji"
-                            autoComplete="off"
-                            error={errors[at("option")]}
-                          />
+                          <div className="flex items-start gap-2">
+                            <div className="min-w-0 flex-1">
+                              <TextField
+                                label="Opción"
+                                name="variant_option"
+                                defaultValue={variant.option}
+                                placeholder="Azul, Turquesa, 1 plaza…"
+                                list="colores-junji"
+                                autoComplete="off"
+                                hint="Un color JUNJI o el que quieras."
+                                error={errors[at("option")]}
+                              />
+                            </div>
+                            <label className="flex shrink-0 flex-col items-center gap-1.5 text-sm font-extrabold">
+                              Muestra
+                              <input
+                                type="color"
+                                name="variant_color"
+                                defaultValue={pickerColor(variant.color, variant.option)}
+                                aria-describedby={`${fieldId(at("option"))}-muestra`}
+                                className="h-12 w-14 cursor-pointer rounded-xl border-2 border-chip-border bg-surface p-1"
+                              />
+                            </label>
+                          </div>
+                          <p
+                            id={`${fieldId(at("option"))}-muestra`}
+                            className="mt-1 text-[13px] text-text-secondary"
+                          >
+                            La muestra es el color que ve el cliente en la tienda. Con un nombre
+                            conocido (Azul, Rojo…) se elige sola; si no, elígela aquí.
+                          </p>
                         </Slot>
                       ) : (
-                        <input type="hidden" name="variant_option" value="" />
+                        <>
+                          <input type="hidden" name="variant_option" value="" />
+                          <input type="hidden" name="variant_color" value={variant.color} />
+                        </>
                       )}
                       <Slot path={at("sku")}>
                         <TextField
