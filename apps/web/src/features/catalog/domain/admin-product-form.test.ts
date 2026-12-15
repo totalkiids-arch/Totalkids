@@ -8,6 +8,8 @@ import {
   parseAmount,
   productToFormValues,
   toProductDraft,
+  emptyVariant,
+  withJunjiColors,
 } from "./admin-product-form";
 
 const extraOptions: ExtraOption[] = [
@@ -172,5 +174,55 @@ describe("formulario de producto", () => {
 
   it("arma ids HTML a partir de la ruta del campo", () => {
     expect(fieldId("variants.0.sku")).toBe("campo-variants-0-sku");
+  });
+});
+
+describe("colores JUNJI", () => {
+  const ids = () => {
+    let n = 0;
+    return () => `nueva-${String((n += 1))}`;
+  };
+
+  it("la variante sin opción toma el primer color y se crean los otros 4 con SKU y precio de la base", () => {
+    const base = emptyProductFormValues("cat", "nueva-0", []);
+    base.variants = [{ ...emptyVariant("nueva-0"), sku: "MESA-01", price: "45990" }];
+    const result = withJunjiColors(base, ids());
+    if ("error" in result) throw new Error(result.error);
+    expect(result.values.optionName).toBe("Color");
+    expect(result.values.variants.map((v) => [v.option, v.sku, v.price])).toEqual([
+      ["Azul", "MESA-01", "45990"],
+      ["Verde", "MESA-01-VERDE", "45990"],
+      ["Rojo", "MESA-01-ROJO", "45990"],
+      ["Amarillo", "MESA-01-AMARILLO", "45990"],
+      ["Rosado", "MESA-01-ROSADO", "45990"],
+    ]);
+  });
+
+  it("no repite los colores que ya están (sin importar tildes ni mayúsculas) y respeta el nombre de la opción", () => {
+    const base = emptyProductFormValues("cat", "nueva-0", []);
+    base.optionName = "Colores";
+    base.variants = [
+      { ...emptyVariant("nueva-0"), sku: "S-1", option: "rojo" },
+      { ...emptyVariant("v2"), sku: "S-2", option: "Azul" },
+    ];
+    const result = withJunjiColors(base, ids());
+    if ("error" in result) throw new Error(result.error);
+    expect(result.values.optionName).toBe("Colores");
+    expect(result.values.variants.map((v) => v.option)).toEqual([
+      "rojo",
+      "Azul",
+      "Verde",
+      "Amarillo",
+      "Rosado",
+    ]);
+  });
+
+  it("con variantes de otra opción que no dejan espacio para los 5 colores, avisa", () => {
+    const base = emptyProductFormValues("cat", "nueva-0", []);
+    base.variants = [
+      { ...emptyVariant("nueva-0"), sku: "S-1", option: "1 plaza" },
+      { ...emptyVariant("v2"), sku: "S-2", option: "2 plazas" },
+    ];
+    expect(withJunjiColors(base, ids())).toHaveProperty("error");
   });
 });

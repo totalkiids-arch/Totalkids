@@ -51,6 +51,22 @@ function normalize(text: string): string {
 /** Variantes de color por producto: como máximo 5 colores. */
 export const MAX_COLOR_VARIANTS = 5;
 
+/** Los 5 colores de la línea JUNJI, en el orden en que se ofrecen como variantes. */
+export const JUNJI_COLORS = ["Azul", "Verde", "Rojo", "Amarillo", "Rosado"] as const;
+
+/** Sufijo de SKU para un color ("Rosado" → "ROSADO"). */
+export function colorSkuSuffix(color: string): string {
+  return normalize(color)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toUpperCase();
+}
+
+/** Mismo color sin importar tildes, mayúsculas ni espacios. */
+export function sameColor(a: string, b: string): boolean {
+  return normalize(a) === normalize(b);
+}
+
 /**
  * "Opción" que menciona el color (Color, Colores, Terminación, «Tamaño y color»…):
  * sus variantes llevan muestra de color en la ficha.

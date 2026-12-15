@@ -20,9 +20,10 @@ import { fieldId, isNewVariantId, type ProductFormValues } from "../../domain/ad
 import { LEVELS, MATERIALS } from "../../domain/product";
 import { saveProductAction, type ProductFormState } from "./admin-catalog-actions";
 import { BeeswaxSeal } from "../beeswax-seal";
-import { swatchFor } from "../../domain/color-swatch";
+import { JUNJI_COLORS, swatchFor } from "../../domain/color-swatch";
 import type { ZoneColor } from "./color-zone-editor";
 import { ImagePicker } from "./image-picker";
+import { VariantPhotos } from "./variant-photos";
 
 const NUMERIC = { inputMode: "numeric", autoComplete: "off" } as const;
 
@@ -212,40 +213,120 @@ export function ProductEditorForm({
 
           <AdminPanel
             title="Variantes e inventario"
-            description="Cada variante tiene SKU único, precio y stock propios. Disponible = físico − reservado. El stock de una variante guardada se cambia en Inventario, con motivo."
+            description="Cada variante tiene SKU único, precio, stock y fotos propias. Disponible = físico − reservado. El stock de una variante guardada se cambia en Inventario, con motivo."
           >
             <Slot path="variants" className="flex flex-col gap-4">
               {errors.variants ? (
                 <p className="text-sm font-bold text-brand-red">{errors.variants}</p>
               ) : null}
-              {multiple ? (
-                <Slot path="optionName">
-                  <TextField
-                    label="Qué se elige entre variantes"
-                    name="optionName"
-                    defaultValue={values.optionName}
-                    placeholder="Tamaño, Color…"
-                    hint="Si escribes «Color», la tienda muestra cada color con su muestra. Hasta 5 colores por producto."
-                    error={errors.optionName}
-                  />
-                </Slot>
-              ) : (
-                <input type="hidden" name="optionName" value="" />
-              )}
+              <div className="flex flex-col gap-3 rounded-xl bg-soft-yellow/60 p-4 sm:flex-row sm:items-end">
+                {multiple ? (
+                  <Slot path="optionName" className="flex-1">
+                    <TextField
+                      label="Qué se elige entre variantes"
+                      name="optionName"
+                      defaultValue={values.optionName}
+                      placeholder="Tamaño, Color…"
+                      hint="Con «Color», la tienda muestra cada color con su muestra. Hasta 5 colores."
+                      error={errors.optionName}
+                    />
+                  </Slot>
+                ) : (
+                  <>
+                    <input type="hidden" name="optionName" value="" />
+                    <p className="flex-1 text-sm text-text-secondary">
+                      ¿Se vende en colores? Crea de una vez las variantes de la línea JUNJI.
+                    </p>
+                  </>
+                )}
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="junji-colors"
+                  variant="outline"
+                  className="shrink-0 self-start sm:mb-6 sm:self-auto"
+                >
+                  <span className="flex gap-0.5" aria-hidden>
+                    {JUNJI_COLORS.map((color) => (
+                      <span
+                        key={color}
+                        className="size-3 rounded-full border border-black/10"
+                        style={{ background: swatchFor(color) ?? undefined }}
+                      />
+                    ))}
+                  </span>
+                  Usar colores JUNJI
+                </Button>
+              </div>
+              <datalist id="colores-junji">
+                {JUNJI_COLORS.map((color) => (
+                  <option key={color} value={color} />
+                ))}
+              </datalist>
               {values.variants.map((variant, index) => {
                 const at = (field: string) => `variants.${index}.${field}`;
                 const removable = multiple && variant.reserved === 0;
+                const isNew = isNewVariantId(variant.id);
+                const swatch = swatchFor(variant.option);
+                const title =
+                  variant.option.trim() || variant.sku.trim() || `Variante ${index + 1}`;
                 return (
                   <fieldset
                     key={variant.id}
                     className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background/50 p-4"
                   >
-                    <legend className="px-1 text-sm font-extrabold">
+                    <legend className="sr-only">
                       Variante {index + 1}
                       {variant.option ? ` · ${variant.option}` : ""}
                     </legend>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 items-center gap-2 font-extrabold" aria-hidden>
+                        {swatch ? (
+                          <span
+                            className="size-5 shrink-0 rounded-full border border-black/15"
+                            style={{ background: swatch }}
+                          />
+                        ) : null}
+                        <span className="truncate">{title}</span>
+                        <span className="text-xs font-bold text-text-secondary">
+                          {isNew ? "· nueva" : `· ${String(index + 1)}`}
+                        </span>
+                      </span>
+                      {multiple ? (
+                        <Button
+                          type="submit"
+                          name="intent"
+                          value={`remove-variant:${variant.id}`}
+                          variant="ghost"
+                          disabled={!removable}
+                          aria-label={`Quitar variante ${index + 1}${variant.sku ? ` (${variant.sku})` : ""}`}
+                          title={
+                            removable ? undefined : "Tiene unidades reservadas: no se puede quitar."
+                          }
+                          className="min-h-11 shrink-0 px-3 text-sm"
+                        >
+                          <TrashIcon size={18} />
+                          Quitar
+                        </Button>
+                      ) : null}
+                    </div>
                     <input type="hidden" name="variant_id" value={variant.id} />
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {multiple ? (
+                        <Slot path={at("option")}>
+                          <TextField
+                            label="Opción"
+                            name="variant_option"
+                            defaultValue={variant.option}
+                            placeholder="Azul, 1 plaza…"
+                            list="colores-junji"
+                            autoComplete="off"
+                            error={errors[at("option")]}
+                          />
+                        </Slot>
+                      ) : (
+                        <input type="hidden" name="variant_option" value="" />
+                      )}
                       <Slot path={at("sku")}>
                         <TextField
                           label="SKU único"
@@ -255,19 +336,8 @@ export function ProductEditorForm({
                           error={errors[at("sku")]}
                         />
                       </Slot>
-                      {multiple ? (
-                        <Slot path={at("option")}>
-                          <TextField
-                            label="Opción"
-                            name="variant_option"
-                            defaultValue={variant.option}
-                            placeholder="1 plaza, Azul…"
-                            error={errors[at("option")]}
-                          />
-                        </Slot>
-                      ) : (
-                        <input type="hidden" name="variant_option" value="" />
-                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
                       <Slot path={at("price")}>
                         <TextField
                           label="Precio CLP"
@@ -280,21 +350,21 @@ export function ProductEditorForm({
                       </Slot>
                       <Slot path={at("compareAtPrice")}>
                         <TextField
-                          label="Precio anterior CLP"
+                          label="Precio anterior"
                           name="variant_compare"
                           defaultValue={variant.compareAtPrice}
-                          hint="Opcional (oferta). Vacío o 0 = sin precio anterior."
+                          hint="Opcional (oferta)."
                           error={errors[at("compareAtPrice")]}
                           {...NUMERIC}
                         />
                       </Slot>
-                      {isNewVariantId(variant.id) ? (
+                      {isNew ? (
                         <Slot path={at("physical")}>
                           <TextField
                             label="Stock inicial"
                             name="variant_physical"
                             defaultValue={variant.physical}
-                            hint="Unidades terminadas. 0 = se vende a pedido."
+                            hint="0 = a pedido."
                             error={errors[at("physical")]}
                             {...NUMERIC}
                           />
@@ -315,33 +385,25 @@ export function ProductEditorForm({
                         </div>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <AdminMuted>
-                        Reservado: {variant.reserved} · Disponible actual:{" "}
-                        {availableStock({
-                          physical: Number(variant.physical) || 0,
-                          reserved: variant.reserved,
-                        })}{" "}
-                        un.
-                      </AdminMuted>
-                      {multiple ? (
-                        <Button
-                          type="submit"
-                          name="intent"
-                          value={`remove-variant:${variant.id}`}
-                          variant="ghost"
-                          disabled={!removable}
-                          aria-label={`Quitar variante ${index + 1}${variant.sku ? ` (${variant.sku})` : ""}`}
-                          className="min-h-11 px-3 text-sm"
-                        >
-                          <TrashIcon size={18} />
-                          Quitar
-                        </Button>
-                      ) : null}
-                    </div>
-                    {multiple && !removable ? (
-                      <AdminMuted>Tiene unidades reservadas: no se puede quitar.</AdminMuted>
-                    ) : null}
+                    <AdminMuted>
+                      Reservado: {variant.reserved} · Disponible:{" "}
+                      {availableStock({
+                        physical: Number(variant.physical) || 0,
+                        reserved: variant.reserved,
+                      })}{" "}
+                      un.
+                      {multiple && !removable
+                        ? " · Con unidades reservadas: no se puede quitar."
+                        : ""}
+                    </AdminMuted>
+                    <VariantPhotos
+                      productId={productId}
+                      variantId={variant.id}
+                      label={title}
+                      productName={values.name}
+                      images={values.images.filter((image) => image.variantId === variant.id)}
+                      saved={!isNew}
+                    />
                   </fieldset>
                 );
               })}

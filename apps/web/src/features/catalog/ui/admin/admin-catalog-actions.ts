@@ -19,11 +19,12 @@ function refreshStore() {
   updateTag(STORE_CATALOG_TAG);
   revalidatePath("/", "layout");
 }
-import { validateImageFile, type FieldErrors } from "../../domain/admin-product";
+import { validateImageFile, type AdminImage, type FieldErrors } from "../../domain/admin-product";
 import { isColorOption, MAX_COLOR_VARIANTS } from "../../domain/color-swatch";
 import {
   emptyVariant,
   NEW_VARIANT_PREFIX,
+  withJunjiColors,
   parseAmount,
   toProductDraft,
   type ProductFormValues,
@@ -89,6 +90,50 @@ export async function saveImageMaskAction(formData: FormData): Promise<ImageMask
   revalidatePath(`/admin/productos/${parsed.data.productId}`);
   refreshStore();
   return { ok: true };
+}
+
+// ── Fotos de una variante ────────────────────────────────────────────────────
+
+export type VariantImageResult = { ok: true; image: AdminImage } | { ok: false; error: string };
+
+const VariantImageForm = z.object({
+  productId: z.string().min(1).max(60),
+  variantId: z.string().min(1).max(80),
+  alt: z.string().max(2000),
+});
+
+/**
+ * Sube una foto de una variante ya guardada, sin guardar el resto del
+ * formulario: cada foto viaja sola (2 MB como máximo por petición).
+ */
+export async function uploadVariantImageAction(formData: FormData): Promise<VariantImageResult> {
+  if (!(await canEdit("productos"))) return { ok: false, error: FORBIDDEN };
+  const parsed = VariantImageForm.safeParse({
+    productId: formData.get("productId"),
+    variantId: formData.get("variantId"),
+    alt: formData.get("alt") ?? "",
+  });
+  const file = formData.get("file");
+  if (!parsed.success) return { ok: false, error: UNREADABLE };
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "Elige una foto JPG, PNG o WebP." };
+  }
+  const fileError = validateImageFile(file);
+  if (fileError) return { ok: false, error: fileError };
+  const alt = parsed.data.alt.trim();
+  if (!alt) return { ok: false, error: "Escribe la descripción de la foto." };
+
+  const { productId, variantId } = parsed.data;
+  const result = await attempt(() =>
+    adminCatalog.addVariantImage(productId, variantId, { file, name: file.name, alt }),
+  );
+  if (failed(result)) return { ok: false, error: result.failed };
+  if (!result.ok) {
+    return { ok: false, error: result.errors.file ?? result.errors.form ?? "No se pudo subir." };
+  }
+  revalidatePath(`/admin/productos/${productId}`);
+  refreshStore();
+  return { ok: true, image: result.value };
 }
 
 // ── Productos ────────────────────────────────────────────────────────────────
@@ -272,6 +317,15 @@ export async function saveProductAction(
       emptyVariant(`${NEW_VARIANT_PREFIX}${crypto.randomUUID().slice(0, 8)}`),
     ];
     return { values, errors: {} };
+  }
+
+  if (form.intent === "junji-colors") {
+    const filled = withJunjiColors(
+      values,
+      () => `${NEW_VARIANT_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
+    );
+    if ("error" in filled) return { values, errors: { variants: filled.error } };
+    return { values: filled.values, errors: {} };
   }
 
   if (form.intent.startsWith("remove-variant:")) {

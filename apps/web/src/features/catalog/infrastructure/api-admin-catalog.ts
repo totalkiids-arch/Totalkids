@@ -17,6 +17,7 @@ import { toApiProductSearch } from "../domain/admin-product-query";
 import {
   productIdOf,
   toAdminProduct,
+  toUploadedImage,
   toApiProductBody,
   toCategories,
   toCategory,
@@ -214,6 +215,33 @@ export const apiAdminCatalog: AdminCatalog = {
       }
       const errors = businessErrors(error, "Esa foto ya no existe. Recarga la página.");
       return fail({ form: errors.file ?? errors.form ?? "No se pudo guardar la zona de color." });
+    }
+  },
+
+  async addVariantImage(productId, variantId, upload) {
+    const form = new FormData();
+    form.set("file", upload.file, upload.name);
+    form.set("alt", upload.alt);
+    form.set("variantId", variantId);
+    try {
+      const response = await panelSendForm(`/admin/products/${enc(productId)}/images`, form);
+      return { ok: true, value: toUploadedImage(response.body, serverEnv.API_URL) };
+    } catch (error) {
+      if (isPanelApiError(error) && error.status === 413) {
+        return fail({ file: "La imagen pesa más de 2 MB. Usa una más liviana." });
+      }
+      if (isPanelApiError(error) && error.status === 415) {
+        return fail({ file: "Formato no permitido: usa una imagen JPG, PNG o WebP." });
+      }
+      const errors = businessErrors(error, "El producto ya no existe. Recarga la página.");
+      return fail({
+        file:
+          errors.file ??
+          errors.variantId ??
+          errors.alt ??
+          errors.form ??
+          "No se pudo subir la foto.",
+      });
     }
   },
 

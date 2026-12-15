@@ -2,6 +2,7 @@ import type { CategoryColor } from "@/shared/config/routes";
 
 import type {
   AdminCategory,
+  AdminImage,
   AdminProduct,
   ExtraOption,
   FieldErrors,
@@ -74,6 +75,15 @@ export interface AdminCatalog {
    * tienda pinta con el color de la variante elegida.
    */
   saveImageMask(productId: string, imageId: string, mask: Blob | null): Promise<AdminResult<null>>;
+  /**
+   * Sube una foto ya asociada a una variante guardada (p. ej. la mesa en rojo):
+   * en la tienda, al elegir esa variante se muestra esta foto.
+   */
+  addVariantImage(
+    productId: string,
+    variantId: string,
+    upload: ImageUpload,
+  ): Promise<AdminResult<AdminImage>>;
 
   /** Categorías con la cantidad de productos que las usan (principal o adicional). */
   listCategories(): Promise<(AdminCategory & { productCount: number })[]>;

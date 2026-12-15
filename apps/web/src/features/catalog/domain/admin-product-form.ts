@@ -4,6 +4,7 @@
  * formulario con lo que la persona escribió aunque sea inválido ("12.990").
  */
 import type { AdminProduct, ExtraOption, ProductDraft, ProductStatus } from "./admin-product";
+import { colorSkuSuffix, JUNJI_COLORS, MAX_COLOR_VARIANTS, sameColor } from "./color-swatch";
 import { LEVELS, MATERIALS } from "./product";
 
 /** Prefijo del id temporal de una variante que aún no existe en la API. */
@@ -229,6 +230,48 @@ export function emptyProductFormValues(
 /** Variante vacía con id temporal ("nueva-…"). */
 export function emptyVariant(id: string): VariantFormValues {
   return { id, sku: "", option: "", price: "", compareAtPrice: "", physical: "0", reserved: 0 };
+}
+
+/**
+ * Completa las variantes con los 5 colores de la línea JUNJI: «Qué se elige»
+ * pasa a «Color», las variantes sin opción toman los colores que faltan (en
+ * orden) y el resto se crea copiando SKU base, precio y precio anterior de la
+ * primera variante. Los colores que ya están no se repiten. Si quedan variantes
+ * con otra opción y no caben los 5 colores, devuelve el error.
+ */
+export function withJunjiColors(
+  values: ProductFormValues,
+  newId: () => string,
+): { values: ProductFormValues } | { error: string } {
+  const variants = values.variants.map((v) => ({ ...v }));
+  const missing = JUNJI_COLORS.filter((color) => !variants.some((v) => sameColor(v.option, color)));
+  for (const variant of variants) {
+    if (missing.length === 0) break;
+    if (variant.option.trim() === "") variant.option = missing.shift() ?? "";
+  }
+  const base = variants[0];
+  const baseSku = (base?.sku.trim() ?? "").replace(/-+$/, "");
+  for (const color of missing) {
+    variants.push({
+      ...emptyVariant(newId()),
+      option: color,
+      sku: baseSku ? `${baseSku}-${colorSkuSuffix(color)}` : "",
+      price: base?.price ?? "",
+      compareAtPrice: base?.compareAtPrice ?? "",
+    });
+  }
+  if (variants.length > MAX_COLOR_VARIANTS) {
+    return {
+      error: `Un producto admite hasta ${String(MAX_COLOR_VARIANTS)} colores: quita las variantes que no son de color antes de usar los colores JUNJI.`,
+    };
+  }
+  return {
+    values: {
+      ...values,
+      optionName: values.optionName.trim() ? values.optionName : "Color",
+      variants,
+    },
+  };
 }
 
 /** id HTML de un campo a partir de su ruta ("variants.0.sku" → "campo-variants-0-sku"). */

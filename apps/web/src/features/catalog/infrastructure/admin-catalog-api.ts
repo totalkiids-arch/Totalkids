@@ -6,6 +6,7 @@ import { unavailableError } from "@/shared/lib/panel-errors";
 import type { InventoryRow } from "../application/admin-catalog";
 import type {
   AdminCategory,
+  AdminImage,
   AdminProduct,
   AdminProductListItem,
   ExtraOption,
@@ -201,16 +202,26 @@ export function toAdminProduct(body: unknown, apiUrl: string): AdminProduct {
           imageUrls: p.reference.imageUrls.filter(isHttps),
         }
       : null,
-    images: p.images.map((image) => ({
-      id: image.id,
-      src: panelImageSrc(image.url, apiUrl),
-      width: image.width,
-      height: image.height,
-      alt: image.alt,
-      maskSrc: image.maskUrl ? panelImageSrc(image.maskUrl, apiUrl) : null,
-      variantId: image.variantId ?? null,
-    })),
+    images: p.images.map((image) => toAdminImage(image, apiUrl)),
   };
+}
+
+/** Foto de la API → foto del panel (URLs servibles desde el navegador). */
+function toAdminImage(image: z.infer<typeof ApiImage>, apiUrl: string): AdminImage {
+  return {
+    id: image.id,
+    src: panelImageSrc(image.url, apiUrl),
+    width: image.width,
+    height: image.height,
+    alt: image.alt,
+    maskSrc: image.maskUrl ? panelImageSrc(image.maskUrl, apiUrl) : null,
+    variantId: image.variantId ?? null,
+  };
+}
+
+/** Respuesta de una foto recién subida; un cuerpo inesperado lanza. */
+export function toUploadedImage(body: unknown, apiUrl: string): AdminImage {
+  return toAdminImage(ApiImage.parse(body), apiUrl);
 }
 
 export function toProductPage(body: unknown): {
