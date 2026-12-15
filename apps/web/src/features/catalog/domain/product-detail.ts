@@ -82,12 +82,19 @@ export function variantPhotoIndex(images: readonly ProductImage[], sku: string |
   return images.findIndex((image) => image.variantSku === sku);
 }
 
-/** Primera foto general (no de una variante); 0 si todas son de variantes. */
-export function firstGeneralPhoto(images: readonly ProductImage[]): number {
-  return Math.max(
-    0,
-    images.findIndex((image) => !image.variantSku),
-  );
+/**
+ * Fotos que muestra la galería para la variante elegida: solo las suyas; si no
+ * tiene, solo las generales (las del producto, sin variante). Así no se mezclan
+ * las fotos de un color con las de otro. Si tampoco hay generales, todas.
+ */
+export function galleryPhotos(
+  images: readonly ProductImage[],
+  sku: string | null,
+): readonly ProductImage[] {
+  const own = sku === null ? [] : images.filter((image) => image.variantSku === sku);
+  if (own.length > 0) return own;
+  const general = images.filter((image) => !image.variantSku);
+  return general.length > 0 ? general : images;
 }
 
 /**

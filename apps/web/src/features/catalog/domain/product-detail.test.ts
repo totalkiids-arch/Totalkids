@@ -5,7 +5,7 @@ import {
   clampQuantity,
   discountPercent,
   findVariant,
-  firstGeneralPhoto,
+  galleryPhotos,
   initialOption,
   isMadeToOrder,
   lineTotal,
@@ -151,9 +151,14 @@ describe("fotos según la variante elegida", () => {
     expect(variantPhotoIndex(images, null)).toBe(-1);
   });
 
-  it("encuentra la primera foto general, para volver a ella desde la foto de otra variante", () => {
-    expect(firstGeneralPhoto([blue, general])).toBe(1);
-    expect(firstGeneralPhoto([blue])).toBe(0);
+  it("la galería muestra solo las fotos de la variante, o solo las generales si no tiene", () => {
+    const blue2 = photo("/mesa-azul-2.webp", { variantSku: "MESA-AZUL" });
+    const all = [general, blue, blue2];
+    expect(galleryPhotos(all, "MESA-AZUL")).toEqual([blue, blue2]);
+    expect(galleryPhotos(all, "MESA-VERDE")).toEqual([general]);
+    expect(galleryPhotos(all, null)).toEqual([general]);
+    // Sin fotos generales, antes que dejar la galería vacía se muestran todas.
+    expect(galleryPhotos([blue], "MESA-VERDE")).toEqual([blue]);
   });
 
   it("pinta la foto general solo si el color no tiene foto propia", () => {

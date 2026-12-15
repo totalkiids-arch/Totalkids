@@ -4,10 +4,9 @@ import { useState } from "react";
 
 import type { ProductBadgeTone } from "../domain/product";
 import {
-  firstGeneralPhoto,
+  galleryPhotos,
   photoTint,
   referencePhotoNote,
-  variantPhotoIndex,
   type ProductDetail,
   type ProductVariant,
 } from "../domain/product-detail";
@@ -33,17 +32,16 @@ type ProductGalleryProps = {
 /** Foto principal y miniaturas para cambiarla. Con una sola foto no hay miniaturas. */
 export function ProductGallery({ product, variant = null }: ProductGalleryProps) {
   const sku = variant?.sku ?? null;
-  const [index, setIndex] = useState(() => Math.max(0, variantPhotoIndex(product.images, sku)));
+  // Solo las fotos de la variante elegida, o las generales si no tiene propias.
+  const photos = galleryPhotos(product.images, sku);
+  const [index, setIndex] = useState(0);
   const [shownSku, setShownSku] = useState(sku);
-  // Al elegir otra variante con foto propia, se pasa a esa foto (ajuste durante el render).
-  // Si no tiene, y se estaba viendo la foto real de otra variante, vuelve a la primera general.
+  // Al elegir otra variante se vuelve a su primera foto (ajuste durante el render).
   if (sku !== shownSku) {
     setShownSku(sku);
-    const own = variantPhotoIndex(product.images, sku);
-    if (own >= 0) setIndex(own);
-    else if (product.images[index]?.variantSku) setIndex(firstGeneralPhoto(product.images));
+    setIndex(0);
   }
-  const image = product.images[index] ?? null;
+  const image = photos[index] ?? photos[0] ?? null;
   const imageTint = photoTint(product.images, image, variant);
   // El aviso «Color referencial» sale solo cuando el color ya quedó pintado en esta foto.
   const [paintedSrc, setPaintedSrc] = useState<string | null>(null);
@@ -88,13 +86,13 @@ export function ProductGallery({ product, variant = null }: ProductGalleryProps)
         <p className="text-center text-[13px] font-bold text-text-secondary">{referenceNote}</p>
       ) : null}
 
-      {product.images.length > 1 ? (
+      {photos.length > 1 ? (
         <ul aria-label="Fotos del producto" className="grid grid-cols-4 gap-3 sm:grid-cols-5">
-          {product.images.map((photo, i) => (
+          {photos.map((photo, i) => (
             <li key={photo.src}>
               <button
                 type="button"
-                aria-label={`Ver foto ${i + 1} de ${product.images.length}`}
+                aria-label={`Ver foto ${i + 1} de ${photos.length}`}
                 aria-pressed={i === index}
                 onClick={() => setIndex(i)}
                 className={`block w-full overflow-hidden rounded-[18px] bg-surface p-1 ${i === index ? "border-3 border-brand-navy" : "border-2 border-chip-border hover:border-brand-navy"}`}
