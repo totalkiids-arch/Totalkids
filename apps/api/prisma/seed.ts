@@ -116,12 +116,12 @@ async function main() {
     });
   }
 
-  // Configuración: valores de la maqueta hasta que el cliente los entregue (CL-02).
+  // Configuración inicial: retiro en el taller de Temuco (editable en el panel).
   await prisma.setting.upsert({
     where: { id: 1 },
     create: {
       id: 1,
-      pickupDetails: "[TU DIRECCIÓN], [COMUNA] · [HORARIO DE RETIRO]",
+      pickupDetails: "Pueblo Nuevo, Pasaje 4. 01695, Temuco · Lunes a viernes, 09:00 a 18:00 hrs.",
       pickupEnabled: true,
       freeShippingThreshold: null,
       reservationMinutes: 30,

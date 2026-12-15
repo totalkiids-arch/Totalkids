@@ -14,7 +14,7 @@ export const STORE = {
   /** WhatsApp en formato internacional sin "+". */
   whatsapp: "56942083896",
   workshop: "Pueblo Nuevo, Pasaje 4. 01695, Temuco",
-  hours: "Lunes a domingo, 09:00 a 18:00 hrs.",
+  hours: "Lunes a viernes, 09:00 a 18:00 hrs.",
 } as const;
 
 export const STORE_WHATSAPP_URL = `https://wa.me/${STORE.whatsapp}`;

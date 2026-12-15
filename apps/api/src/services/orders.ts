@@ -13,6 +13,7 @@ import { findCart } from "./cart/session.js";
 import { CouponUnavailableError, reserveCouponUse } from "./coupons.js";
 import { enqueueEmail } from "./email/enqueue.js";
 import { emailEventKey, type EmailDataInput } from "./email/events.js";
+import { STORE } from "./email/templates/store.js";
 import type { ShippingQuoter } from "./shipping/quoter.js";
 
 export type Db = Prisma.TransactionClient;
@@ -40,8 +41,8 @@ const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 export const TERMS_VERSION = "v1-provisional";
 /** Minutos para pagar si la configuración no existe todavía. */
 const DEFAULT_RESERVATION_MINUTES = 30;
-/** Texto de retiro mientras el cliente no lo configura en el panel. */
-export const DEFAULT_PICKUP = "Taller Total Kids (dirección y horario por confirmar)";
+/** Texto de retiro si la configuración no lo trae: el taller de Temuco y su horario. */
+export const DEFAULT_PICKUP = `${STORE.workshop} · ${STORE.hours}`;
 
 const SYSTEM = "Sistema";
 const BUYER = "Comprador";

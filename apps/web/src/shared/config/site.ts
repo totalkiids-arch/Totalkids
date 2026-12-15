@@ -26,7 +26,7 @@ export const site = {
   /** Ciudad y región del taller (datos de negocio local para Google). */
   locality: LOCALITY,
   region: "Región de La Araucanía",
-  hours: "Lunes a domingo, 09:00 – 18:00 hrs.",
+  hours: "Lunes a viernes, 09:00 – 18:00 hrs.",
   /** El mismo horario, en el formato de schema.org (días en inglés, 24 h). */
   openingHours: {
     days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
