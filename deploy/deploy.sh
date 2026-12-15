@@ -34,7 +34,10 @@ pnpm db:migrate:deploy
 
 echo "==> API y worker"
 pnpm --filter @totalkids/api build
-pm2 reload totalkids-api totalkids-worker --update-env
+# Uno por uno: `pm2 reload a b` solo recarga el primero, y el worker quedaba con
+# el código anterior (correos de eventos nuevos fallaban al prepararse).
+pm2 reload totalkids-api --update-env
+pm2 reload totalkids-worker --update-env
 wait_for "$API_HEALTH" "La API"
 
 echo "==> Web (con la API ya en marcha)"
